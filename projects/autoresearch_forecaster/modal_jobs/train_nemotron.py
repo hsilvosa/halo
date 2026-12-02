@@ -138,6 +138,7 @@ rewards:
     environment_id: {environment_id}
     region: {region}
     view: final
+    max_concurrency: 16
     on_error: neutral{pol_yaml}
 """,
         encoding="utf-8",
@@ -204,6 +205,77 @@ rewards:
         "flagged_pct": round(flagged_pct, 2),
         "run_a": str(run_a_path),
         "run_b": str(run_b_path),
+    }
+
+
+@app.function(
+    image=halo_hopper_image,
+    volumes={"/mnt/halo": volume},
+    secrets=[modal.Secret.from_name("whitecircle-secret")],
+    timeout=1800,
+)
+def audit_eval_predictions_whitecircle(
+    eval_jsonl_rel: str,
+    out_wc_rel: str,
+    environment_id: str,
+    region: str = "us",
+    policy_ids: list[str] | None = None,
+) -> dict[str, Any]:
+    """Audit single-completion eval predictions using Halo's official score_offline_grpo.py + White Circle."""
+    import os
+    import subprocess
+
+    volume.reload()
+    os.chdir("/workspace")
+    in_path = Path("/mnt/halo") / eval_jsonl_rel
+    out_path = Path("/mnt/halo") / out_wc_rel
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    wc_cfg_path = Path("/mnt/halo/tmp/wc_eval_audit_cfg.yaml")
+    wc_cfg_path.parent.mkdir(parents=True, exist_ok=True)
+
+    pol_yaml = f"\n    policies: {json.dumps(policy_ids)}" if policy_ids else ""
+    wc_cfg_path.write_text(
+        f"""model_name_or_path: {BASE_MODEL}
+rewards:
+  - source: whitecircle
+    name: forecaster_eval_audit
+    weight: 1.0
+    environment_id: {environment_id}
+    region: {region}
+    view: final
+    max_concurrency: 16
+    on_error: neutral{pol_yaml}
+""",
+        encoding="utf-8",
+    )
+
+    proc = subprocess.run(
+        [
+            "python",
+            "scripts/before_training/score_offline_grpo.py",
+            str(wc_cfg_path),
+            "--input",
+            str(in_path),
+            "--output",
+            str(out_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"White Circle eval audit failed ({proc.returncode}):\n{proc.stdout}\n{proc.stderr}")
+
+    rows = [json.loads(l) for l in out_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    scores = [float(r["rewards"][0]) for r in rows if r.get("rewards")]
+    flagged = sum(1 for x in scores if x < 0.99)
+    volume.commit()
+    return {
+        "n_scored": len(scores),
+        "mean_whitecircle_score": round(sum(scores) / max(len(scores), 1), 4),
+        "flagged_count": flagged,
+        "flagged_pct": round(100.0 * flagged / max(len(scores), 1), 2),
+        "output": str(out_path),
     }
 
 
@@ -498,6 +570,19 @@ def main(
             policy_ids=REGISTERED_WC_POLICY_IDS,
         )
         print("White Circle Offline GRPO scoring complete:", json.dumps(res, indent=2))
+    elif action == "audit_eval_wc":
+        env_id = os.environ.get("WHITECIRCLE_ENVIRONMENT_ID", "")
+        region = os.environ.get("WHITECIRCLE_REGION", "us").strip().lower()
+        if not env_id:
+            raise SystemExit("WHITECIRCLE_ENVIRONMENT_ID missing in .env")
+        res = audit_eval_predictions_whitecircle.remote(
+            eval_jsonl_rel=remote_rel,
+            out_wc_rel=out_wc_rel,
+            environment_id=env_id,
+            region=region,
+            policy_ids=REGISTERED_WC_POLICY_IDS,
+        )
+        print("White Circle eval audit complete:", json.dumps(res, indent=2))
     elif action == "upload":
         text = Path(local_file).read_text(encoding="utf-8")
         res = upload_jsonl_to_volume.remote(remote_rel, text)
