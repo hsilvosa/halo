@@ -9,15 +9,15 @@ import torch.nn.functional as F
 from torch.distributions import Categorical
 
 DEFAULT_CONFIG: dict[str, Any] = {
-    "hidden_dim": 96,
+    "hidden_dim": 64,
     "num_envs": 64,
     "rollout_steps": 24,
-    "total_updates": 120,
-    "ppo_epochs": 3,
+    "total_updates": 100,
+    "ppo_epochs": 1,
     "minibatch_size": 256,
     "lr": 3e-4,
     "gamma": 0.99,
-    "gae_lambda": 0.95,
+    "gae_lambda": 0.0,
     "clip_eps": 0.2,
     "ent_coef": 0.01,
     "vf_coef": 0.5,
@@ -77,11 +77,10 @@ def run_training(
     ent_history: list[float] = []
 
     for update in range(total_updates):
-        # Hold seat/opponent steady across 4-update blocks so longer games (e.g. Generals/Hex9)
-        # always reach terminal win/loss states instead of truncating mid-episode.
+        # Train against the weakest anchor only by default (mirrors Game Autoresearch weak starter).
         block = update // 4
         seat = 1 if (block % 2 == 0) else -1
-        opp_name = anchors[0] if (block % 3 == 0) else anchors[1]
+        opp_name = anchors[0]
         if update % 4 == 0 or bool(env.done.all()):
             env.reset(seed=seed + update * 37)
             if seat == -1 and not bool(env.done.all()):

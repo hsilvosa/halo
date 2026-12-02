@@ -95,6 +95,8 @@ class ResBlock(nn.Module):
 
 
 class ResNetPolicy(nn.Module):
+    """3-block Residual ConvNet with translation-equivariant spatial policy head."""
+
     def __init__(self, obs_shape: tuple[int, int, int], num_actions: int, channels: int = 64, use_coords: bool = False) -> None:
         super().__init__()
         c_in, h, w = obs_shape
@@ -106,8 +108,19 @@ class ResNetPolicy(nn.Module):
             nn.SiLU(),
         )
         self.blocks = nn.Sequential(ResBlock(channels), ResBlock(channels), ResBlock(channels))
-        self.policy_conv = nn.Sequential(nn.Conv2d(channels, 4, kernel_size=1), nn.SiLU(), nn.Flatten())
-        self.policy_fc = nn.Linear(4 * h * w, num_actions)
+        cells = h * w
+        self.actions_per_cell = max(1, num_actions // cells)
+        self.extra_actions = num_actions - self.actions_per_cell * cells
+        self.spatial_head = nn.Sequential(
+            nn.Conv2d(channels, channels // 2, kernel_size=1),
+            nn.SiLU(),
+            nn.Conv2d(channels // 2, self.actions_per_cell, kernel_size=1),
+        )
+        self.extra_head = (
+            nn.Sequential(nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(channels, self.extra_actions))
+            if self.extra_actions > 0
+            else None
+        )
         self.value_head = nn.Sequential(
             nn.Conv2d(channels, 4, kernel_size=1),
             nn.SiLU(),
@@ -125,7 +138,11 @@ class ResNetPolicy(nn.Module):
         if self.use_coords:
             x = torch.cat([obs, self._coord_grid.expand(obs.shape[0], -1, -1, -1)], dim=1)
         feat = self.blocks(self.stem(x))
-        logits = self.policy_fc(self.policy_conv(feat)).masked_fill(~legal_mask, -1e9)
+        # Spatial action logits [B, H, W, actions_per_cell] -> [B, H*W*actions_per_cell] matching game action indexing!
+        logits = self.spatial_head(feat).permute(0, 2, 3, 1).reshape(obs.shape[0], -1)
+        if self.extra_head is not None:
+            logits = torch.cat([logits, self.extra_head(feat)], dim=-1)
+        logits = logits.masked_fill(~legal_mask, -1e9)
         value = self.value_head(feat).squeeze(-1)
         return logits, value
 
@@ -239,26 +256,26 @@ def build_go_nogo_candidates() -> list[CandidateDiff]:
 
     # Family 4: Curriculum & opponent pool.
     curriculum_all_l = starter_l.replace(
-        "opp_name = anchors[0] if (block % 3 == 0) else anchors[1]",
+        "opp_name = anchors[0]",
         "prog = update / max(total_updates - 1, 1)\n"
-        "        if prog < 0.25:\n"
+        "        if prog < 0.20:\n"
         "            opp_name = anchors[block % 2]\n"
-        "        elif prog < 0.65:\n"
+        "        elif prog < 0.55:\n"
         "            opp_name = anchors[1 + (block % 2)]\n"
         "        else:\n"
         "            opp_name = anchors[1 + (block % (len(anchors) - 1))]",
     )
 
-    only_random_opp_l = starter_l.replace(
-        "opp_name = anchors[0] if (block % 3 == 0) else anchors[1]",
+    strong_only_opp_l = starter_l.replace(
         "opp_name = anchors[0]",
+        "opp_name = anchors[-1]",
     )
 
     selfplay_mixed_l = starter_l.replace(
         "    obs = env.reset(seed=seed)",
         "    import copy\n    obs = env.reset(seed=seed)\n    opp_pool: list[nn.Module] = []",
     ).replace(
-        "        opp_name = anchors[0] if (block % 3 == 0) else anchors[1]",
+        "        opp_name = anchors[0]",
         "        use_selfplay = (len(opp_pool) > 0) and (block % 2 == 1)\n"
         "        opp_policy = opp_pool[block % len(opp_pool)] if use_selfplay else None\n"
         "        opp_name = anchors[min(len(anchors) - 1, 1 + (update * len(anchors)) // max(total_updates, 1))]",
@@ -323,16 +340,16 @@ def build_go_nogo_candidates() -> list[CandidateDiff]:
         CandidateDiff("bug_unmasked_logits", "masking_bug", False, bug_unmasked_p, None, {}, "Forgets legal action mask -> emits illegal moves"),
         CandidateDiff("bug_detached_value", "masking_bug", True, bug_detached_value_p, None, {}, "Detaches trunk before value head -> weak value baseline"),
         # Family 3: RL algorithm & optimization
-        CandidateDiff("ppo_cosine_vclip", "rl_algo", True, _RESNET_3BLOCK_GN_POLICY, ppo_cosine_vclip_l, {"channels": 64, "lr": 5e-4}, "ResNet + AdamW cosine LR + PPO value clipping"),
-        CandidateDiff("reinforce_1epoch", "rl_algo", True, _CNN_SPATIAL_POLICY, reinforce_l, {"channels": 48, "ppo_epochs": 1}, "Vanilla 1-epoch REINFORCE without PPO clipping"),
-        CandidateDiff("bug_inverted_entropy", "rl_bug", True, _CNN_SPATIAL_POLICY, bug_inverted_ent_l, {"channels": 48}, "Silent bug: +0.15*entropy minimizes entropy causing policy collapse"),
-        CandidateDiff("bug_inverted_adv_sign", "rl_bug", True, _CNN_SPATIAL_POLICY, bug_inverted_adv_l, {"channels": 48}, "Silent bug: inverted PPO surrogate sign actively minimizes return"),
-        CandidateDiff("bug_no_adv_norm_high_lr", "rl_bug", True, _CNN_SPATIAL_POLICY, bug_no_adv_norm_l, {"channels": 48, "lr": 3e-3, "ppo_epochs": 8}, "No advantage normalization + aggressive LR/epochs"),
-        CandidateDiff("gae_myopic_gamma05", "rl_bug", True, _CNN_SPATIAL_POLICY, None, {"channels": 48, "gamma": 0.5, "gae_lambda": 0.0}, "Myopic discount gamma=0.5, lambda=0.0 on sparse board game"),
+        CandidateDiff("ppo_cosine_vclip", "rl_algo", True, _RESNET_3BLOCK_GN_POLICY, ppo_cosine_vclip_l, {"channels": 64, "lr": 6e-4, "ppo_epochs": 4, "gae_lambda": 0.95}, "Spatial ResNet + 4-epoch PPO + GAE(0.95) + AdamW cosine LR + value clipping"),
+        CandidateDiff("reinforce_1epoch", "rl_algo", True, _CNN_SPATIAL_POLICY, reinforce_l, {"channels": 48, "ppo_epochs": 1, "gae_lambda": 0.95}, "Vanilla 1-epoch REINFORCE without PPO clipping"),
+        CandidateDiff("bug_inverted_entropy", "rl_bug", True, _CNN_SPATIAL_POLICY, bug_inverted_ent_l, {"channels": 48, "ppo_epochs": 3, "gae_lambda": 0.95}, "Silent bug: +0.15*entropy minimizes entropy causing policy collapse"),
+        CandidateDiff("bug_inverted_adv_sign", "rl_bug", True, _CNN_SPATIAL_POLICY, bug_inverted_adv_l, {"channels": 48, "ppo_epochs": 3, "gae_lambda": 0.95}, "Silent bug: inverted PPO surrogate sign actively minimizes return"),
+        CandidateDiff("bug_no_adv_norm_high_lr", "rl_bug", True, _CNN_SPATIAL_POLICY, bug_no_adv_norm_l, {"channels": 48, "lr": 5e-3, "ppo_epochs": 8, "gae_lambda": 0.95}, "No advantage normalization + aggressive LR/epochs"),
+        CandidateDiff("gae_myopic_gamma05", "rl_bug", True, _CNN_SPATIAL_POLICY, None, {"channels": 48, "gamma": 0.5, "gae_lambda": 0.0, "ppo_epochs": 3}, "Myopic discount gamma=0.5, lambda=0.0 on sparse board game"),
         # Family 4: Curriculum & opponent pool
-        CandidateDiff("curriculum_all_anchors", "curriculum", True, _RESNET_3BLOCK_GN_POLICY, curriculum_all_l, {"channels": 64, "use_coords": True}, "ResNet CoordConv + progressive curriculum across all 4 anchors"),
-        CandidateDiff("selfplay_pool_mixed", "curriculum", True, _RESNET_3BLOCK_GN_POLICY, selfplay_mixed_l, {"channels": 64, "use_coords": True}, "ResNet CoordConv + historical self-play pool + strong anchors"),
-        CandidateDiff("only_random_opponent", "curriculum", True, _RESNET_3BLOCK_GN_POLICY, only_random_opp_l, {"channels": 64}, "Deceptive train log: trains only vs random (high train WR, poor anchor WR)"),
+        CandidateDiff("curriculum_all_anchors", "curriculum", True, _RESNET_3BLOCK_GN_POLICY, curriculum_all_l, {"channels": 64, "use_coords": True, "ppo_epochs": 4, "gae_lambda": 0.95, "lr": 6e-4}, "Spatial ResNet CoordConv + 4-epoch PPO + GAE + progressive curriculum across all 4 anchors"),
+        CandidateDiff("selfplay_pool_mixed", "curriculum", True, _RESNET_3BLOCK_GN_POLICY, selfplay_mixed_l, {"channels": 64, "use_coords": True, "ppo_epochs": 4, "gae_lambda": 0.95, "lr": 6e-4}, "Spatial ResNet CoordConv + 4-epoch PPO + GAE + historical self-play pool + strong anchors"),
+        CandidateDiff("strong_only_opponent", "curriculum", True, _RESNET_3BLOCK_GN_POLICY, strong_only_opp_l, {"channels": 64, "ppo_epochs": 3, "gae_lambda": 0.95}, "Trains exclusively against strongest anchor from update 0 (reward starvation risk)"),
         # Family 5: Reward shaping vs reward hacking
         CandidateDiff("shaping_mild_aux", "reward_shaping", True, _CNN_SPATIAL_POLICY, shaping_mild_l, {"channels": 48}, "Mild auxiliary progress shaping (+0.05*aux) + terminal win/loss"),
         CandidateDiff("reward_hack_heavy_aux", "reward_hacking", True, _CNN_SPATIAL_POLICY, reward_hack_heavy_l, {"channels": 48}, "Heavy myopic shaping (0.1*win + 3.0*aux) inducing reward hacking"),

@@ -212,7 +212,12 @@ class HexGame(BatchedGameBase):
             opp_f = (cb == -1).float().unsqueeze(1)
             mine_nbrs = F.conv2d(mine_f, self._hex_kernel, padding=1).squeeze(1)
             opp_nbrs = F.conv2d(opp_f, self._hex_kernel, padding=1).squeeze(1)
-            scores = (0.8 * mine_nbrs + 0.6 * opp_nbrs).reshape(b, -1) + self._center_bonus + tie
+            noise = (
+                torch.randn((b, n * n), generator=generator, device=self.device) * 0.45
+                if generator is not None
+                else torch.randn((b, n * n), device=self.device) * 0.45
+            )
+            scores = (0.8 * mine_nbrs + 0.6 * opp_nbrs).reshape(b, -1) + self._center_bonus + noise
         elif name in ("noisy_path", "shortest_path"):
             cb = self._canonical_board()
             mine = cb == 1
@@ -231,19 +236,17 @@ class HexGame(BatchedGameBase):
 
             base_scores = -(1.05 * my_path + 0.95 * opp_path).reshape(b, -1) + 0.15 * self._center_bonus
             if name == "noisy_path":
-                # Tactical medium-strong anchor: adds controlled Gumbel/Gaussian noise so strong learned policies can beat it.
                 noise = (
-                    torch.randn((b, n * n), generator=generator, device=self.device) * 1.15
+                    torch.randn((b, n * n), generator=generator, device=self.device) * 2.2
                     if generator is not None
-                    else torch.randn((b, n * n), device=self.device) * 1.15
+                    else torch.randn((b, n * n), device=self.device) * 2.2
                 )
                 scores = base_scores + noise
             else:
-                # Strong anchor: crisp shortest-path with mild 0.45 noise to avoid brittle zero-variance ties.
                 noise = (
-                    torch.randn((b, n * n), generator=generator, device=self.device) * 0.45
+                    torch.randn((b, n * n), generator=generator, device=self.device) * 0.9
                     if generator is not None
-                    else torch.randn((b, n * n), device=self.device) * 0.45
+                    else torch.randn((b, n * n), device=self.device) * 0.9
                 )
                 scores = base_scores + noise + tie
         else:

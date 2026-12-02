@@ -355,14 +355,25 @@ class MiniGeneralsGame(BatchedGameBase):
 
         move_scores = torch.zeros((b, self.num_cells, 4), dtype=torch.float32, device=self.device)
         if name == "expand_greedy":
+            exp_noise = (
+                torch.randn((b, self.num_cells, 4), generator=generator, device=self.device) * 6.0
+                if generator is not None
+                else torch.randn((b, self.num_cells, 4), device=self.device) * 6.0
+            )
             move_scores = (
                 is_enemy_gen.float() * can_capture.float() * 500.0
-                + is_enemy_tile.float() * can_capture.float() * 20.0
-                + is_neutral_land.float() * 14.0
+                + is_enemy_tile.float() * can_capture.float() * 16.0
+                + is_neutral_land.float() * 12.0
                 + is_friendly.float() * (2.0 + 3.0 * dst_progress)
                 + 0.25 * torch.log1p(src_armies)
+                + exp_noise
             )
         elif name == "city_raider":
+            cr_noise = (
+                torch.randn((b, self.num_cells, 4), generator=generator, device=self.device) * 4.5
+                if generator is not None
+                else torch.randn((b, self.num_cells, 4), device=self.device) * 4.5
+            )
             move_scores = (
                 is_enemy_gen.float() * can_capture.float() * 1000.0
                 + is_neutral_city.float() * can_capture.float() * 65.0
@@ -372,6 +383,7 @@ class MiniGeneralsGame(BatchedGameBase):
                 + is_neutral_land.float() * (16.0 + 4.0 * dst_progress)
                 + is_friendly.float() * (4.0 * dst_progress + 0.4 * torch.log1p(dst_armies))
                 + 0.8 * torch.log1p(src_armies)
+                + cr_noise
             )
         elif name == "tactical_commander":
             # Compute BFS distance to spotted enemy general or spotted enemy tiles (fallback: bottom-right corner).

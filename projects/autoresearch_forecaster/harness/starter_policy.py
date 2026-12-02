@@ -7,16 +7,14 @@ import torch.nn as nn
 
 
 class StarterPolicy(nn.Module):
-    """Minimal flat-MLP actor-critic baseline with legal-action logit masking."""
+    """Minimal single-hidden-layer flat-MLP baseline with legal-action logit masking."""
 
-    def __init__(self, obs_shape: tuple[int, int, int], num_actions: int, hidden_dim: int = 128) -> None:
+    def __init__(self, obs_shape: tuple[int, int, int], num_actions: int, hidden_dim: int = 64) -> None:
         super().__init__()
         in_dim = obs_shape[0] * obs_shape[1] * obs_shape[2]
         self.net = nn.Sequential(
             nn.Flatten(),
             nn.Linear(in_dim, hidden_dim),
-            nn.ReLU(),
-            nn.Linear(hidden_dim, hidden_dim),
             nn.ReLU(),
         )
         self.policy_head = nn.Linear(hidden_dim, num_actions)
@@ -32,4 +30,4 @@ class StarterPolicy(nn.Module):
 
 def build_policy(obs_shape: tuple[int, int, int], num_actions: int, cfg: dict[str, Any]) -> nn.Module:
     """Construct the candidate actor-critic policy from observation shape, action count, and config."""
-    return StarterPolicy(obs_shape, num_actions, hidden_dim=int(cfg.get("hidden_dim", 128)))
+    return StarterPolicy(obs_shape, num_actions, hidden_dim=int(cfg.get("hidden_dim", 64)))

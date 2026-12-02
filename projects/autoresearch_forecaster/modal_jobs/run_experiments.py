@@ -67,9 +67,10 @@ def main(
     mode: str = "go_nogo",
     games: str = "hex7,othello6,generals8",
     seeds: str = "42,137",
-    total_updates: int = 120,
-    workers: int = 6,
+    total_updates: int = 100,
+    workers: int = 10,
     output_name: str = "go_nogo_results.jsonl",
+    candidate_filter: str = "",
 ) -> None:
     import sys
 
@@ -85,6 +86,9 @@ def main(
     game_list = [g.strip() for g in games.split(",") if g.strip()]
     seed_list = [int(s.strip()) for s in seeds.split(",") if s.strip()]
     candidates = build_go_nogo_candidates()
+    if candidate_filter.strip():
+        keep = {c.strip() for c in candidate_filter.split(",") if c.strip()}
+        candidates = [c for c in candidates if c.candidate_id in keep]
 
     all_jobs: list[dict[str, Any]] = []
     for g in game_list:
