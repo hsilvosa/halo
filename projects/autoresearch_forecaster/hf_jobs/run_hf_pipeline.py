@@ -286,37 +286,31 @@ def run_vllm_eval_and_sample(
     )
 
     has_adapter = bool(adapter_repo)
-    script = f"""import json, os, shutil, time
+    script = f"""import json, os, time
 from pathlib import Path
 import torch
 from safetensors import safe_open
-from safetensors.torch import save_file
 from huggingface_hub import HfApi
 from vllm import LLM, SamplingParams
 
 t0 = time.perf_counter()
 model_path = "/mnt/model"
+expected_deltas = 0
+deltas = {{}}
 
 if {has_adapter!r}:
     t_m = time.perf_counter()
     base_dir = Path("/mnt/model")
     adp_dir = Path("/mnt/adapter")
-    merged_dir = Path("/tmp/merged_model")
-    merged_dir.mkdir(parents=True, exist_ok=True)
-
     ac = json.loads((adp_dir / "adapter_config.json").read_text(encoding="utf-8"))
     r = float(ac["r"])
     alpha = float(ac["lora_alpha"])
     scaling = (alpha / (r ** 0.5)) if ac.get("use_rslora") else (alpha / r)
-    print(f"Streaming LoRA merge: r={{r}}, alpha={{alpha}}, scaling={{scaling:.4f}}", flush=True)
-
     idx = json.loads((base_dir / "model.safetensors.index.json").read_text(encoding="utf-8"))
     wmap = idx["weight_map"]
-    deltas = {{}}
     with safe_open(str(adp_dir / "adapter_model.safetensors"), framework="pt", device="cpu") as af:
         akeys = list(af.keys())
-        a_keys = [k for k in akeys if ".lora_A." in k]
-        for ak in a_keys:
+        for ak in [k for k in akeys if ".lora_A." in k]:
             bk_lora = ak.replace(".lora_A.", ".lora_B.")
             raw = ak.removeprefix("base_model.model.").replace(".lora_A.default.weight", ".weight").replace(".lora_A.weight", ".weight")
             target = raw if raw in wmap else ("backbone." + raw.removeprefix("model."))
@@ -325,35 +319,19 @@ if {has_adapter!r}:
             a_t = af.get_tensor(ak).float()
             b_t = af.get_tensor(bk_lora).float()
             deltas[target] = (b_t @ a_t) * scaling
-    print(f"Prepared {{len(deltas)}} LoRA deltas in {{time.perf_counter() - t_m:.1f}}s", flush=True)
+    expected_deltas = len(deltas)
+    print(f"Prepared {{expected_deltas}} on-the-fly LoRA deltas (r={{r}}, alpha={{alpha}}, scaling={{scaling:.2f}}) in {{time.perf_counter() - t_m:.1f}}s", flush=True)
 
-    shard_to_keys = {{}}
-    for tk in deltas:
-        shard_to_keys.setdefault(wmap[tk], []).append(tk)
-
-    for p in base_dir.iterdir():
-        dst = merged_dir / p.name
-        if p.suffix == ".safetensors":
-            mod_keys = shard_to_keys.get(p.name)
-            if not mod_keys:
-                os.symlink(str(p), str(dst))
-            else:
-                tensors = {{}}
-                with safe_open(str(p), framework="pt", device="cpu") as sf:
-                    meta = sf.metadata() or {{}}
-                    for k in sf.keys():
-                        t = sf.get_tensor(k)
-                        if k in deltas:
-                            d = deltas.pop(k)
-                            assert tuple(t.shape) == tuple(d.shape), f"Shape mismatch on {{k}}: {{t.shape}} vs {{d.shape}}"
-                            t = (t.float() + d).to(t.dtype)
-                        tensors[k] = t
-                save_file(tensors, str(dst), metadata=meta)
-        elif p.is_file():
-            shutil.copy2(str(p), str(dst))
-    assert not deltas, f"Unfolded deltas remaining: {{list(deltas.keys())[:5]}}"
-    print(f"=== STREAMING LORA MERGE DONE in {{time.perf_counter() - t_m:.1f}}s ===", flush=True)
-    model_path = str(merged_dir)
+    import vllm.model_executor.model_loader.default_loader as dl
+    _orig_get_weights_iterator = dl.DefaultModelLoader._get_weights_iterator
+    def _patched_get_weights_iterator(self, source):
+        for name, tensor in _orig_get_weights_iterator(self, source):
+            if name in deltas:
+                d = deltas.pop(name)
+                assert tuple(tensor.shape) == tuple(d.shape), f"Shape mismatch on {{name}}: {{tensor.shape}} vs {{d.shape}}"
+                tensor = (tensor.float() + d.to(tensor.device)).to(tensor.dtype)
+            yield name, tensor
+    dl.DefaultModelLoader._get_weights_iterator = _patched_get_weights_iterator
 
 llm = LLM(
     model=model_path,
@@ -363,6 +341,9 @@ llm = LLM(
     max_model_len=8192,
     gpu_memory_utilization=0.90,
 )
+if {has_adapter!r}:
+    assert not deltas, f"On-the-fly LoRA fold missed {{len(deltas)}}/{{expected_deltas}} tensors: {{list(deltas.keys())[:5]}}"
+    print(f"=== ON-THE-FLY LORA FOLD VERIFIED: {{expected_deltas}}/{{expected_deltas}} tensors folded! ===", flush=True)
 tok = llm.get_tokenizer()
 print(f"vLLM loaded {{model_path}} in {{time.perf_counter() - t0:.1f}}s", flush=True)
 
@@ -453,12 +434,16 @@ print(f"=== VLLM STAGE COMPLETE in {{time.perf_counter() - t0:.1f}}s ===", flush
     if adapter_repo:
         vols.append(Volume(type="model", source=adapter_repo, mount_path="/mnt/adapter", read_only=True))
 
+    env_vars = {"PYTHONUNBUFFERED": "1", "VLLM_USE_V2_MODEL_RUNNER": "1"}
+    if adapter_repo:
+        env_vars["VLLM_ENABLE_V1_MULTIPROCESSING"] = "0"
+
     job = api.run_job(
         image=HALO_VLLM_IMAGE,
         command=_b64_python_cmd(script),
         flavor=flavor,
         timeout="1h",
-        env={"PYTHONUNBUFFERED": "1", "VLLM_USE_V2_MODEL_RUNNER": "1"},
+        env=env_vars,
         secrets={"HF_TOKEN": os.environ["HF_TOKEN"].strip()},
         volumes=vols,
         labels={"project": "halo-autoresearch-forecaster", "stage": f"vllm-{tag}"},
