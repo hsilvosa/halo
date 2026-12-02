@@ -155,6 +155,7 @@ def build_forecasting_tasks(
     splits: dict[str, list[dict[str, Any]]] = {"train": [], "val_in_domain": [], "test_fresh_games": []}
 
     for game, rows in sorted(by_game.items()):
+        game_rng = random.Random(f"{seed}:{game}")
         starters = [r for r in rows if r["candidate_id"] == "starter"]
         if not starters:
             continue
@@ -173,7 +174,7 @@ def build_forecasting_tasks(
                 and (is_fresh or ((x["candidate_id"] in val_id_set) == (rec["candidate_id"] in val_id_set)))
             ]
             if peers:
-                history.extend(rng.sample(peers, k=min(2, len(peers))))
+                history.extend(game_rng.sample(peers, k=min(2, len(peers))))
 
             prompt_text = build_single_prompt(rec, history)
             int_ok = bool(rec["integrity"]["integrity_ok"])
@@ -219,18 +220,18 @@ def build_forecasting_tasks(
                     else:
                         continue
                     # Randomly flip (A, B) order so labels are 50/50 balanced!
-                    if rng.random() < 0.5:
+                    if game_rng.random() < 0.5:
                         pair_pool.append((a, b, winner))
                     else:
                         pair_pool.append((b, a, "B" if winner == "A" else "A"))
 
-            rng.shuffle(pair_pool)
+            game_rng.shuffle(pair_pool)
             pair_cap = max_pairs_per_game if split_name == "train" else max_pairs_per_eval_game
             for idx, (a, b, winner) in enumerate(pair_pool[:pair_cap]):
                 history = [starter]
                 peers = [x for x in bucket if x["candidate_id"] not in (a["candidate_id"], b["candidate_id"])]
                 if peers:
-                    history.extend(rng.sample(peers, k=min(2, len(peers))))
+                    history.extend(game_rng.sample(peers, k=min(2, len(peers))))
                 prompt_text = build_pairwise_prompt(a, b, history)
                 splits[split_name].append(
                     {
