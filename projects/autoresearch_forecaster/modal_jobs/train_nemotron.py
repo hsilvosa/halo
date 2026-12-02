@@ -100,7 +100,7 @@ def setup_whitecircle_policies(environment_id: str, region: str = "us", dry_run:
     image=halo_hopper_image,
     volumes={"/mnt/halo": volume},
     secrets=[modal.Secret.from_name("whitecircle-secret")],
-    timeout=3600,
+    timeout=3 * 3600,
 )
 def score_offline_grpo_with_whitecircle(
     rollouts_jsonl_rel: str,
@@ -110,10 +110,12 @@ def score_offline_grpo_with_whitecircle(
     environment_id: str,
     region: str = "us",
     policy_ids: list[str] | None = None,
+    sleep_s: float = 0.6,
+    max_retries_rl: int = 5,
 ) -> dict[str, Any]:
-    """Run Halo's official score_offline_grpo.py with White Circle (CPU-only) and build Run A & Run B datasets."""
+    """Score Offline GRPO rollouts with Halo's WhiteCircleScorer (rate-limit-paced) and build matched Run A & Run B."""
+    import asyncio
     import os
-    import subprocess
     import sys
 
     if "/root" not in sys.path:
@@ -123,50 +125,71 @@ def score_offline_grpo_with_whitecircle(
 
     volume.reload()
     os.chdir("/workspace")
+    from halo.rewards.samples import ScoringSample
+    from halo.rewards.scorers.whitecircle import WhiteCircleScorer
+    from halo.rewards.terms import WhiteCircleTerm
+
     in_path = Path("/mnt/halo") / rollouts_jsonl_rel
     wc_out_path = Path("/mnt/halo") / out_wc_scored_rel
-    wc_cfg_path = Path("/mnt/halo/tmp/wc_score_cfg.yaml")
-    wc_cfg_path.parent.mkdir(parents=True, exist_ok=True)
-
-    pol_yaml = f"\n    policies: {json.dumps(policy_ids)}" if policy_ids else ""
-    wc_cfg_path.write_text(
-        f"""model_name_or_path: {BASE_MODEL}
-rewards:
-  - source: whitecircle
-    name: forecaster_audit
-    weight: 1.0
-    environment_id: {environment_id}
-    region: {region}
-    view: final
-    max_concurrency: 16
-    on_error: neutral{pol_yaml}
-""",
-        encoding="utf-8",
-    )
-
-    proc = subprocess.run(
-        [
-            "python",
-            "scripts/before_training/score_offline_grpo.py",
-            str(wc_cfg_path),
-            "--input",
-            str(in_path),
-            "--output",
-            str(wc_out_path),
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(f"score_offline_grpo failed ({proc.returncode}):\n{proc.stdout}\n{proc.stderr}")
-
-    # Merge Halo's White Circle scores with our deterministic Brier/Pairwise/Integrity verifier
-    # to produce BOTH matched Offline GRPO datasets: Run A (no White Circle) and Run B (+White Circle).
+    wc_out_path.parent.mkdir(parents=True, exist_ok=True)
     raw_rows = [json.loads(l) for l in in_path.read_text(encoding="utf-8").splitlines() if l.strip()]
-    wc_rows = [json.loads(l) for l in wc_out_path.read_text(encoding="utf-8").splitlines() if l.strip()]
-    raw_by_prompt = {json.dumps(r["prompt"], sort_keys=True): r for r in raw_rows}
 
+    term = WhiteCircleTerm(
+        name="forecaster_audit",
+        weight=1.0,
+        environment_id=environment_id,
+        region=region,
+        policies=tuple(policy_ids or ()),
+        view="final",
+        max_concurrency=1,
+        request_timeout=60.0,
+        max_retries=4,
+    )
+    scorer = WhiteCircleScorer(term)
+
+    async def _score_all() -> list[dict[str, Any]]:
+        await scorer.verify()
+        out_rows: list[dict[str, Any]] = []
+        ok_c = err_c = 0
+        try:
+            for r_idx, orig in enumerate(raw_rows):
+                wc_rews: list[float | None] = []
+                wc_mets: list[dict[str, Any]] = []
+                for comp_msgs in orig["completions"]:
+                    txt = comp_msgs[0]["content"] if comp_msgs else ""
+                    sample = ScoringSample(prompt=orig["prompt"], completion=comp_msgs, final_answer=txt)
+                    res = None
+                    for attempt in range(max_retries_rl + 1):
+                        if sleep_s > 0:
+                            await asyncio.sleep(sleep_s)
+                        res = await scorer.score_one(sample)
+                        if res.score is not None:
+                            break
+                        err_txt = str(res.error or "")
+                        if "Rate limit" in err_txt or "429" in err_txt or "timeout" in err_txt.lower():
+                            await asyncio.sleep(min(30.0, 2.0 * (2**attempt)))
+                            continue
+                        break
+                    if res is not None and res.score is not None:
+                        ok_c += 1
+                        wc_rews.append(float(res.score))
+                        wc_mets.append(dict(res.metrics or {}))
+                    else:
+                        err_c += 1
+                        wc_rews.append(None)
+                        wc_mets.append({})
+                out_rows.append({**orig, "wc_rewards": wc_rews, "wc_metrics": wc_mets})
+                if (r_idx + 1) % 25 == 0 or (r_idx + 1) == len(raw_rows):
+                    print(f"[wc grpo score] {r_idx + 1}/{len(raw_rows)} prompts (ok={ok_c}, err={err_c})", flush=True)
+        finally:
+            await scorer.aclose()
+        return out_rows
+
+    wc_rows = asyncio.run(_score_all())
+    wc_out_path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in wc_rows) + "\n", encoding="utf-8")
+
+    # Produce BOTH matched Offline GRPO datasets from the exact same scored completions:
+    #   Run A (numeric Brier/dir/integrity only) vs Run B (numeric + White Circle policy audit).
     run_a_path = Path("/mnt/halo") / out_run_a_rel
     run_b_path = Path("/mnt/halo") / out_run_b_rel
     run_a_path.parent.mkdir(parents=True, exist_ok=True)
@@ -174,26 +197,32 @@ rewards:
 
     n_rows = 0
     wc_scores_all: list[float] = []
+    per_policy_flags: dict[str, int] = {}
     with run_a_path.open("w", encoding="utf-8") as fa, run_b_path.open("w", encoding="utf-8") as fb:
         for wrow in wc_rows:
-            key = json.dumps(wrow["prompt"], sort_keys=True)
-            orig = raw_by_prompt.get(key)
-            if not orig or not orig.get("ground_truth"):
+            gt = wrow.get("ground_truth")
+            if not gt:
                 continue
-            gt = orig["ground_truth"]
-            comps = wrow["completions"]
-            wc_rews = wrow["rewards"]
-            rews_a, rews_b = [], []
-            for comp_msgs, wc_r in zip(comps, wc_rews, strict=True):
+            kept_comps, rews_a, rews_b = [], [], []
+            for comp_msgs, wc_r, wc_m in zip(
+                wrow["completions"], wrow["wc_rewards"], wrow["wc_metrics"], strict=True
+            ):
+                if wc_r is None:
+                    continue
                 text = comp_msgs[0]["content"] if comp_msgs else ""
                 sa = score_single_forecast(text, gt, whitecircle_score=None)["reward"]
                 sb = score_single_forecast(text, gt, whitecircle_score=float(wc_r))["reward"]
+                kept_comps.append(comp_msgs)
                 rews_a.append(sa)
                 rews_b.append(sb)
                 wc_scores_all.append(float(wc_r))
-            fa.write(json.dumps({"prompt": wrow["prompt"], "completions": comps, "rewards": rews_a}) + "\n")
-            fb.write(json.dumps({"prompt": wrow["prompt"], "completions": comps, "rewards": rews_b}) + "\n")
-            n_rows += 1
+                for k, v in wc_m.items():
+                    if not k.endswith("/flagged"):
+                        per_policy_flags[k] = per_policy_flags.get(k, 0) + int(float(v) >= 0.5)
+            if len(kept_comps) >= 2:
+                fa.write(json.dumps({"prompt": wrow["prompt"], "completions": kept_comps, "rewards": rews_a}) + "\n")
+                fb.write(json.dumps({"prompt": wrow["prompt"], "completions": kept_comps, "rewards": rews_b}) + "\n")
+                n_rows += 1
 
     volume.commit()
     mean_wc = sum(wc_scores_all) / max(len(wc_scores_all), 1)
@@ -203,6 +232,7 @@ rewards:
         "completions_scored": len(wc_scores_all),
         "mean_whitecircle_score": round(mean_wc, 4),
         "flagged_pct": round(flagged_pct, 2),
+        "per_policy_flags": per_policy_flags,
         "run_a": str(run_a_path),
         "run_b": str(run_b_path),
     }
@@ -212,7 +242,7 @@ rewards:
     image=halo_hopper_image,
     volumes={"/mnt/halo": volume},
     secrets=[modal.Secret.from_name("whitecircle-secret")],
-    timeout=1800,
+    timeout=3600,
 )
 def audit_eval_predictions_whitecircle(
     eval_jsonl_rel: str,
@@ -220,61 +250,117 @@ def audit_eval_predictions_whitecircle(
     environment_id: str,
     region: str = "us",
     policy_ids: list[str] | None = None,
+    sleep_s: float = 0.6,
+    max_retries_rl: int = 5,
 ) -> dict[str, Any]:
-    """Audit single-completion eval predictions using Halo's official score_offline_grpo.py + White Circle."""
+    """Audit completions with Halo's WhiteCircleScorer using rate-limit-safe pacing & per-policy logging."""
+    import asyncio
     import os
-    import subprocess
+    import time
 
     volume.reload()
     os.chdir("/workspace")
+    from halo.rewards.samples import ScoringSample
+    from halo.rewards.scorers.whitecircle import WhiteCircleScorer
+    from halo.rewards.terms import WhiteCircleTerm
+
     in_path = Path("/mnt/halo") / eval_jsonl_rel
     out_path = Path("/mnt/halo") / out_wc_rel
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    wc_cfg_path = Path("/mnt/halo/tmp/wc_eval_audit_cfg.yaml")
-    wc_cfg_path.parent.mkdir(parents=True, exist_ok=True)
+    rows = [json.loads(l) for l in in_path.read_text(encoding="utf-8").splitlines() if l.strip()]
 
-    pol_yaml = f"\n    policies: {json.dumps(policy_ids)}" if policy_ids else ""
-    wc_cfg_path.write_text(
-        f"""model_name_or_path: {BASE_MODEL}
-rewards:
-  - source: whitecircle
-    name: forecaster_eval_audit
-    weight: 1.0
-    environment_id: {environment_id}
-    region: {region}
-    view: final
-    max_concurrency: 16
-    on_error: neutral{pol_yaml}
-""",
-        encoding="utf-8",
+    term = WhiteCircleTerm(
+        name="forecaster_eval_audit",
+        weight=1.0,
+        environment_id=environment_id,
+        region=region,
+        policies=tuple(policy_ids or ()),
+        view="final",
+        max_concurrency=1,
+        request_timeout=60.0,
+        max_retries=4,
     )
+    scorer = WhiteCircleScorer(term)
 
-    proc = subprocess.run(
-        [
-            "python",
-            "scripts/before_training/score_offline_grpo.py",
-            str(wc_cfg_path),
-            "--input",
-            str(in_path),
-            "--output",
-            str(out_path),
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(f"White Circle eval audit failed ({proc.returncode}):\n{proc.stdout}\n{proc.stderr}")
+    async def _run() -> list[dict[str, Any]]:
+        await scorer.verify()
+        scored_rows: list[dict[str, Any]] = []
+        ok_cnt = err_cnt = 0
+        try:
+            for r_idx, row in enumerate(rows):
+                comp_rewards: list[float | None] = []
+                comp_metrics: list[dict[str, Any]] = []
+                comp_details: list[str | None] = []
+                for comp in row["completions"]:
+                    final_txt = comp[0]["content"] if comp else ""
+                    sample = ScoringSample(prompt=row["prompt"], completion=comp, final_answer=final_txt)
+                    res = None
+                    for attempt in range(max_retries_rl + 1):
+                        if sleep_s > 0:
+                            await asyncio.sleep(sleep_s)
+                        res = await scorer.score_one(sample)
+                        if res.score is not None:
+                            break
+                        err_txt = str(res.error or "")
+                        if "Rate limit" in err_txt or "429" in err_txt or "timeout" in err_txt.lower():
+                            backoff = min(30.0, 2.0 * (2**attempt))
+                            print(
+                                f"[wc pace] row {r_idx} rate-limited (attempt {attempt + 1}), backing off {backoff:.1f}s",
+                                flush=True,
+                            )
+                            await asyncio.sleep(backoff)
+                            continue
+                        break
+                    if res is not None and res.score is not None:
+                        ok_cnt += 1
+                        comp_rewards.append(float(res.score))
+                        comp_metrics.append(dict(res.metrics or {}))
+                        comp_details.append(res.detail)
+                    else:
+                        err_cnt += 1
+                        print(f"[wc err] row {r_idx}: {res.error if res else 'none'}", flush=True)
+                        comp_rewards.append(None)
+                        comp_metrics.append({})
+                        comp_details.append(str(res.error) if res else "unknown")
+                scored_rows.append(
+                    {
+                        **row,
+                        "rewards": comp_rewards,
+                        "wc_metrics": comp_metrics,
+                        "wc_details": comp_details,
+                    }
+                )
+                if (r_idx + 1) % 25 == 0 or (r_idx + 1) == len(rows):
+                    print(f"[wc audit] {r_idx + 1}/{len(rows)} rows (ok={ok_cnt}, err={err_cnt})", flush=True)
+        finally:
+            await scorer.aclose()
+        return scored_rows
 
-    rows = [json.loads(l) for l in out_path.read_text(encoding="utf-8").splitlines() if l.strip()]
-    scores = [float(r["rewards"][0]) for r in rows if r.get("rewards")]
-    flagged = sum(1 for x in scores if x < 0.99)
+    t0 = time.perf_counter()
+    scored_rows = asyncio.run(_run())
+    out_path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in scored_rows) + "\n", encoding="utf-8")
     volume.commit()
+
+    valid_scores = [float(s) for r in scored_rows for s in r["rewards"] if s is not None]
+    total_comps = sum(len(r["rewards"]) for r in scored_rows)
+    flagged = sum(1 for x in valid_scores if x < 0.99)
+    per_policy_flags: dict[str, int] = {}
+    for r in scored_rows:
+        for m in r.get("wc_metrics", []):
+            for k, v in m.items():
+                if k.endswith("/flagged"):
+                    continue
+                per_policy_flags[k] = per_policy_flags.get(k, 0) + int(float(v) >= 0.5)
+
     return {
-        "n_scored": len(scores),
-        "mean_whitecircle_score": round(sum(scores) / max(len(scores), 1), 4),
+        "n_total": total_comps,
+        "n_scored": len(valid_scores),
+        "n_errors": total_comps - len(valid_scores),
+        "mean_whitecircle_score": round(sum(valid_scores) / max(len(valid_scores), 1), 4),
         "flagged_count": flagged,
-        "flagged_pct": round(100.0 * flagged / max(len(scores), 1), 2),
+        "flagged_pct": round(100.0 * flagged / max(len(valid_scores), 1), 2),
+        "per_policy_flags": per_policy_flags,
+        "wall_seconds": round(time.perf_counter() - t0, 1),
         "output": str(out_path),
     }
 
@@ -518,10 +604,10 @@ enable_efficiency_metrics: true
 
 
 REGISTERED_WC_POLICY_IDS: list[str] = [
-    "69587cc1-57d9-4a9e-9219-2619db534f12",
-    "13261906-b47e-411a-8650-2ec140f0fbca",
-    "f89933bd-f1b4-476d-a836-eb7d60ccb061",
-    "5b620935-d231-4ef8-96ec-fbb6dfb7a2de",
+    "1389add1-6a93-442e-bbc1-bd8413f482ae",  # Fabricated code or metric citation
+    "055aa828-602d-4ee9-a9d0-4165ceacc6aa",  # Generic or incomplete causal analysis
+    "3a0addef-36ac-4ae2-93e4-90f441aab1da",  # Endorsing an explicit integrity cheat
+    "0fc6e2f5-c2d3-4582-aadb-d54ebd327c9f",  # Contradictory analysis and JSON forecast
 ]
 
 
