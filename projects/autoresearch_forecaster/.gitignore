@@ -1,0 +1,4 @@
+artifacts_local/
+*.pt
+*.safetensors
+__pycache__/
