@@ -81,6 +81,7 @@ lora_target_modules:
   - out_proj
 dataset:
   - /mnt/halo/tmp/nemotron_smoke.jsonl
+conversation_field: messages
 per_device_train_batch_size: 1
 gradient_accumulation_steps: 2
 max_steps: 5

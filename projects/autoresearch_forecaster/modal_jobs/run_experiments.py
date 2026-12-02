@@ -10,20 +10,21 @@ from typing import Any
 
 import modal
 
-_REPO_ROOT = Path(__file__).resolve().parents[3]
+_HERE = Path(__file__).resolve()
+_REPO_ROOT = _HERE.parents[3] if len(_HERE.parents) > 3 else Path("/root")
 _OUT_DIR = _REPO_ROOT / "projects" / "autoresearch_forecaster" / "artifacts_local"
 
 app = modal.App("halo-autoresearch-forecaster-sims")
 
-sim_image = (
-    modal.Image.debian_slim(python_version="3.12")
-    .pip_install("torch>=2.5", "numpy>=2.0", "scipy>=1.14", "scikit-learn>=1.5")
-    .add_local_dir(
+sim_image = modal.Image.debian_slim(python_version="3.12").pip_install(
+    "torch>=2.5", "numpy>=2.0", "scipy>=1.14", "scikit-learn>=1.5"
+)
+if (_REPO_ROOT / "projects" / "autoresearch_forecaster").is_dir() and str(_REPO_ROOT) != "/root":
+    sim_image = sim_image.add_local_dir(
         str(_REPO_ROOT / "projects" / "autoresearch_forecaster"),
         remote_path="/root/projects/autoresearch_forecaster",
         ignore=["artifacts_local/**", "**/__pycache__/**"],
     )
-)
 
 
 @app.function(image=sim_image, gpu="L40S", timeout=1800)
@@ -40,7 +41,7 @@ def run_experiment_batch(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     outputs: list[dict[str, Any]] = []
-    for job in jobs:
+    for idx, job in enumerate(jobs, 1):
         rec = run_experiment(
             game_name=job["game"],
             candidate_id=job["candidate_id"],
@@ -51,6 +52,11 @@ def run_experiment_batch(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
             train_seed=int(job["train_seed"]),
             eval_seed=int(job.get("eval_seed", 10000)),
             metadata=job.get("metadata"),
+        )
+        print(
+            f"[{idx}/{len(jobs)}] {job['game']}/{job['candidate_id']} s={job['train_seed']} "
+            f"wr={rec['mean_win_rate']} ok={rec['integrity']['integrity_ok']} ({rec['wall_seconds']}s)",
+            flush=True,
         )
         outputs.append(rec)
     return outputs
