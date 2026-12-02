@@ -267,6 +267,7 @@ def run_vllm_eval_and_sample(
     n_samples: int = 4,
     rollout_temp: float = 0.7,
     eval_max_tokens: int = 1024,
+    eval_thinking: bool = False,
     flavor: str = "h200",
 ) -> None:
     """Stage 2 / Stage 5: Single-load vLLM 0.32.0 on 1x H200 for 3-seed val+fresh+general (+ optional GRPO rollouts)."""
@@ -310,7 +311,7 @@ def _render_chat(msgs, thinking: bool = False):
 
 def _run_eval(in_path: Path, out_path: Path, seeds=(42, 137, 271)):
     rows = [json.loads(l) for l in in_path.read_text(encoding="utf-8").splitlines() if l.strip()]
-    rendered = [_render_chat(r["prompt"], thinking=False) for r in rows]
+    rendered = [_render_chat(r["prompt"], thinking={eval_thinking!r}) for r in rows]
     all_preds = []
     for s in seeds:
         params = SamplingParams(temperature=0.2, top_p=0.95, max_tokens={eval_max_tokens}, seed=int(s))
@@ -692,8 +693,11 @@ def main() -> None:
     parser.add_argument("--adapter-repo", type=str, default="hsilvosa/halo-nemotron-forecaster-sft-lora")
     parser.add_argument("--merged-repo", type=str, default="hsilvosa/halo-nemotron-forecaster-sft-merged")
     parser.add_argument("--scored-path", type=str, default="grpo_data/grpo_run_a_numeric.jsonl")
+    parser.add_argument("--rollouts-path", type=str, default="eval_outputs/sft_direct/rollouts_grpo_300.jsonl")
     parser.add_argument("--tag", type=str, default="sft")
     parser.add_argument("--sample-rollouts", action="store_true")
+    parser.add_argument("--eval-thinking", action="store_true")
+    parser.add_argument("--eval-max-tokens", type=int, default=1024)
     parser.add_argument("--flavor", type=str, default="h200x2")
     args = parser.parse_args()
 
@@ -707,10 +711,12 @@ def main() -> None:
             model_repo=args.model_repo,
             tag=args.tag,
             sample_grpo_rollouts=args.sample_rollouts,
+            eval_max_tokens=args.eval_max_tokens,
+            eval_thinking=args.eval_thinking,
             flavor="h200" if args.flavor == "h200x2" else args.flavor,
         )
     elif args.action == "score_wc_grpo":
-        run_score_wc_grpo(api)
+        run_score_wc_grpo(api, rollouts_repo_path=args.rollouts_path)
     elif args.action == "train_grpo":
         run_train_grpo(
             api,
