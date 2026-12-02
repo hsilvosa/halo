@@ -44,7 +44,9 @@ def _b64_python_cmd(script_text: str) -> list[str]:
     return [
         "bash",
         "-lc",
-        f"echo '{encoded}' | base64 -d > /tmp/run_stage.py && python /tmp/run_stage.py",
+        f"PY=$(command -v python || command -v python3 || echo /opt/venv/bin/python); "
+        f"[ -x /opt/venv/bin/python ] && PY=/opt/venv/bin/python; "
+        f"echo '{encoded}' | base64 -d > /tmp/run_stage.py && $PY /tmp/run_stage.py",
     ]
 
 
@@ -364,6 +366,7 @@ print(f"=== VLLM STAGE COMPLETE in {{time.perf_counter() - t0:.1f}}s ===", flush
         command=_b64_python_cmd(script),
         flavor=flavor,
         timeout="1h",
+        env={"PYTHONUNBUFFERED": "1", "VLLM_USE_V2_MODEL_RUNNER": "1"},
         secrets={"HF_TOKEN": os.environ["HF_TOKEN"].strip()},
         volumes=[
             Volume(type="dataset", source=DATASET_REPO, mount_path="/mnt/data", read_only=True),
