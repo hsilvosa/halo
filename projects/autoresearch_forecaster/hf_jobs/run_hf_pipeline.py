@@ -539,8 +539,9 @@ def run_train_grpo(
     scored_dataset_repo_path: str,
     adapter_repo: str,
     merged_repo: str,
+    advantage_method: str = "z_norm",
     kl_beta: float = 0.03,
-    lr: float = 2e-5,
+    lr: float = 2.5e-5,
     lora_r: int = 32,
     num_epochs: float = 1.0,
     grad_accum: int = 8,
@@ -572,7 +573,7 @@ lora_target_modules:
 dataset:
   - /mnt/data/{scored_dataset_repo_path}
 test_size: 0.05
-advantage_method: quantile_norm
+advantage_method: {advantage_method}
 loss_type: dapo
 kl_beta: {kl_beta}
 initial_min_log_prob: -0.5
@@ -858,8 +859,9 @@ def main() -> None:
     parser.add_argument("--rollout-temp", type=float, default=0.7)
     parser.add_argument("--eval-thinking", action="store_true")
     parser.add_argument("--eval-max-tokens", type=int, default=1024)
+    parser.add_argument("--advantage-method", type=str, default="z_norm")
     parser.add_argument("--kl-beta", type=float, default=0.03)
-    parser.add_argument("--lr", type=float, default=2e-5)
+    parser.add_argument("--lr", type=float, default=2.5e-5)
     parser.add_argument("--num-epochs", type=float, default=1.0)
     parser.add_argument("--grad-accum", type=int, default=8)
     parser.add_argument("--flavor", type=str, default="h200x2")
@@ -891,6 +893,7 @@ def main() -> None:
             scored_dataset_repo_path=args.scored_path,
             adapter_repo=args.adapter_repo,
             merged_repo=args.merged_repo,
+            advantage_method=args.advantage_method,
             kl_beta=args.kl_beta,
             lr=args.lr,
             num_epochs=args.num_epochs,
