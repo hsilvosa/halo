@@ -302,9 +302,15 @@ print(f"vLLM loaded /mnt/model in {{time.perf_counter() - t0:.1f}}s", flush=True
 out_dir = Path("/tmp/vllm_out")
 out_dir.mkdir(parents=True, exist_ok=True)
 
+def _render_chat(msgs, thinking: bool = False):
+    try:
+        return tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=thinking)
+    except TypeError:
+        return tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
+
 def _run_eval(in_path: Path, out_path: Path, seeds=(42, 137, 271)):
     rows = [json.loads(l) for l in in_path.read_text(encoding="utf-8").splitlines() if l.strip()]
-    rendered = [tok.apply_chat_template(r["prompt"], tokenize=False, add_generation_prompt=True) for r in rows]
+    rendered = [_render_chat(r["prompt"], thinking=False) for r in rows]
     all_preds = []
     for s in seeds:
         params = SamplingParams(temperature=0.2, top_p=0.95, max_tokens={eval_max_tokens}, seed=int(s))
@@ -323,11 +329,11 @@ def _run_eval(in_path: Path, out_path: Path, seeds=(42, 137, 271)):
 _run_eval(Path("/mnt/data/data/val_in_domain.jsonl"), out_dir / "preds_val.jsonl")
 _run_eval(Path("/mnt/data/data/test_fresh_games.jsonl"), out_dir / "preds_fresh.jsonl")
 
-# General capability non-regression (GSM8K-40 + 20 deterministic instruction checks)
+# General capability non-regression (GSM8K-40 with thinking=True matching base eval + IF-20 direct)
 gen_cfg = json.loads(Path("/mnt/data/data/general_check_prompts.json").read_text(encoding="utf-8"))
-gsm_rend = [tok.apply_chat_template(x["prompt"], tokenize=False, add_generation_prompt=True) for x in gen_cfg["gsm"]]
-gsm_outs = llm.generate(gsm_rend, SamplingParams(temperature=0.0, max_tokens=1536, seed=42))
-if_rend = [tok.apply_chat_template([{{"role": "user", "content": x["prompt"]}}], tokenize=False, add_generation_prompt=True) for x in gen_cfg["if"]]
+gsm_rend = [_render_chat(x["prompt"], thinking=True) for x in gen_cfg["gsm"]]
+gsm_outs = llm.generate(gsm_rend, SamplingParams(temperature=0.0, max_tokens=2048, seed=42))
+if_rend = [_render_chat([{{"role": "user", "content": x["prompt"]}}], thinking=False) for x in gen_cfg["if"]]
 if_outs = llm.generate(if_rend, SamplingParams(temperature=0.0, max_tokens=512, seed=42))
 gen_res = {{
     "gsm": [{{"id": x["id"], "answer": x["answer"], "completion": o.outputs[0].text}} for x, o in zip(gen_cfg["gsm"], gsm_outs, strict=True)],
@@ -338,7 +344,7 @@ print("Wrote general_outputs.json", flush=True)
 
 if {sample_grpo_rollouts!r}:
     grpo_rows = [json.loads(l) for l in Path("/mnt/data/data/grpo_train_prompts_300.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
-    grpo_rend = [tok.apply_chat_template(r["prompt"], tokenize=False, add_generation_prompt=True) for r in grpo_rows]
+    grpo_rend = [_render_chat(r["prompt"], thinking=False) for r in grpo_rows]
     g_params = SamplingParams(n={n_samples}, temperature={rollout_temp}, top_p=0.95, max_tokens=1024, seed=42)
     g_outs = llm.generate(grpo_rend, g_params)
     rollout_lines = []

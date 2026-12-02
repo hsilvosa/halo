@@ -53,22 +53,30 @@ def _maybe_patch_nemotron_h() -> None:
         pass
 
 
+def _render_prompts(tokenizer: Any, prompts: list[list[dict[str, str]]], enable_thinking: bool = False) -> list[str]:
+    out: list[str] = []
+    for p in prompts:
+        try:
+            out.append(tokenizer.apply_chat_template(p, tokenize=False, add_generation_prompt=True, enable_thinking=enable_thinking))
+        except TypeError:
+            out.append(tokenizer.apply_chat_template(p, tokenize=False, add_generation_prompt=True))
+    return out
+
+
 @torch.no_grad()
 def _generate_batch_hf(
     model: AutoModelForCausalLM,
     tokenizer: AutoTokenizer,
     prompts: list[list[dict[str, str]]],
     seed: int,
-    max_new_tokens: int = 1536,
+    max_new_tokens: int = 1024,
     temperature: float = 0.2,
     batch_size: int = 4,
+    enable_thinking: bool = False,
 ) -> list[str]:
     """Generate completions cleanly using transformers."""
     torch.manual_seed(seed)
-    rendered = [
-        tokenizer.apply_chat_template(p, tokenize=False, add_generation_prompt=True)
-        for p in prompts
-    ]
+    rendered = _render_prompts(tokenizer, prompts, enable_thinking=enable_thinking)
     outputs: list[str] = []
     for start in range(0, len(rendered), batch_size):
         chunk = rendered[start : start + batch_size]
@@ -91,13 +99,14 @@ def _generate_batch_vllm(
     llm: Any,
     prompts: list[list[dict[str, str]]],
     seed: int,
-    max_new_tokens: int = 1536,
+    max_new_tokens: int = 1024,
     temperature: float = 0.2,
+    enable_thinking: bool = False,
 ) -> list[str]:
     from vllm import SamplingParams
 
     tok = llm.get_tokenizer()
-    rendered = [tok.apply_chat_template(p, tokenize=False, add_generation_prompt=True) for p in prompts]
+    rendered = _render_prompts(tok, prompts, enable_thinking=enable_thinking)
     params = SamplingParams(
         temperature=temperature,
         top_p=0.95 if temperature > 0.0 else 1.0,
