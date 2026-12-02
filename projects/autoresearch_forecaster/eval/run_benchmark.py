@@ -26,17 +26,19 @@ def _query_openai_compat(
     temperature: float,
     seed: int,
     max_tokens: int = 3072,
+    disable_thinking: bool = False,
     retries: int = 2,
 ) -> str:
-    payload = json.dumps(
-        {
-            "model": model,
-            "messages": messages,
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-            "seed": seed,
-        }
-    ).encode("utf-8")
+    body: dict[str, Any] = {
+        "model": model,
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+        "seed": seed,
+    }
+    if disable_thinking:
+        body["chat_template_kwargs"] = {"enable_thinking": False}
+    payload = json.dumps(body).encode("utf-8")
     last_exc: Exception | None = None
     for _ in range(retries + 1):
         try:
@@ -67,6 +69,7 @@ def evaluate_api_model(
     seeds: list[int],
     temperature: float = 0.2,
     max_tokens: int = 3072,
+    disable_thinking: bool = False,
     max_workers: int = 6,
     output_preds_path: Path | None = None,
 ) -> dict[str, Any]:
@@ -86,6 +89,7 @@ def evaluate_api_model(
                     temperature=temperature,
                     seed=s,
                     max_tokens=max_tokens,
+                    disable_thinking=disable_thinking,
                 )
             except Exception as exc:
                 comp = f"ERROR: {exc}"
@@ -196,6 +200,7 @@ def main() -> None:
     parser.add_argument("--seeds", type=str, default="42,137,271")
     parser.add_argument("--temperature", type=float, default=0.2)
     parser.add_argument("--max-tokens", type=int, default=3072)
+    parser.add_argument("--disable-thinking", action="store_true")
     parser.add_argument("--max-workers", type=int, default=6)
     parser.add_argument("--output-preds", type=Path, default=None)
     args = parser.parse_args()
@@ -210,6 +215,7 @@ def main() -> None:
         seeds=seeds,
         temperature=args.temperature,
         max_tokens=args.max_tokens,
+        disable_thinking=args.disable_thinking,
         max_workers=args.max_workers,
         output_preds_path=args.output_preds,
     )
