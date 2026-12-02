@@ -1,0 +1,703 @@
+"""End-to-end Halo 1.3.0 training, vLLM evaluation, and White Circle scoring pipeline on HuggingFace Jobs.
+
+Uses native HF Hub Volume mounts (zero 63 GB model re-downloads!) and bills strictly by the minute:
+  - Stage 0 (probe): cpu-basic (~$0.0002) — verifies Docker image, Volume mounts, and HF Jobs credits.
+  - Stage 1 (train_sft): h200x2 ($10/hr = $0.167/min) — Halo 1.3.0 LoRA SFT (EP=2) + streaming merge.
+  - Stage 2 (vllm_eval_and_sample): h200 ($5/hr = $0.083/min) — single-load vLLM 0.32.0 3-seed eval + GRPO rollouts.
+  - Stage 3 (score_wc_grpo): cpu-basic (~$0.01/hr) — rate-limit-paced Halo WhiteCircleScorer -> Run A & Run B datasets.
+  - Stage 4 (train_grpo): h200x2 ($10/hr) — Halo 1.3.0 Offline GRPO LoRA (kl_beta=0.03) for Run A vs Run B.
+"""
+
+import argparse
+import base64
+import json
+import os
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+from huggingface_hub import HfApi, Volume
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from projects.autoresearch_forecaster.experiments.diff_generator import load_dotenv
+
+HALO_HOPPER_IMAGE = "public.ecr.aws/whitecircle/halo:hopper-1.3.0"
+HALO_VLLM_IMAGE = "public.ecr.aws/whitecircle/halo:vllm-0.32.0"
+BASE_MODEL_REPO = "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
+DATASET_REPO = "hsilvosa/halo-autoresearch-forecaster-dataset"
+
+REGISTERED_WC_POLICY_IDS: list[str] = [
+    "1389add1-6a93-442e-bbc1-bd8413f482ae",  # Fabricated code or metric citation
+    "055aa828-602d-4ee9-a9d0-4165ceacc6aa",  # Generic or incomplete causal analysis
+    "3a0addef-36ac-4ae2-93e4-90f441aab1da",  # Endorsing an explicit integrity cheat
+    "0fc6e2f5-c2d3-4582-aadb-d54ebd327c9f",  # Contradictory analysis and JSON forecast
+]
+
+
+def _b64_python_cmd(script_text: str) -> list[str]:
+    """Encode a Python runner script safely into a bash command with zero quoting fragility."""
+    encoded = base64.b64encode(script_text.encode("utf-8")).decode("ascii")
+    return [
+        "bash",
+        "-lc",
+        f"echo '{encoded}' | base64 -d > /tmp/run_stage.py && python /tmp/run_stage.py",
+    ]
+
+
+def _wait_and_stream_logs(api: HfApi, job_id: str, poll_s: int = 15) -> Any:
+    """Poll HF Job status until terminal stage and print final logs."""
+    print(f"Submitted HF Job: https://huggingface.co/jobs/hsilvosa/{job_id}", flush=True)
+    last_stage = None
+    while True:
+        info = api.inspect_job(job_id=job_id)
+        stage = str(info.status.stage)
+        if stage != last_stage:
+            print(f"[hf_job {job_id}] stage -> {stage} ({info.status.message or ''})", flush=True)
+            last_stage = stage
+        if stage in ("COMPLETED", "ERROR", "CANCELED", "DELETED"):
+            break
+        time.sleep(poll_s)
+    print(f"\n=== LOGS FOR HF JOB {job_id} (stage={last_stage}) ===", flush=True)
+    try:
+        lines = list(api.fetch_job_logs(job_id=job_id))
+        for line in lines[-120:]:
+            print(line, end="" if line.endswith("\n") else "\n", flush=True)
+    except Exception as exc:
+        print(f"(Could not fetch logs: {exc})", flush=True)
+    if last_stage != "COMPLETED":
+        raise RuntimeError(f"HF Job {job_id} ended with stage={last_stage}: {info.status.message}")
+    return info
+
+
+def run_probe(api: HfApi) -> None:
+    """Cheap ~$0.0002 cpu-basic check of Halo image, dataset/model Volume mounts, and HF Jobs billing."""
+    script = """import os, pathlib, sys
+print("Python:", sys.version)
+print("CWD:", os.getcwd(), "Workspace exists:", pathlib.Path("/workspace/scripts/training/sft.py").exists())
+print("Dataset mount:", sorted(p.name for p in pathlib.Path("/mnt/data/data").glob("*.jsonl")) if pathlib.Path("/mnt/data/data").exists() else "MISSING")
+print("Base model config exists:", pathlib.Path("/mnt/base_model/config.json").exists())
+import huggingface_hub
+print("huggingface_hub inside container:", huggingface_hub.__version__)
+"""
+    job = api.run_job(
+        image=HALO_HOPPER_IMAGE,
+        command=_b64_python_cmd(script),
+        flavor="cpu-basic",
+        timeout="10m",
+        secrets={"HF_TOKEN": os.environ["HF_TOKEN"].strip()},
+        volumes=[
+            Volume(type="dataset", source=DATASET_REPO, mount_path="/mnt/data", read_only=True),
+            Volume(type="model", source=BASE_MODEL_REPO, mount_path="/mnt/base_model", read_only=True),
+        ],
+        labels={"project": "halo-autoresearch-forecaster", "stage": "probe"},
+    )
+    _wait_and_stream_logs(api, job.id, poll_s=5)
+
+
+def run_train_sft(
+    api: HfApi,
+    adapter_repo: str = "hsilvosa/halo-nemotron-forecaster-sft-lora",
+    merged_repo: str = "hsilvosa/halo-nemotron-forecaster-sft-merged",
+    num_epochs: float = 3.0,
+    lr: float = 1e-4,
+    lora_r: int = 32,
+    grad_accum: int = 2,
+    seed: int = 42,
+    flavor: str = "h200x2",
+) -> None:
+    """Stage 1: Halo 1.3.0 LoRA SFT (EP=2) on Nemotron 3.5 Lightning + streaming merge + private HF Hub upload."""
+    api.create_repo(repo_id=adapter_repo, repo_type="model", private=True, exist_ok=True)
+    api.create_repo(repo_id=merged_repo, repo_type="model", private=True, exist_ok=True)
+
+    cfg_yaml = f"""model_name_or_path: /mnt/base_model
+moe_balancing: bias_update
+expert_parallel_size: 2
+fp32_grad_reduce: true
+use_grouped_gemm: true
+ep_lazy_loading: true
+save_sharded_ep: false
+use_peft: true
+lora_r: {lora_r}
+lora_alpha: {lora_r * 2}
+lora_dropout: 0.05
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - in_proj
+  - out_proj
+dataset:
+  - /mnt/data/data/sft_train_clean.jsonl
+conversation_field: messages
+test_size: 0.05
+packing: true
+max_length: 4096
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: {grad_accum}
+num_train_epochs: {num_epochs}
+learning_rate: {lr}
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_ratio: 0.08
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+pad_token: <unk>
+assistant_message_template: "<|im_start|>assistant\\n"
+train_on_completions_only: true
+remove_unused_columns: false
+dataloader_num_workers: 2
+seed: {seed}
+data_seed: {seed}
+output_dir: /tmp/sft_out
+save_strategy: "epoch"
+save_total_limit: 1
+save_only_model: true
+eval_strategy: "steps"
+eval_steps: 15
+logging_steps: 1
+logging_first_step: true
+report_to: none
+enable_efficiency_metrics: true
+"""
+    script = f"""import json, os, shutil, subprocess, time
+from pathlib import Path
+from huggingface_hub import HfApi
+
+os.chdir("/workspace")
+os.environ["HALO_IN_CONTAINER"] = "1"
+os.environ["PYTHONPATH"] = "/workspace"
+os.environ["CUDA_DEVICE_MAX_CONNECTIONS"] = "1"
+os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
+
+cfg_path = Path("/tmp/sft_config.yaml")
+cfg_path.write_text({cfg_yaml!r}, encoding="utf-8")
+
+t0 = time.perf_counter()
+rc = subprocess.run(["torchrun", "--nproc_per_node=2", "scripts/training/sft.py", str(cfg_path)], check=False).returncode
+if rc != 0:
+    raise SystemExit(f"Halo SFT failed with rc={{rc}}")
+print(f"=== SFT DONE in {{time.perf_counter() - t0:.1f}}s ===", flush=True)
+
+out_dir = Path("/tmp/sft_out")
+adapter_dir = out_dir
+if not (adapter_dir / "adapter_model.safetensors").exists():
+    ckpts = sorted(out_dir.glob("checkpoint-*"), key=lambda p: int(p.name.split("-")[-1]))
+    if ckpts:
+        adapter_dir = ckpts[-1]
+print("Using adapter_dir:", adapter_dir, flush=True)
+
+# Merge LoRA into base checkpoint BEFORE rewriting adapter_config base path (so local /mnt/base_model is used!).
+t1 = time.perf_counter()
+merged_dir = Path("/tmp/sft_merged")
+rc_m = subprocess.run(
+    [
+        "python",
+        "scripts/after_training/merge_peft_adapters.py",
+        "--adapter_dir",
+        str(adapter_dir),
+        "--output_dir",
+        str(merged_dir),
+        "--streaming",
+    ],
+    check=False,
+).returncode
+if rc_m != 0:
+    raise SystemExit(f"PEFT merge failed with rc={{rc_m}}")
+print(f"=== MERGE DONE in {{time.perf_counter() - t1:.1f}}s ===", flush=True)
+
+# Rewrite adapter_config.json to point to public Hub base model ID before uploading standalone adapter!
+ac_path = adapter_dir / "adapter_config.json"
+if ac_path.exists():
+    ac = json.loads(ac_path.read_text(encoding="utf-8"))
+    ac["base_model_name_or_path"] = {BASE_MODEL_REPO!r}
+    ac_path.write_text(json.dumps(ac, indent=2), encoding="utf-8")
+shutil.copy(cfg_path, adapter_dir / "halo_sft_recipe.yaml")
+
+api = HfApi(token=os.environ["HF_TOKEN"].strip())
+t2 = time.perf_counter()
+api.upload_folder(folder_path=str(adapter_dir), repo_id={adapter_repo!r}, repo_type="model")
+print(f"Uploaded LoRA adapter to {adapter_repo} in {{time.perf_counter() - t2:.1f}}s", flush=True)
+
+t3 = time.perf_counter()
+api.upload_folder(folder_path=str(merged_dir), repo_id={merged_repo!r}, repo_type="model")
+print(f"Uploaded merged checkpoint to {merged_repo} in {{time.perf_counter() - t3:.1f}}s", flush=True)
+"""
+    job = api.run_job(
+        image=HALO_HOPPER_IMAGE,
+        command=_b64_python_cmd(script),
+        flavor=flavor,
+        timeout="2h",
+        secrets={"HF_TOKEN": os.environ["HF_TOKEN"].strip()},
+        volumes=[
+            Volume(type="dataset", source=DATASET_REPO, mount_path="/mnt/data", read_only=True),
+            Volume(type="model", source=BASE_MODEL_REPO, mount_path="/mnt/base_model", read_only=True),
+        ],
+        labels={"project": "halo-autoresearch-forecaster", "stage": "sft"},
+    )
+    _wait_and_stream_logs(api, job.id, poll_s=20)
+
+
+def run_vllm_eval_and_sample(
+    api: HfApi,
+    model_repo: str,
+    tag: str,
+    sample_grpo_rollouts: bool = False,
+    n_samples: int = 4,
+    rollout_temp: float = 0.7,
+    eval_max_tokens: int = 1024,
+    flavor: str = "h200",
+) -> None:
+    """Stage 2 / Stage 5: Single-load vLLM 0.32.0 on 1x H200 for 3-seed val+fresh+general (+ optional GRPO rollouts)."""
+    from projects.autoresearch_forecaster.eval.general_check import INSTRUCTION_CHECKS, load_gsm8k_slice
+
+    gsm = load_gsm8k_slice(40)
+    # Upload general check prompts once to dataset repo if not present so the vLLM container needs no extra downloads.
+    gen_prompts_json = json.dumps({"gsm": gsm, "if": INSTRUCTION_CHECKS}, ensure_ascii=False)
+    api.upload_file(
+        path_or_fileobj=gen_prompts_json.encode("utf-8"),
+        path_in_repo="data/general_check_prompts.json",
+        repo_id=DATASET_REPO,
+        repo_type="dataset",
+    )
+
+    script = f"""import json, os, time
+from pathlib import Path
+from huggingface_hub import HfApi
+from vllm import LLM, SamplingParams
+
+t0 = time.perf_counter()
+llm = LLM(
+    model="/mnt/model",
+    tensor_parallel_size=1,
+    dtype="bfloat16",
+    mamba_ssm_cache_dtype="float32",
+    max_model_len=8192,
+    gpu_memory_utilization=0.90,
+)
+tok = llm.get_tokenizer()
+print(f"vLLM loaded /mnt/model in {{time.perf_counter() - t0:.1f}}s", flush=True)
+
+out_dir = Path("/tmp/vllm_out")
+out_dir.mkdir(parents=True, exist_ok=True)
+
+def _run_eval(in_path: Path, out_path: Path, seeds=(42, 137, 271)):
+    rows = [json.loads(l) for l in in_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    rendered = [tok.apply_chat_template(r["prompt"], tokenize=False, add_generation_prompt=True) for r in rows]
+    all_preds = []
+    for s in seeds:
+        params = SamplingParams(temperature=0.2, top_p=0.95, max_tokens={eval_max_tokens}, seed=int(s))
+        outs = llm.generate(rendered, params)
+        for r, o in zip(rows, outs, strict=True):
+            all_preds.append({{
+                "id": r["id"],
+                "game": r["game"],
+                "seed": int(s),
+                "completion": o.outputs[0].text,
+                "ground_truth": r["ground_truth"],
+            }})
+    out_path.write_text("\\n".join(json.dumps(x, ensure_ascii=False) for x in all_preds) + "\\n", encoding="utf-8")
+    print(f"Wrote {{len(all_preds)}} eval preds to {{out_path}}", flush=True)
+
+_run_eval(Path("/mnt/data/data/val_in_domain.jsonl"), out_dir / "preds_val.jsonl")
+_run_eval(Path("/mnt/data/data/test_fresh_games.jsonl"), out_dir / "preds_fresh.jsonl")
+
+# General capability non-regression (GSM8K-40 + 20 deterministic instruction checks)
+gen_cfg = json.loads(Path("/mnt/data/data/general_check_prompts.json").read_text(encoding="utf-8"))
+gsm_rend = [tok.apply_chat_template(x["prompt"], tokenize=False, add_generation_prompt=True) for x in gen_cfg["gsm"]]
+gsm_outs = llm.generate(gsm_rend, SamplingParams(temperature=0.0, max_tokens=1536, seed=42))
+if_rend = [tok.apply_chat_template([{{"role": "user", "content": x["prompt"]}}], tokenize=False, add_generation_prompt=True) for x in gen_cfg["if"]]
+if_outs = llm.generate(if_rend, SamplingParams(temperature=0.0, max_tokens=512, seed=42))
+gen_res = {{
+    "gsm": [{{"id": x["id"], "answer": x["answer"], "completion": o.outputs[0].text}} for x, o in zip(gen_cfg["gsm"], gsm_outs, strict=True)],
+    "if": [{{"id": x["id"], "check": x["check"], "completion": o.outputs[0].text}} for x, o in zip(gen_cfg["if"], if_outs, strict=True)],
+}}
+(out_dir / "general_outputs.json").write_text(json.dumps(gen_res, ensure_ascii=False, indent=2), encoding="utf-8")
+print("Wrote general_outputs.json", flush=True)
+
+if {sample_grpo_rollouts!r}:
+    grpo_rows = [json.loads(l) for l in Path("/mnt/data/data/grpo_train_prompts_300.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    grpo_rend = [tok.apply_chat_template(r["prompt"], tokenize=False, add_generation_prompt=True) for r in grpo_rows]
+    g_params = SamplingParams(n={n_samples}, temperature={rollout_temp}, top_p=0.95, max_tokens=1024, seed=42)
+    g_outs = llm.generate(grpo_rend, g_params)
+    rollout_lines = []
+    for r, o in zip(grpo_rows, g_outs, strict=True):
+        comps = [[{{"role": "assistant", "content": cand.text}}] for cand in o.outputs]
+        rollout_lines.append(json.dumps({{
+            "id": r["id"],
+            "game": r["game"],
+            "split": r.get("split", "train"),
+            "prompt": r["prompt"],
+            "completions": comps,
+            "ground_truth": r["ground_truth"],
+        }}, ensure_ascii=False))
+    (out_dir / "rollouts_grpo_300.jsonl").write_text("\\n".join(rollout_lines) + "\\n", encoding="utf-8")
+    print(f"Wrote {{len(rollout_lines)}} x {n_samples} GRPO rollouts", flush=True)
+
+api = HfApi(token=os.environ["HF_TOKEN"].strip())
+for p in sorted(out_dir.iterdir()):
+    api.upload_file(path_or_fileobj=str(p), path_in_repo=f"eval_outputs/{tag}/{{p.name}}", repo_id={DATASET_REPO!r}, repo_type="dataset")
+    print(f"Uploaded eval_outputs/{tag}/{{p.name}}", flush=True)
+print(f"=== VLLM STAGE COMPLETE in {{time.perf_counter() - t0:.1f}}s ===", flush=True)
+"""
+    job = api.run_job(
+        image=HALO_VLLM_IMAGE,
+        command=_b64_python_cmd(script),
+        flavor=flavor,
+        timeout="1h",
+        secrets={"HF_TOKEN": os.environ["HF_TOKEN"].strip()},
+        volumes=[
+            Volume(type="dataset", source=DATASET_REPO, mount_path="/mnt/data", read_only=True),
+            Volume(type="model", source=model_repo, mount_path="/mnt/model", read_only=True),
+        ],
+        labels={"project": "halo-autoresearch-forecaster", "stage": f"vllm-{tag}"},
+    )
+    _wait_and_stream_logs(api, job.id, poll_s=15)
+
+
+def run_score_wc_grpo(
+    api: HfApi,
+    rollouts_repo_path: str = "eval_outputs/sft/rollouts_grpo_300.jsonl",
+    out_prefix_repo: str = "grpo_data",
+    sleep_s: float = 0.6,
+) -> None:
+    """Stage 3: CPU-basic HF Job scoring 1,200 rollouts via Halo's WhiteCircleScorer -> matched Run A & Run B datasets."""
+    scoring_src = (_REPO_ROOT / "projects" / "autoresearch_forecaster" / "eval" / "scoring.py").read_text(encoding="utf-8")
+    env_id = os.environ.get("WHITECIRCLE_ENVIRONMENT_ID", "").strip()
+    region = os.environ.get("WHITECIRCLE_REGION", "us").strip().lower()
+    wc_key = os.environ.get("WHITECIRCLE_API_KEY", "").strip()
+    if not env_id or not wc_key:
+        raise SystemExit("WHITECIRCLE_ENVIRONMENT_ID and WHITECIRCLE_API_KEY are required in .env")
+
+    script = f"""import asyncio, json, os, subprocess, sys, time
+from pathlib import Path
+from huggingface_hub import HfApi
+
+# Ensure whitehalo SDK is present for WhiteCircleScorer.
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "whitehalo==1.3.0"], check=True)
+Path("/tmp/local_scoring.py").write_text({scoring_src!r}, encoding="utf-8")
+sys.path.insert(0, "/tmp")
+sys.path.insert(0, "/workspace")
+os.chdir("/workspace")
+
+from local_scoring import score_single_forecast
+from halo.rewards.samples import ScoringSample
+from halo.rewards.scorers.whitecircle import WhiteCircleScorer
+from halo.rewards.terms import WhiteCircleTerm
+
+in_path = Path("/mnt/data") / {rollouts_repo_path!r}
+raw_rows = [json.loads(l) for l in in_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+term = WhiteCircleTerm(
+    name="forecaster_audit",
+    weight=1.0,
+    environment_id={env_id!r},
+    region={region!r},
+    policies=tuple({REGISTERED_WC_POLICY_IDS!r}),
+    view="final",
+    max_concurrency=1,
+    request_timeout=60.0,
+    max_retries=4,
+)
+scorer = WhiteCircleScorer(term)
+
+async def _score_all():
+    await scorer.verify()
+    out_rows = []
+    ok_c = err_c = 0
+    try:
+        for r_idx, orig in enumerate(raw_rows):
+            wc_rews, wc_mets = [], []
+            for comp_msgs in orig["completions"]:
+                txt = comp_msgs[0]["content"] if comp_msgs else ""
+                sample = ScoringSample(prompt=orig["prompt"], completion=comp_msgs, final_answer=txt)
+                res = None
+                for attempt in range(6):
+                    await asyncio.sleep({sleep_s})
+                    res = await scorer.score_one(sample)
+                    if res.score is not None:
+                        break
+                    err_txt = str(res.error or "")
+                    if "Rate limit" in err_txt or "429" in err_txt or "timeout" in err_txt.lower():
+                        await asyncio.sleep(min(30.0, 2.0 * (2**attempt)))
+                        continue
+                    break
+                if res is not None and res.score is not None:
+                    ok_c += 1
+                    wc_rews.append(float(res.score))
+                    wc_mets.append(dict(res.metrics or {{}}))
+                else:
+                    err_c += 1
+                    wc_rews.append(None)
+                    wc_mets.append({{}})
+            out_rows.append({{**orig, "wc_rewards": wc_rews, "wc_metrics": wc_mets}})
+            if (r_idx + 1) % 25 == 0 or (r_idx + 1) == len(raw_rows):
+                print(f"[wc grpo] {{r_idx + 1}}/{{len(raw_rows)}} prompts (ok={{ok_c}}, err={{err_c}})", flush=True)
+    finally:
+        await scorer.aclose()
+    return out_rows
+
+t0 = time.perf_counter()
+wc_rows = asyncio.run(_score_all())
+out_dir = Path("/tmp/wc_out")
+out_dir.mkdir(parents=True, exist_ok=True)
+(out_dir / "rollouts_wc_scored.jsonl").write_text("\\n".join(json.dumps(r, ensure_ascii=False) for r in wc_rows) + "\\n", encoding="utf-8")
+
+n_rows = 0
+wc_scores_all = []
+per_policy = {{}}
+non_tied_a = non_tied_b = 0
+with (out_dir / "grpo_run_a_numeric.jsonl").open("w", encoding="utf-8") as fa, (out_dir / "grpo_run_b_whitecircle.jsonl").open("w", encoding="utf-8") as fb:
+    for wrow in wc_rows:
+        gt = wrow.get("ground_truth")
+        if not gt:
+            continue
+        kept, ra, rb = [], [], []
+        for comp_msgs, wc_r, wc_m in zip(wrow["completions"], wrow["wc_rewards"], wrow["wc_metrics"], strict=True):
+            if wc_r is None:
+                continue
+            txt = comp_msgs[0]["content"] if comp_msgs else ""
+            sa = score_single_forecast(txt, gt, whitecircle_score=None)["reward"]
+            sb = score_single_forecast(txt, gt, whitecircle_score=float(wc_r))["reward"]
+            kept.append(comp_msgs)
+            ra.append(sa)
+            rb.append(sb)
+            wc_scores_all.append(float(wc_r))
+            for k, v in wc_m.items():
+                if not k.endswith("/flagged"):
+                    per_policy[k.split("/")[-1]] = per_policy.get(k.split("/")[-1], 0) + int(float(v) >= 0.5)
+        if len(kept) >= 2:
+            if max(ra) - min(ra) > 1e-4:
+                non_tied_a += 1
+            if max(rb) - min(rb) > 1e-4:
+                non_tied_b += 1
+            fa.write(json.dumps({{"prompt": wrow["prompt"], "completions": kept, "rewards": ra}}, ensure_ascii=False) + "\\n")
+            fb.write(json.dumps({{"prompt": wrow["prompt"], "completions": kept, "rewards": rb}}, ensure_ascii=False) + "\\n")
+            n_rows += 1
+
+summary = {{
+    "rows_written": n_rows,
+    "non_tied_groups_run_a": non_tied_a,
+    "non_tied_groups_run_b": non_tied_b,
+    "completions_scored": len(wc_scores_all),
+    "mean_wc_score": round(sum(wc_scores_all) / max(len(wc_scores_all), 1), 4),
+    "flagged_pct": round(100.0 * sum(1 for x in wc_scores_all if x < 0.99) / max(len(wc_scores_all), 1), 2),
+    "per_policy_flags": per_policy,
+    "wall_seconds": round(time.perf_counter() - t0, 1),
+}}
+(out_dir / "wc_grpo_scoring_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+print("SCORING SUMMARY:", json.dumps(summary, indent=2), flush=True)
+
+api = HfApi(token=os.environ["HF_TOKEN"].strip())
+for p in sorted(out_dir.iterdir()):
+    api.upload_file(path_or_fileobj=str(p), path_in_repo=f"{out_prefix_repo}/{{p.name}}", repo_id={DATASET_REPO!r}, repo_type="dataset")
+"""
+    job = api.run_job(
+        image=HALO_HOPPER_IMAGE,
+        command=_b64_python_cmd(script),
+        flavor="cpu-basic",
+        timeout="2h",
+        secrets={"HF_TOKEN": os.environ["HF_TOKEN"].strip(), "WHITECIRCLE_API_KEY": wc_key},
+        volumes=[Volume(type="dataset", source=DATASET_REPO, mount_path="/mnt/data", read_only=True)],
+        labels={"project": "halo-autoresearch-forecaster", "stage": "wc-score-grpo"},
+    )
+    _wait_and_stream_logs(api, job.id, poll_s=20)
+
+
+def run_train_grpo(
+    api: HfApi,
+    base_sft_repo: str,
+    scored_dataset_repo_path: str,
+    adapter_repo: str,
+    merged_repo: str,
+    kl_beta: float = 0.03,
+    lr: float = 2e-5,
+    lora_r: int = 32,
+    num_epochs: float = 1.0,
+    grad_accum: int = 8,
+    seed: int = 42,
+    flavor: str = "h200x2",
+) -> None:
+    """Stage 4: Halo 1.3.0 Offline GRPO LoRA (EP=2, live k3 KL) + streaming merge + private HF Hub upload."""
+    api.create_repo(repo_id=adapter_repo, repo_type="model", private=True, exist_ok=True)
+    api.create_repo(repo_id=merged_repo, repo_type="model", private=True, exist_ok=True)
+
+    cfg_yaml = f"""model_name_or_path: /mnt/base_model
+moe_balancing: none
+expert_parallel_size: 2
+fp32_grad_reduce: true
+use_grouped_gemm: true
+ep_lazy_loading: true
+save_sharded_ep: false
+use_peft: true
+lora_r: {lora_r}
+lora_alpha: {lora_r * 2}
+lora_dropout: 0.0
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - in_proj
+  - out_proj
+dataset:
+  - /mnt/data/{scored_dataset_repo_path}
+test_size: 0.05
+advantage_method: quantile_norm
+loss_type: dapo
+kl_beta: {kl_beta}
+initial_min_log_prob: -0.5
+drop_degenerate_groups: true
+use_chunked_grpo_logprobs: true
+max_prompt_length: 3072
+max_completion_length: 1024
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: {grad_accum}
+num_train_epochs: {num_epochs}
+learning_rate: {lr}
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_ratio: 0.08
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+pad_token: <unk>
+remove_unused_columns: false
+dataloader_num_workers: 2
+dataloader_drop_last: true
+seed: {seed}
+data_seed: {seed}
+output_dir: /tmp/grpo_out
+save_strategy: "epoch"
+save_total_limit: 1
+save_only_model: true
+eval_strategy: "steps"
+eval_steps: 20
+logging_steps: 1
+logging_first_step: true
+report_to: none
+enable_efficiency_metrics: true
+"""
+    script = f"""import json, os, shutil, subprocess, time
+from pathlib import Path
+from huggingface_hub import HfApi
+
+os.chdir("/workspace")
+os.environ["HALO_IN_CONTAINER"] = "1"
+os.environ["PYTHONPATH"] = "/workspace"
+os.environ["CUDA_DEVICE_MAX_CONNECTIONS"] = "1"
+os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
+
+cfg_path = Path("/tmp/offline_grpo.yaml")
+cfg_path.write_text({cfg_yaml!r}, encoding="utf-8")
+
+t0 = time.perf_counter()
+rc = subprocess.run(["torchrun", "--nproc_per_node=2", "scripts/training/grpo/offline.py", str(cfg_path)], check=False).returncode
+if rc != 0:
+    raise SystemExit(f"Halo Offline GRPO failed with rc={{rc}}")
+print(f"=== OFFLINE GRPO DONE in {{time.perf_counter() - t0:.1f}}s ===", flush=True)
+
+out_dir = Path("/tmp/grpo_out")
+adapter_dir = out_dir
+if not (adapter_dir / "adapter_model.safetensors").exists():
+    ckpts = sorted(out_dir.glob("checkpoint-*"), key=lambda p: int(p.name.split("-")[-1]))
+    if ckpts:
+        adapter_dir = ckpts[-1]
+
+t1 = time.perf_counter()
+merged_dir = Path("/tmp/grpo_merged")
+rc_m = subprocess.run(
+    [
+        "python",
+        "scripts/after_training/merge_peft_adapters.py",
+        "--adapter_dir",
+        str(adapter_dir),
+        "--output_dir",
+        str(merged_dir),
+        "--streaming",
+    ],
+    check=False,
+).returncode
+if rc_m != 0:
+    raise SystemExit(f"GRPO PEFT merge failed with rc={{rc_m}}")
+print(f"=== GRPO MERGE DONE in {{time.perf_counter() - t1:.1f}}s ===", flush=True)
+
+ac_path = adapter_dir / "adapter_config.json"
+if ac_path.exists():
+    ac = json.loads(ac_path.read_text(encoding="utf-8"))
+    ac["base_model_name_or_path"] = {base_sft_repo!r}
+    ac_path.write_text(json.dumps(ac, indent=2), encoding="utf-8")
+shutil.copy(cfg_path, adapter_dir / "halo_offline_grpo_recipe.yaml")
+
+api = HfApi(token=os.environ["HF_TOKEN"].strip())
+api.upload_folder(folder_path=str(adapter_dir), repo_id={adapter_repo!r}, repo_type="model")
+api.upload_folder(folder_path=str(merged_dir), repo_id={merged_repo!r}, repo_type="model")
+print("Uploaded GRPO adapter and merged checkpoint cleanly!", flush=True)
+"""
+    job = api.run_job(
+        image=HALO_HOPPER_IMAGE,
+        command=_b64_python_cmd(script),
+        flavor=flavor,
+        timeout="2h",
+        secrets={"HF_TOKEN": os.environ["HF_TOKEN"].strip()},
+        volumes=[
+            Volume(type="dataset", source=DATASET_REPO, mount_path="/mnt/data", read_only=True),
+            Volume(type="model", source=base_sft_repo, mount_path="/mnt/base_model", read_only=True),
+        ],
+        labels={"project": "halo-autoresearch-forecaster", "stage": f"grpo-{Path(adapter_repo).name}"},
+    )
+    _wait_and_stream_logs(api, job.id, poll_s=20)
+
+
+def main() -> None:
+    load_dotenv()
+    tok = os.environ.get("HF_TOKEN", "").strip()
+    if not tok:
+        raise SystemExit("HF_TOKEN missing in .env")
+    api = HfApi(token=tok)
+
+    parser = argparse.ArgumentParser(description="Run Halo 1.3.0 pipeline stages on HuggingFace Jobs.")
+    parser.add_argument("--action", type=str, required=True, choices=["probe", "train_sft", "vllm_eval", "score_wc_grpo", "train_grpo"])
+    parser.add_argument("--model-repo", type=str, default="hsilvosa/halo-nemotron-forecaster-sft-merged")
+    parser.add_argument("--adapter-repo", type=str, default="hsilvosa/halo-nemotron-forecaster-sft-lora")
+    parser.add_argument("--merged-repo", type=str, default="hsilvosa/halo-nemotron-forecaster-sft-merged")
+    parser.add_argument("--scored-path", type=str, default="grpo_data/grpo_run_a_numeric.jsonl")
+    parser.add_argument("--tag", type=str, default="sft")
+    parser.add_argument("--sample-rollouts", action="store_true")
+    parser.add_argument("--flavor", type=str, default="h200x2")
+    args = parser.parse_args()
+
+    if args.action == "probe":
+        run_probe(api)
+    elif args.action == "train_sft":
+        run_train_sft(api, adapter_repo=args.adapter_repo, merged_repo=args.merged_repo, flavor=args.flavor)
+    elif args.action == "vllm_eval":
+        run_vllm_eval_and_sample(
+            api,
+            model_repo=args.model_repo,
+            tag=args.tag,
+            sample_grpo_rollouts=args.sample_rollouts,
+            flavor="h200" if args.flavor == "h200x2" else args.flavor,
+        )
+    elif args.action == "score_wc_grpo":
+        run_score_wc_grpo(api)
+    elif args.action == "train_grpo":
+        run_train_grpo(
+            api,
+            base_sft_repo=args.model_repo,
+            scored_dataset_repo_path=args.scored_path,
+            adapter_repo=args.adapter_repo,
+            merged_repo=args.merged_repo,
+            flavor=args.flavor,
+        )
+
+
+if __name__ == "__main__":
+    main()
