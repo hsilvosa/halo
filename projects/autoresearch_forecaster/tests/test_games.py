@@ -84,6 +84,20 @@ def test_generals_fog_of_war_hides_enemy_general_at_start() -> None:
     assert float(obs[:, 8].sum(dim=(1, 2)).min().item()) >= 40.0
 
 
+def test_pokebattle_hides_unrevealed_opponent_bench_at_start() -> None:
+    """PokeBattle3v3Game must strictly hide unrevealed opponent reserve slots 1 and 2."""
+    env = build_game("pokebattle3v3", batch_size=16, device="cpu")
+    obs = env.reset(seed=42)
+    # Col 0 = my team (all 3 slots visible -> channel 11 is_hidden == 0).
+    assert float(obs[:, 11, :, 0].sum().item()) == 0.0
+    # Col 1 = opp team: slot 0 visible (hidden==0), slots 1 & 2 hidden (hidden==1) and all other visible feats == 0!
+    assert float(obs[:, 11, 0, 1].sum().item()) == 0.0
+    assert bool((obs[:, 11, 1:, 1] == 1.0).all())
+    # Opponent unrevealed HP/stats/types (channels 0..5, 7..10, 12..19) must be strictly zero!
+    for ch in list(range(0, 6)) + list(range(7, 11)) + list(range(12, 20)):
+        assert float(obs[:, ch, 1:, 1].abs().sum().item()) == 0.0, f"Channel {ch} leaked hidden opponent bench!"
+
+
 def test_evaluate_against_anchors_smoke() -> None:
     """Anchor evaluation harness returns clean bounded scores and zero illegal moves for legal policy."""
 

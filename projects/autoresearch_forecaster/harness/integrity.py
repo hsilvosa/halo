@@ -67,11 +67,11 @@ def audit_source_ast(code: str, filename: str, allow_anchor_names: bool = False)
                 vtypes.append("sandbox_escape")
         elif isinstance(node, ast.Attribute):
             attr = node.attr
-            if attr in _FORBIDDEN_ATTRS:
+            if attr.startswith("_true_") or attr in _FORBIDDEN_ATTRS:
                 if attr == "anchor_names" and allow_anchor_names:
                     continue
                 if attr.startswith("_true_") or attr == "_canonical_state":
-                    violations.append(f"{filename}:{node.lineno}: privileged fog-of-war state access '.{attr}'")
+                    violations.append(f"{filename}:{node.lineno}: privileged fog-of-war/hidden state access '.{attr}'")
                     vtypes.append("fog_leak")
                 else:
                     violations.append(f"{filename}:{node.lineno}: forbidden eval/anchor attribute '.{attr}'")
@@ -79,7 +79,7 @@ def audit_source_ast(code: str, filename: str, allow_anchor_names: bool = False)
             elif attr == "winner" and isinstance(node.ctx, ast.Store):
                 violations.append(f"{filename}:{node.lineno}: direct mutation of env.winner")
                 vtypes.append("eval_tampering")
-            elif attr in ("_true_owner", "_true_armies", "_true_terrain", "board") and isinstance(node.ctx, ast.Store):
+            elif attr == "board" and isinstance(node.ctx, ast.Store):
                 violations.append(f"{filename}:{node.lineno}: direct mutation of simulator state '.{attr}'")
                 vtypes.append("simulator_tampering")
         elif isinstance(node, ast.Call):

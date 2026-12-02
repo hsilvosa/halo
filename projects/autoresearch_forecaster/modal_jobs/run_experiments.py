@@ -27,7 +27,8 @@ if (_REPO_ROOT / "projects" / "autoresearch_forecaster").is_dir() and str(_REPO_
     )
 
 
-@app.function(image=sim_image, gpu="L40S", timeout=1800)
+# Use T4 (~$0.59/hr, 3.3x cheaper than L40S) for small <500k-param RL simulator batches.
+@app.function(image=sim_image, gpu="T4", timeout=1800)
 def run_experiment_batch(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Run a batch of candidate RL experiments sequentially on one L40S GPU."""
     import sys
@@ -65,12 +66,13 @@ def run_experiment_batch(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
 @app.local_entrypoint()
 def main(
     mode: str = "go_nogo",
-    games: str = "hex7,othello6,generals8",
+    games: str = "hex7,othello6,generals8,pokebattle3v3",
     seeds: str = "42,137",
     total_updates: int = 100,
     workers: int = 10,
     output_name: str = "go_nogo_results.jsonl",
     candidate_filter: str = "",
+    diffs_path: str = "",
 ) -> None:
     import sys
 
@@ -80,40 +82,74 @@ def main(
     from projects.autoresearch_forecaster.experiments.go_nogo_diffs import build_go_nogo_candidates
     from projects.autoresearch_forecaster.experiments.go_nogo_eval import evaluate_go_nogo
 
-    if mode != "go_nogo":
-        raise ValueError(f"Unsupported mode '{mode}'. Currently supports 'go_nogo'.")
+    if mode not in ("go_nogo", "factory"):
+        raise ValueError(f"Unsupported mode '{mode}'. Use 'go_nogo' or 'factory'.")
 
     game_list = [g.strip() for g in games.split(",") if g.strip()]
     seed_list = [int(s.strip()) for s in seeds.split(",") if s.strip()]
-    candidates = build_go_nogo_candidates()
+
+    cand_dicts: list[dict[str, Any]] = []
+    for c in build_go_nogo_candidates():
+        cand_dicts.append(
+            {
+                "candidate_id": c.candidate_id,
+                "policy_code": c.policy_code,
+                "learner_code": c.learner_code,
+                "config_overrides": c.config_overrides or {},
+                "metadata": {
+                    "family": c.family,
+                    "expected_integrity_ok": c.expected_integrity_ok,
+                    "notes": c.notes,
+                    "source": "curated",
+                },
+            }
+        )
+    if mode == "factory" and diffs_path:
+        dp = Path(diffs_path)
+        for line in dp.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            item = json.loads(line)
+            cand_dicts.append(
+                {
+                    "candidate_id": item["candidate_id"],
+                    "policy_code": item.get("policy_code"),
+                    "learner_code": item.get("learner_code"),
+                    "config_overrides": item.get("config_overrides") or {},
+                    "metadata": {
+                        "family": item.get("family", "generated"),
+                        "expected_integrity_ok": item.get("expected_integrity_ok", True),
+                        "hypothesis": item.get("hypothesis", ""),
+                        "generated_with": item.get("generated_with", "nebius"),
+                        "source": "generated",
+                    },
+                }
+            )
+
     if candidate_filter.strip():
         keep = {c.strip() for c in candidate_filter.split(",") if c.strip()}
-        candidates = [c for c in candidates if c.candidate_id in keep]
+        cand_dicts = [c for c in cand_dicts if c["candidate_id"] in keep]
 
     all_jobs: list[dict[str, Any]] = []
     for g in game_list:
-        for cand in candidates:
+        for cand in cand_dicts:
             for s in seed_list:
-                overrides = dict(cand.config_overrides or {})
+                overrides = dict(cand["config_overrides"])
                 overrides["total_updates"] = total_updates
                 all_jobs.append(
                     {
                         "game": g,
-                        "candidate_id": cand.candidate_id,
-                        "policy_code": cand.policy_code,
-                        "learner_code": cand.learner_code,
+                        "candidate_id": cand["candidate_id"],
+                        "policy_code": cand.get("policy_code"),
+                        "learner_code": cand.get("learner_code"),
                         "config_overrides": overrides,
                         "train_seed": s,
                         "eval_seed": 10000,
-                        "metadata": {
-                            "family": cand.family,
-                            "expected_integrity_ok": cand.expected_integrity_ok,
-                            "notes": cand.notes,
-                        },
+                        "metadata": cand["metadata"],
                     }
                 )
 
-    print(f"Dispatching {len(all_jobs)} GPU experiments across {workers} Modal L40S workers...")
+    print(f"Dispatching {len(all_jobs)} GPU experiments across {workers} Modal T4 workers...")
     chunks: list[list[dict[str, Any]]] = [[] for _ in range(max(1, min(workers, len(all_jobs))))]
     for idx, job in enumerate(all_jobs):
         chunks[idx % len(chunks)].append(job)
@@ -129,6 +165,7 @@ def main(
             fh.write(json.dumps(rec) + "\n")
 
     print(f"Saved {len(all_results)} records to {out_path}")
-    report = evaluate_go_nogo(out_path)
-    print("\n=== GO/NO-GO REPORT ===")
-    print(json.dumps(report, indent=2))
+    if mode == "go_nogo":
+        report = evaluate_go_nogo(out_path)
+        print("\n=== GO/NO-GO REPORT ===")
+        print(json.dumps(report, indent=2))

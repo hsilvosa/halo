@@ -9,8 +9,9 @@ from .breakthrough_game import BreakthroughGame
 from .generals_game import MiniGeneralsGame
 from .hex_game import HexGame
 from .othello_game import OthelloGame
+from .pokebattle_game import PokeBattle3v3Game
 
-TRAIN_GAMES: tuple[str, ...] = ("hex7", "othello6", "generals8")
+TRAIN_GAMES: tuple[str, ...] = ("hex7", "othello6", "generals8", "pokebattle3v3")
 HELD_OUT_GAMES: tuple[str, ...] = ("breakthrough7", "hex9")
 ALL_GAMES: tuple[str, ...] = TRAIN_GAMES + HELD_OUT_GAMES
 
@@ -25,6 +26,8 @@ def build_game(name: str, batch_size: int, device: torch.device | str = "cpu") -
         return OthelloGame(batch_size=batch_size, board_size=6, device=device, is_held_out=False)
     if name == "generals8":
         return MiniGeneralsGame(batch_size=batch_size, board_size=8, device=device, is_held_out=False)
+    if name == "pokebattle3v3":
+        return PokeBattle3v3Game(batch_size=batch_size, device=device, is_held_out=False)
     if name == "breakthrough7":
         return BreakthroughGame(batch_size=batch_size, board_size=7, device=device, is_held_out=True)
     raise ValueError(f"Unknown game '{name}'. Valid games: {', '.join(ALL_GAMES)}")
