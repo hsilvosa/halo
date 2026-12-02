@@ -30,7 +30,7 @@ class MiniGeneralsGame(BatchedGameBase):
         board_size: int = 8,
         device: torch.device | str = "cpu",
         is_held_out: bool = False,
-        max_turns: int = 120,
+        max_turns: int = 64,
     ) -> None:
         if board_size != 8:
             raise ValueError(f"MiniGeneralsGame currently supports board_size=8, got {board_size}")
@@ -94,11 +94,11 @@ class MiniGeneralsGame(BatchedGameBase):
         b_idx = torch.arange(b, device=self.device)
 
         self._true_owner[b_idx, g1_r, g1_c] = 1
-        self._true_armies[b_idx, g1_r, g1_c] = 10
+        self._true_armies[b_idx, g1_r, g1_c] = 16
         self._true_terrain[b_idx, g1_r, g1_c] = _TERRAIN_GENERAL
 
         self._true_owner[b_idx, g2_r, g2_c] = -1
-        self._true_armies[b_idx, g2_r, g2_c] = 10
+        self._true_armies[b_idx, g2_r, g2_c] = 16
         self._true_terrain[b_idx, g2_r, g2_c] = _TERRAIN_GENERAL
 
         # Place 6 symmetric neutral cities (3 pairs) and 8 symmetric mountains (4 pairs) outside main diagonal corridor.
@@ -126,7 +126,7 @@ class MiniGeneralsGame(BatchedGameBase):
         for k in range(3):
             c1 = city_cells[:, k]
             c2 = (self.num_cells - 1) - c1
-            city_cost = torch.randint(7, 12, (b,), generator=gen, device=self.device, dtype=torch.int32)
+            city_cost = torch.randint(4, 8, (b,), generator=gen, device=self.device, dtype=torch.int32)
             flat_terrain[b_idx, c1] = _TERRAIN_CITY
             flat_terrain[b_idx, c2] = _TERRAIN_CITY
             flat_armies[b_idx, c1] = city_cost
@@ -200,8 +200,11 @@ class MiniGeneralsGame(BatchedGameBase):
         valid_moves = can_src.unsqueeze(-1) & in_bounds.unsqueeze(0) & (nbr_terrain != _TERRAIN_MOUNTAIN)
 
         mask = torch.zeros((b, self.spec.num_actions), dtype=torch.bool, device=self.device)
-        mask[:, : self.pass_action] = valid_moves.reshape(b, self.pass_action)
-        mask[:, self.pass_action] = True  # Wait/pass is always legal.
+        move_flat = valid_moves.reshape(b, self.pass_action)
+        mask[:, : self.pass_action] = move_flat
+        # Only allow pass when no legal army move exists (prevents degenerate pass-forever stalls).
+        has_move = move_flat.any(dim=-1)
+        mask[:, self.pass_action] = ~has_move
         # Done games only allow pass.
         if bool(self.done.any()):
             done_mask = torch.zeros_like(mask)

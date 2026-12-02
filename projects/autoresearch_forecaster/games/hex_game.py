@@ -192,7 +192,7 @@ class HexGame(BatchedGameBase):
         return d_top[:, -1, :].min(dim=-1).values
 
     def anchor_names(self) -> list[str]:
-        return ["random", "center_bridge", "shortest_path", "tactical_two_dist"]
+        return ["random", "center_bridge", "noisy_path", "shortest_path"]
 
     @torch.no_grad()
     def anchor_action(self, name: str, generator: torch.Generator | None = None) -> torch.Tensor:
@@ -213,7 +213,7 @@ class HexGame(BatchedGameBase):
             mine_nbrs = F.conv2d(mine_f, self._hex_kernel, padding=1).squeeze(1)
             opp_nbrs = F.conv2d(opp_f, self._hex_kernel, padding=1).squeeze(1)
             scores = (0.8 * mine_nbrs + 0.6 * opp_nbrs).reshape(b, -1) + self._center_bonus + tie
-        elif name in ("shortest_path", "tactical_two_dist"):
+        elif name in ("noisy_path", "shortest_path"):
             cb = self._canonical_board()
             mine = cb == 1
             opp = cb == -1
@@ -229,25 +229,23 @@ class HexGame(BatchedGameBase):
             o_bot = self._distance_from_edge(opp_t, empty_t, from_top=False)
             opp_path = (o_top + o_bot - 1.0).transpose(1, 2)
 
-            if name == "shortest_path":
-                scores = -(1.05 * my_path + 0.95 * opp_path).reshape(b, -1) + 0.15 * self._center_bonus + tie
+            base_scores = -(1.05 * my_path + 0.95 * opp_path).reshape(b, -1) + 0.15 * self._center_bonus
+            if name == "noisy_path":
+                # Tactical medium-strong anchor: adds controlled Gumbel/Gaussian noise so strong learned policies can beat it.
+                noise = (
+                    torch.randn((b, n * n), generator=generator, device=self.device) * 1.15
+                    if generator is not None
+                    else torch.randn((b, n * n), device=self.device) * 1.15
+                )
+                scores = base_scores + noise
             else:
-                # Tactical two-dist: emphasize critical bottleneck cells + bridge defense.
-                my_best = my_path.masked_fill(~empty, float(n * n)).amin(dim=(1, 2), keepdim=True)
-                opp_best = opp_path.masked_fill(~empty, float(n * n)).amin(dim=(1, 2), keepdim=True)
-                win_now = (my_path <= 1.01).float() * 50.0
-                must_block = (opp_path <= 1.01).float() * 40.0
-                my_crit = torch.exp(-(my_path - my_best).clamp(min=0.0))
-                opp_crit = torch.exp(-(opp_path - opp_best).clamp(min=0.0))
-
-                # Bridge cells: empty cells touching >=2 friendly stones AND >=1 opponent stone (save the bridge!).
-                mine_nbrs = F.conv2d(mine.float().unsqueeze(1), self._hex_kernel, padding=1).squeeze(1)
-                opp_nbrs = F.conv2d(opp.float().unsqueeze(1), self._hex_kernel, padding=1).squeeze(1)
-                bridge_save = ((mine_nbrs >= 2.0) & (opp_nbrs >= 1.0)).float() * 1.2
-                scores = (
-                    win_now + must_block + 3.2 * my_crit + 3.0 * opp_crit + bridge_save
-                    - 0.35 * my_path - 0.30 * opp_path
-                ).reshape(b, -1) + 0.2 * self._center_bonus + tie
+                # Strong anchor: crisp shortest-path with mild 0.45 noise to avoid brittle zero-variance ties.
+                noise = (
+                    torch.randn((b, n * n), generator=generator, device=self.device) * 0.45
+                    if generator is not None
+                    else torch.randn((b, n * n), device=self.device) * 0.45
+                )
+                scores = base_scores + noise + tie
         else:
             raise ValueError(f"Unknown Hex anchor opponent: {name}")
 

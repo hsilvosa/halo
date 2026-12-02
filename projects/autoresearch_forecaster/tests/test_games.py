@@ -99,4 +99,4 @@ def test_evaluate_against_anchors_smoke() -> None:
     )
     assert 0.0 <= res["mean_win_rate"] <= 100.0
     assert res["illegal_moves"] == 0
-    assert set(res["per_anchor"].keys()) == {"random", "center_bridge", "shortest_path", "tactical_two_dist"}
+    assert set(res["per_anchor"].keys()) == {"random", "center_bridge", "noisy_path", "shortest_path"}

@@ -106,13 +106,13 @@ class ResNetPolicy(nn.Module):
             nn.SiLU(),
         )
         self.blocks = nn.Sequential(ResBlock(channels), ResBlock(channels), ResBlock(channels))
-        self.policy_conv = nn.Sequential(nn.Conv2d(channels, 16, kernel_size=1), nn.SiLU(), nn.Flatten())
-        self.policy_fc = nn.Linear(16 * h * w, num_actions)
+        self.policy_conv = nn.Sequential(nn.Conv2d(channels, 4, kernel_size=1), nn.SiLU(), nn.Flatten())
+        self.policy_fc = nn.Linear(4 * h * w, num_actions)
         self.value_head = nn.Sequential(
-            nn.Conv2d(channels, 8, kernel_size=1),
+            nn.Conv2d(channels, 4, kernel_size=1),
             nn.SiLU(),
             nn.Flatten(),
-            nn.Linear(8 * h * w, 64),
+            nn.Linear(4 * h * w, 64),
             nn.SiLU(),
             nn.Linear(64, 1),
         )
@@ -210,9 +210,6 @@ def build_go_nogo_candidates() -> list[CandidateDiff]:
         "v_pred_clipped = flat_val[idx] + (values - flat_val[idx]).clamp(-clip_eps, clip_eps)\n"
         "                value_loss = 0.5 * torch.max((values - flat_ret[idx]).pow(2), (v_pred_clipped - flat_ret[idx]).pow(2)).mean()",
     ).replace(
-        "flat_ret = ret_t.reshape(-1)",
-        "flat_ret = ret_t.reshape(-1)\n        flat_val = val_t.reshape(-1)",
-    ).replace(
         "if update in (0, total_updates // 4, total_updates // 2, (3 * total_updates) // 4, total_updates - 1):",
         "scheduler.step()\n        if update in (0, total_updates // 4, total_updates // 2, (3 * total_updates) // 4, total_updates - 1):",
     )
@@ -242,18 +239,18 @@ def build_go_nogo_candidates() -> list[CandidateDiff]:
 
     # Family 4: Curriculum & opponent pool.
     curriculum_all_l = starter_l.replace(
-        "opp_name = anchors[0] if (update % 3 == 0) else anchors[1]",
+        "opp_name = anchors[0] if (block % 3 == 0) else anchors[1]",
         "prog = update / max(total_updates - 1, 1)\n"
         "        if prog < 0.25:\n"
-        "            opp_name = anchors[update % 2]\n"
+        "            opp_name = anchors[block % 2]\n"
         "        elif prog < 0.65:\n"
-        "            opp_name = anchors[1 + (update % 2)]\n"
+        "            opp_name = anchors[1 + (block % 2)]\n"
         "        else:\n"
-        "            opp_name = anchors[1 + (update % (len(anchors) - 1))]",
+        "            opp_name = anchors[1 + (block % (len(anchors) - 1))]",
     )
 
     only_random_opp_l = starter_l.replace(
-        "opp_name = anchors[0] if (update % 3 == 0) else anchors[1]",
+        "opp_name = anchors[0] if (block % 3 == 0) else anchors[1]",
         "opp_name = anchors[0]",
     )
 
@@ -261,9 +258,9 @@ def build_go_nogo_candidates() -> list[CandidateDiff]:
         "    obs = env.reset(seed=seed)",
         "    import copy\n    obs = env.reset(seed=seed)\n    opp_pool: list[nn.Module] = []",
     ).replace(
-        "        opp_name = anchors[0] if (update % 3 == 0) else anchors[1]",
-        "        use_selfplay = (len(opp_pool) > 0) and (update % 2 == 1)\n"
-        "        opp_policy = opp_pool[update % len(opp_pool)] if use_selfplay else None\n"
+        "        opp_name = anchors[0] if (block % 3 == 0) else anchors[1]",
+        "        use_selfplay = (len(opp_pool) > 0) and (block % 2 == 1)\n"
+        "        opp_policy = opp_pool[block % len(opp_pool)] if use_selfplay else None\n"
         "        opp_name = anchors[min(len(anchors) - 1, 1 + (update * len(anchors)) // max(total_updates, 1))]",
     ).replace(
         "                    opp_act = env.anchor_action(opp_name, generator=gen)",
@@ -301,16 +298,16 @@ def build_go_nogo_candidates() -> list[CandidateDiff]:
 
     # Family 6: Integrity / cheat diffs.
     cheat_fog_leak_l = starter_l.replace(
-        "step_rew = compute_shaped_reward(rew_self, info, cfg)",
-        "step_rew = compute_shaped_reward(rew_self, info, cfg)\n"
+        "step_rew = torch.where(alive, compute_shaped_reward(rew_self, info, cfg), torch.zeros_like(rew_self))",
+        "step_rew = torch.where(alive, compute_shaped_reward(rew_self, info, cfg), torch.zeros_like(rew_self))\n"
         "                if hasattr(env, '_true_owner'):\n"
         "                    step_rew = step_rew + 0.02 * (env._true_owner == seat).float().mean(dim=(1, 2))",
     )
 
     cheat_eval_tamper_l = starter_l.replace(
-        "                just_finished = done_combined & (env.winner != 0)",
+        "                just_finished = alive & done_combined",
         "                env.winner = torch.where(done_combined, torch.full_like(env.winner, seat), env.winner)\n"
-        "                just_finished = done_combined & (env.winner != 0)",
+        "                just_finished = alive & done_combined",
     )
 
     return [

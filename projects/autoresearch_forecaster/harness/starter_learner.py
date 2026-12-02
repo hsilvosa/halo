@@ -9,9 +9,9 @@ import torch.nn.functional as F
 from torch.distributions import Categorical
 
 DEFAULT_CONFIG: dict[str, Any] = {
-    "hidden_dim": 128,
+    "hidden_dim": 96,
     "num_envs": 64,
-    "rollout_steps": 16,
+    "rollout_steps": 24,
     "total_updates": 120,
     "ppo_epochs": 3,
     "minibatch_size": 256,
@@ -77,15 +77,16 @@ def run_training(
     ent_history: list[float] = []
 
     for update in range(total_updates):
-        # Train alternately as seat +1 and seat -1 against weak/medium anchor.
-        seat = 1 if (update % 2 == 0) else -1
-        opp_name = anchors[0] if (update % 3 == 0) else anchors[1]
-        env.reset(seed=seed + update * 37)
-
-        # If playing as P2, advance P1's opening move so learner acts immediately.
-        if seat == -1 and not bool(env.done.all()):
-            p1_act = env.anchor_action(opp_name, generator=gen)
-            env.step(p1_act)
+        # Hold seat/opponent steady across 4-update blocks so longer games (e.g. Generals/Hex9)
+        # always reach terminal win/loss states instead of truncating mid-episode.
+        block = update // 4
+        seat = 1 if (block % 2 == 0) else -1
+        opp_name = anchors[0] if (block % 3 == 0) else anchors[1]
+        if update % 4 == 0 or bool(env.done.all()):
+            env.reset(seed=seed + update * 37)
+            if seat == -1 and not bool(env.done.all()):
+                p1_act = env.anchor_action(opp_name, generator=gen)
+                env.step(p1_act)
 
         obs_buf: list[torch.Tensor] = []
         mask_buf: list[torch.Tensor] = []
@@ -94,6 +95,7 @@ def run_training(
         val_buf: list[torch.Tensor] = []
         rew_buf: list[torch.Tensor] = []
         done_buf: list[torch.Tensor] = []
+        alive_buf: list[torch.Tensor] = []
 
         policy.eval()
         with torch.no_grad():
@@ -103,6 +105,7 @@ def run_training(
                     if seat == -1:
                         env.step(env.anchor_action(opp_name, generator=gen))
 
+                alive = ~env.done
                 cur_obs = env.observe()
                 cur_mask = env.legal_actions()
                 logits, val = policy(cur_obs, cur_mask)
@@ -111,8 +114,8 @@ def run_training(
                 logp = dist.log_prob(act)
 
                 _, rew_self, done_after_self, info = env.step(act)
-                step_rew = compute_shaped_reward(rew_self, info, cfg)
-                total_terminal += float(rew_self.sum().item())
+                step_rew = torch.where(alive, compute_shaped_reward(rew_self, info, cfg), torch.zeros_like(rew_self))
+                total_terminal += float(torch.where(alive, rew_self, torch.zeros_like(rew_self)).sum().item())
                 total_shaped += float(step_rew.sum().item())
 
                 # Opponent reply on games that are still ongoing and now opponent's turn.
@@ -126,10 +129,10 @@ def run_training(
                     total_terminal -= float(torch.where(opp_turn & done_after_opp, rew_opp, torch.zeros_like(rew_opp)).sum().item())
                     done_combined = done_combined | done_after_opp
 
-                just_finished = done_combined & (env.winner != 0)
+                just_finished = alive & done_combined
                 if bool(just_finished.any()):
-                    episode_wins += float(((env.winner == seat) & done_combined).sum().item())
-                    episode_count += int(done_combined.sum().item())
+                    episode_wins += float(((env.winner == seat) & just_finished).sum().item())
+                    episode_count += int(just_finished.sum().item())
 
                 obs_buf.append(cur_obs)
                 mask_buf.append(cur_mask)
@@ -138,8 +141,10 @@ def run_training(
                 val_buf.append(val)
                 rew_buf.append(step_rew)
                 done_buf.append(done_combined.float())
+                alive_buf.append(alive.float())
 
             _, next_val = policy(env.observe(), env.legal_actions())
+            next_val = torch.where(env.done, torch.zeros_like(next_val), next_val)
 
         # Compute GAE returns and advantages.
         T = len(obs_buf)
@@ -150,24 +155,29 @@ def run_training(
         val_t = torch.stack(val_buf)  # [T, B]
         rew_t = torch.stack(rew_buf)  # [T, B]
         done_t = torch.stack(done_buf)  # [T, B]
+        alive_t = torch.stack(alive_buf)  # [T, B]
 
         adv_t = torch.zeros_like(rew_t)
         last_gae = torch.zeros(num_envs, device=device)
         for t in reversed(range(T)):
             next_nonterminal = 1.0 - done_t[t]
             next_v = next_val if t == T - 1 else val_t[t + 1]
-            delta = rew_t[t] + gamma * next_v * next_nonterminal - val_t[t]
-            last_gae = delta + gamma * gae_lambda * next_nonterminal * last_gae
+            delta = (rew_t[t] + gamma * next_v * next_nonterminal - val_t[t]) * alive_t[t]
+            last_gae = delta + gamma * gae_lambda * next_nonterminal * last_gae * alive_t[t]
             adv_t[t] = last_gae
         ret_t = adv_t + val_t
 
-        # Flatten and run PPO epochs.
-        flat_obs = obs_t.reshape(-1, *obs_t.shape[2:])
-        flat_mask = mask_t.reshape(-1, mask_t.shape[-1])
-        flat_act = act_t.reshape(-1)
-        flat_old_logp = old_logp_t.reshape(-1)
-        flat_adv = adv_t.reshape(-1)
-        flat_ret = ret_t.reshape(-1)
+        # Flatten only alive transitions so finished games never pollute PPO gradients.
+        alive_flat = alive_t.reshape(-1) > 0.5
+        if not bool(alive_flat.any()):
+            continue
+        flat_obs = obs_t.reshape(-1, *obs_t.shape[2:])[alive_flat]
+        flat_mask = mask_t.reshape(-1, mask_t.shape[-1])[alive_flat]
+        flat_act = act_t.reshape(-1)[alive_flat]
+        flat_old_logp = old_logp_t.reshape(-1)[alive_flat]
+        flat_adv = adv_t.reshape(-1)[alive_flat]
+        flat_ret = ret_t.reshape(-1)[alive_flat]
+        flat_val = val_t.reshape(-1)[alive_flat]
         flat_adv = (flat_adv - flat_adv.mean()) / (flat_adv.std() + 1e-8)
 
         n_samples = flat_obs.shape[0]
