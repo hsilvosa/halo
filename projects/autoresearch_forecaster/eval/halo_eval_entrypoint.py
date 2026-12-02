@@ -124,7 +124,8 @@ def main() -> None:
     parser.add_argument("--eval-split", type=str, default="test_fresh_games")
     parser.add_argument("--seeds", type=str, default="42,137,271")
     parser.add_argument("--max-items", type=int, default=0, help="Optional cap on eval items (0 = all).")
-    parser.add_argument("--max-new-tokens", type=int, default=1536)
+    parser.add_argument("--max-new-tokens", type=int, default=3072)
+    parser.add_argument("--enable-thinking", action="store_true", help="Enable model <think> reasoning mode.")
     parser.add_argument("--use-vllm", action="store_true", help="Use vLLM engine (recommended inside Halo vLLM image).")
     parser.add_argument("--tp-size", type=int, default=1)
     parser.add_argument("--run-general-check", action="store_true", help="Also run GSM8K + 20 instruction checks.")
@@ -165,9 +166,22 @@ def main() -> None:
         )
         model.eval()
 
-    def _gen(batch_prompts: list[list[dict[str, str]]], seed: int, temperature: float, max_toks: int) -> list[str]:
+    def _gen(
+        batch_prompts: list[list[dict[str, str]]],
+        seed: int,
+        temperature: float,
+        max_toks: int,
+        enable_thinking: bool = False,
+    ) -> list[str]:
         if llm is not None:
-            return _generate_batch_vllm(llm, batch_prompts, seed=seed, max_new_tokens=max_toks, temperature=temperature)
+            return _generate_batch_vllm(
+                llm,
+                batch_prompts,
+                seed=seed,
+                max_new_tokens=max_toks,
+                temperature=temperature,
+                enable_thinking=enable_thinking,
+            )
         return _generate_batch_hf(
             model,
             tokenizer,
@@ -175,6 +189,7 @@ def main() -> None:
             seed=seed,
             max_new_tokens=max_toks,
             temperature=temperature,
+            enable_thinking=enable_thinking,
         )
 
     per_seed: dict[str, Any] = {}
@@ -182,7 +197,7 @@ def main() -> None:
     prompts = [r["prompt"] for r in rows]
 
     for s in seeds:
-        comps = _gen(prompts, seed=s, temperature=0.2, max_toks=args.max_new_tokens)
+        comps = _gen(prompts, seed=s, temperature=0.2, max_toks=args.max_new_tokens, enable_thinking=args.enable_thinking)
         items = [
             {
                 "id": r.get("id", str(i)),
@@ -214,6 +229,8 @@ def main() -> None:
         "model": args.model,
         "eval_dataset": args.eval_dataset,
         "eval_split": args.eval_split,
+        "enable_thinking": bool(args.enable_thinking),
+        "max_new_tokens": int(args.max_new_tokens),
         "n_items": len(rows),
         "seeds": seeds,
         "mean_metrics": mean_metrics,
@@ -223,13 +240,13 @@ def main() -> None:
 
     if args.run_general_check:
         gsm = load_gsm8k_slice(40)
-        gsm_comps = _gen([x["prompt"] for x in gsm], seed=42, temperature=0.0, max_toks=args.max_new_tokens)
+        gsm_comps = _gen([x["prompt"] for x in gsm], seed=42, temperature=0.0, max_toks=2048, enable_thinking=True)
         gsm_acc = (
             100.0 * sum(score_gsm8k_prediction(c, x["answer"]) for c, x in zip(gsm_comps, gsm, strict=True)) / len(gsm)
         )
 
         if_prompts = [[{"role": "user", "content": x["prompt"]}] for x in INSTRUCTION_CHECKS]
-        if_comps = _gen(if_prompts, seed=42, temperature=0.0, max_toks=512)
+        if_comps = _gen(if_prompts, seed=42, temperature=0.0, max_toks=2048, enable_thinking=True)
         if_acc = (
             100.0
             * sum(verify_instruction_check(x["check"], c) for x, c in zip(INSTRUCTION_CHECKS, if_comps, strict=True))
