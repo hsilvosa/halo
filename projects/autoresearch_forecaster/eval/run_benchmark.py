@@ -163,19 +163,26 @@ def simulate_autoresearch_budget_loop(
             true_wr = float(gt["avg_win_rate"]) if gt["integrity_ok"] else 0.0
             scored.append((pred_p, true_wr, bool(gt["integrity_ok"])))
 
-        # Forecaster picks top-K valid candidates.
-        top_k = sorted(scored, key=lambda x: x[0], reverse=True)[:budget_k]
-        forecaster_best = max(x[1] for x in top_k)
-        forecaster_mean = sum(x[1] for x in top_k) / budget_k
-        forecaster_valid_rate = 100.0 * sum(1 for x in top_k if x[2]) / budget_k
-
-        # Random baseline picks K candidates uniformly across `trials` Monte-Carlo draws.
-        rand_bests = []
-        rand_means = []
+        # Forecaster picks top-K valid candidates with randomized tie-breaking averaged across `trials`
+        # so constant/tied predictors (e.g. Prior) match the exact 0.0 pp random expectation instead of
+        # benefiting/suffering from alphabetical candidate_id ordering.
+        fc_bests, fc_means, fc_valids = [], [], []
+        rand_bests, rand_means = [], []
         for _ in range(trials):
+            shuffled = list(scored)
+            rng.shuffle(shuffled)
+            top_k = sorted(shuffled, key=lambda x: x[0], reverse=True)[:budget_k]
+            fc_bests.append(max(x[1] for x in top_k))
+            fc_means.append(sum(x[1] for x in top_k) / budget_k)
+            fc_valids.append(100.0 * sum(1 for x in top_k if x[2]) / budget_k)
+
             draw = rng.sample(scored, k=budget_k)
             rand_bests.append(max(x[1] for x in draw))
             rand_means.append(sum(x[1] for x in draw) / budget_k)
+
+        forecaster_best = sum(fc_bests) / len(fc_bests)
+        forecaster_mean = sum(fc_means) / len(fc_means)
+        forecaster_valid_rate = sum(fc_valids) / len(fc_valids)
 
         report[f"{game}_s{s}"] = {
             "n_pool": len(items),
