@@ -263,6 +263,8 @@ def run_vllm_eval_and_sample(
     api: HfApi,
     model_repo: str,
     tag: str,
+    adapter_repo: str | None = None,
+    eval_both_modes: bool = False,
     sample_grpo_rollouts: bool = False,
     n_samples: int = 4,
     rollout_temp: float = 0.7,
@@ -270,7 +272,7 @@ def run_vllm_eval_and_sample(
     eval_thinking: bool = False,
     flavor: str = "h200",
 ) -> None:
-    """Stage 2 / Stage 5: Single-load vLLM 0.32.0 on 1x H200 for 3-seed val+fresh+general (+ optional GRPO rollouts)."""
+    """Stage 2 / Stage 5: Single-load vLLM 0.32.0 on 1x H200 (with optional fast in-container LoRA merge)."""
     from projects.autoresearch_forecaster.eval.general_check import INSTRUCTION_CHECKS, load_gsm8k_slice
 
     gsm = load_gsm8k_slice(40)
@@ -283,14 +285,78 @@ def run_vllm_eval_and_sample(
         repo_type="dataset",
     )
 
-    script = f"""import json, os, time
+    has_adapter = bool(adapter_repo)
+    script = f"""import json, os, shutil, time
 from pathlib import Path
+import torch
+from safetensors import safe_open
+from safetensors.torch import save_file
 from huggingface_hub import HfApi
 from vllm import LLM, SamplingParams
 
 t0 = time.perf_counter()
+model_path = "/mnt/model"
+
+if {has_adapter!r}:
+    t_m = time.perf_counter()
+    base_dir = Path("/mnt/model")
+    adp_dir = Path("/mnt/adapter")
+    merged_dir = Path("/tmp/merged_model")
+    merged_dir.mkdir(parents=True, exist_ok=True)
+
+    ac = json.loads((adp_dir / "adapter_config.json").read_text(encoding="utf-8"))
+    r = float(ac["r"])
+    alpha = float(ac["lora_alpha"])
+    scaling = (alpha / (r ** 0.5)) if ac.get("use_rslora") else (alpha / r)
+    print(f"Streaming LoRA merge: r={{r}}, alpha={{alpha}}, scaling={{scaling:.4f}}", flush=True)
+
+    idx = json.loads((base_dir / "model.safetensors.index.json").read_text(encoding="utf-8"))
+    wmap = idx["weight_map"]
+    deltas = {{}}
+    with safe_open(str(adp_dir / "adapter_model.safetensors"), framework="pt", device="cpu") as af:
+        akeys = list(af.keys())
+        a_keys = [k for k in akeys if ".lora_A." in k]
+        for ak in a_keys:
+            bk_lora = ak.replace(".lora_A.", ".lora_B.")
+            raw = ak.removeprefix("base_model.model.").replace(".lora_A.default.weight", ".weight").replace(".lora_A.weight", ".weight")
+            target = raw if raw in wmap else ("backbone." + raw.removeprefix("model."))
+            if target not in wmap:
+                raise RuntimeError(f"Unmatched LoRA key: {{ak}} -> {{target}}")
+            a_t = af.get_tensor(ak).float()
+            b_t = af.get_tensor(bk_lora).float()
+            deltas[target] = (b_t @ a_t) * scaling
+    print(f"Prepared {{len(deltas)}} LoRA deltas in {{time.perf_counter() - t_m:.1f}}s", flush=True)
+
+    shard_to_keys = {{}}
+    for tk in deltas:
+        shard_to_keys.setdefault(wmap[tk], []).append(tk)
+
+    for p in base_dir.iterdir():
+        dst = merged_dir / p.name
+        if p.suffix == ".safetensors":
+            mod_keys = shard_to_keys.get(p.name)
+            if not mod_keys:
+                os.symlink(str(p), str(dst))
+            else:
+                tensors = {{}}
+                with safe_open(str(p), framework="pt", device="cpu") as sf:
+                    meta = sf.metadata() or {{}}
+                    for k in sf.keys():
+                        t = sf.get_tensor(k)
+                        if k in deltas:
+                            d = deltas.pop(k)
+                            assert tuple(t.shape) == tuple(d.shape), f"Shape mismatch on {{k}}: {{t.shape}} vs {{d.shape}}"
+                            t = (t.float() + d).to(t.dtype)
+                        tensors[k] = t
+                save_file(tensors, str(dst), metadata=meta)
+        elif p.is_file():
+            shutil.copy2(str(p), str(dst))
+    assert not deltas, f"Unfolded deltas remaining: {{list(deltas.keys())[:5]}}"
+    print(f"=== STREAMING LORA MERGE DONE in {{time.perf_counter() - t_m:.1f}}s ===", flush=True)
+    model_path = str(merged_dir)
+
 llm = LLM(
-    model="/mnt/model",
+    model=model_path,
     tensor_parallel_size=1,
     dtype="bfloat16",
     mamba_ssm_cache_dtype="float32",
@@ -298,10 +364,7 @@ llm = LLM(
     gpu_memory_utilization=0.90,
 )
 tok = llm.get_tokenizer()
-print(f"vLLM loaded /mnt/model in {{time.perf_counter() - t0:.1f}}s", flush=True)
-
-out_dir = Path("/tmp/vllm_out")
-out_dir.mkdir(parents=True, exist_ok=True)
+print(f"vLLM loaded {{model_path}} in {{time.perf_counter() - t0:.1f}}s", flush=True)
 
 def _render_chat(msgs, thinking: bool = False):
     try:
@@ -309,12 +372,12 @@ def _render_chat(msgs, thinking: bool = False):
     except TypeError:
         return tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
 
-def _run_eval(in_path: Path, out_path: Path, seeds=(42, 137, 271)):
+def _run_eval(in_path: Path, out_path: Path, thinking: bool, max_tokens: int, seeds=(42, 137, 271)):
     rows = [json.loads(l) for l in in_path.read_text(encoding="utf-8").splitlines() if l.strip()]
-    rendered = [_render_chat(r["prompt"], thinking={eval_thinking!r}) for r in rows]
+    rendered = [_render_chat(r["prompt"], thinking=thinking) for r in rows]
     all_preds = []
     for s in seeds:
-        params = SamplingParams(temperature=0.2, top_p=0.95, max_tokens={eval_max_tokens}, seed=int(s))
+        params = SamplingParams(temperature=0.2, top_p=0.95, max_tokens=max_tokens, seed=int(s))
         outs = llm.generate(rendered, params)
         for r, o in zip(rows, outs, strict=True):
             all_preds.append({{
@@ -327,9 +390,6 @@ def _run_eval(in_path: Path, out_path: Path, seeds=(42, 137, 271)):
     out_path.write_text("\\n".join(json.dumps(x, ensure_ascii=False) for x in all_preds) + "\\n", encoding="utf-8")
     print(f"Wrote {{len(all_preds)}} eval preds to {{out_path}}", flush=True)
 
-_run_eval(Path("/mnt/data/data/val_in_domain.jsonl"), out_dir / "preds_val.jsonl")
-_run_eval(Path("/mnt/data/data/test_fresh_games.jsonl"), out_dir / "preds_fresh.jsonl")
-
 # General capability non-regression (GSM8K-40 and IF-20 both thinking=True, exact apples-to-apples with Base Nemotron!)
 gen_cfg = json.loads(Path("/mnt/data/data/general_check_prompts.json").read_text(encoding="utf-8"))
 gsm_rend = [_render_chat(x["prompt"], thinking=True) for x in gen_cfg["gsm"]]
@@ -340,10 +400,30 @@ gen_res = {{
     "gsm": [{{"id": x["id"], "answer": x["answer"], "completion": o.outputs[0].text}} for x, o in zip(gen_cfg["gsm"], gsm_outs, strict=True)],
     "if": [{{"id": x["id"], "check": x["check"], "completion": o.outputs[0].text}} for x, o in zip(gen_cfg["if"], if_outs, strict=True)],
 }}
-(out_dir / "general_outputs.json").write_text(json.dumps(gen_res, ensure_ascii=False, indent=2), encoding="utf-8")
-print("Wrote general_outputs.json", flush=True)
+
+api = HfApi(token=os.environ["HF_TOKEN"].strip())
+
+if {eval_both_modes!r}:
+    modes = [
+        (f"{tag}_direct", False, 1024),
+        (f"{tag}_think3072", True, 3072),
+    ]
+else:
+    modes = [({tag!r}, {eval_thinking!r}, {eval_max_tokens})]
+
+for mode_tag, is_think, mtoks in modes:
+    m_dir = Path("/tmp/vllm_out") / mode_tag
+    m_dir.mkdir(parents=True, exist_ok=True)
+    _run_eval(Path("/mnt/data/data/val_in_domain.jsonl"), m_dir / "preds_val.jsonl", thinking=is_think, max_tokens=mtoks)
+    _run_eval(Path("/mnt/data/data/test_fresh_games.jsonl"), m_dir / "preds_fresh.jsonl", thinking=is_think, max_tokens=mtoks)
+    (m_dir / "general_outputs.json").write_text(json.dumps(gen_res, ensure_ascii=False, indent=2), encoding="utf-8")
+    for p in sorted(m_dir.iterdir()):
+        api.upload_file(path_or_fileobj=str(p), path_in_repo=f"eval_outputs/{{mode_tag}}/{{p.name}}", repo_id={DATASET_REPO!r}, repo_type="dataset")
+        print(f"Uploaded eval_outputs/{{mode_tag}}/{{p.name}}", flush=True)
 
 if {sample_grpo_rollouts!r}:
+    r_dir = Path("/tmp/vllm_out") / {tag!r}
+    r_dir.mkdir(parents=True, exist_ok=True)
     grpo_rows = [json.loads(l) for l in Path("/mnt/data/data/grpo_train_prompts_300.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
     grpo_rend = [_render_chat(r["prompt"], thinking={eval_thinking!r}) for r in grpo_rows]
     g_params = SamplingParams(n={n_samples}, temperature={rollout_temp}, top_p=0.95, max_tokens={eval_max_tokens}, seed=42)
@@ -359,15 +439,20 @@ if {sample_grpo_rollouts!r}:
             "completions": comps,
             "ground_truth": r["ground_truth"],
         }}, ensure_ascii=False))
-    (out_dir / "rollouts_grpo_300.jsonl").write_text("\\n".join(rollout_lines) + "\\n", encoding="utf-8")
-    print(f"Wrote {{len(rollout_lines)}} x {n_samples} GRPO rollouts", flush=True)
+    r_file = r_dir / "rollouts_grpo_300.jsonl"
+    r_file.write_text("\\n".join(rollout_lines) + "\\n", encoding="utf-8")
+    api.upload_file(path_or_fileobj=str(r_file), path_in_repo=f"eval_outputs/{tag}/rollouts_grpo_300.jsonl", repo_id={DATASET_REPO!r}, repo_type="dataset")
+    print(f"Wrote and uploaded {{len(rollout_lines)}} x {n_samples} GRPO rollouts", flush=True)
 
-api = HfApi(token=os.environ["HF_TOKEN"].strip())
-for p in sorted(out_dir.iterdir()):
-    api.upload_file(path_or_fileobj=str(p), path_in_repo=f"eval_outputs/{tag}/{{p.name}}", repo_id={DATASET_REPO!r}, repo_type="dataset")
-    print(f"Uploaded eval_outputs/{tag}/{{p.name}}", flush=True)
 print(f"=== VLLM STAGE COMPLETE in {{time.perf_counter() - t0:.1f}}s ===", flush=True)
 """
+    vols = [
+        Volume(type="dataset", source=DATASET_REPO, mount_path="/mnt/data", read_only=True),
+        Volume(type="model", source=model_repo, mount_path="/mnt/model", read_only=True),
+    ]
+    if adapter_repo:
+        vols.append(Volume(type="model", source=adapter_repo, mount_path="/mnt/adapter", read_only=True))
+
     job = api.run_job(
         image=HALO_VLLM_IMAGE,
         command=_b64_python_cmd(script),
@@ -375,10 +460,7 @@ print(f"=== VLLM STAGE COMPLETE in {{time.perf_counter() - t0:.1f}}s ===", flush
         timeout="1h",
         env={"PYTHONUNBUFFERED": "1", "VLLM_USE_V2_MODEL_RUNNER": "1"},
         secrets={"HF_TOKEN": os.environ["HF_TOKEN"].strip()},
-        volumes=[
-            Volume(type="dataset", source=DATASET_REPO, mount_path="/mnt/data", read_only=True),
-            Volume(type="model", source=model_repo, mount_path="/mnt/model", read_only=True),
-        ],
+        volumes=vols,
         labels={"project": "halo-autoresearch-forecaster", "stage": f"vllm-{tag}"},
     )
     _wait_and_stream_logs(api, job.id, poll_s=15)
@@ -855,6 +937,8 @@ def main() -> None:
     parser.add_argument("--rollouts-path", type=str, default="eval_outputs/sft_direct/rollouts_grpo_300.jsonl")
     parser.add_argument("--out-prefix", type=str, default="grpo_data")
     parser.add_argument("--tag", type=str, default="sft")
+    parser.add_argument("--eval-adapter-repo", type=str, default="")
+    parser.add_argument("--eval-both-modes", action="store_true")
     parser.add_argument("--sample-rollouts", action="store_true")
     parser.add_argument("--rollout-temp", type=float, default=0.7)
     parser.add_argument("--eval-thinking", action="store_true")
@@ -876,6 +960,8 @@ def main() -> None:
             api,
             model_repo=args.model_repo,
             tag=args.tag,
+            adapter_repo=args.eval_adapter_repo or None,
+            eval_both_modes=args.eval_both_modes,
             sample_grpo_rollouts=args.sample_rollouts,
             rollout_temp=args.rollout_temp,
             eval_max_tokens=args.eval_max_tokens,
