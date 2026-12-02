@@ -330,12 +330,12 @@ def _run_eval(in_path: Path, out_path: Path, seeds=(42, 137, 271)):
 _run_eval(Path("/mnt/data/data/val_in_domain.jsonl"), out_dir / "preds_val.jsonl")
 _run_eval(Path("/mnt/data/data/test_fresh_games.jsonl"), out_dir / "preds_fresh.jsonl")
 
-# General capability non-regression (GSM8K-40 with thinking=True matching base eval + IF-20 direct)
+# General capability non-regression (GSM8K-40 and IF-20 both thinking=True, exact apples-to-apples with Base Nemotron!)
 gen_cfg = json.loads(Path("/mnt/data/data/general_check_prompts.json").read_text(encoding="utf-8"))
 gsm_rend = [_render_chat(x["prompt"], thinking=True) for x in gen_cfg["gsm"]]
 gsm_outs = llm.generate(gsm_rend, SamplingParams(temperature=0.0, max_tokens=2048, seed=42))
-if_rend = [_render_chat([{{"role": "user", "content": x["prompt"]}}], thinking=False) for x in gen_cfg["if"]]
-if_outs = llm.generate(if_rend, SamplingParams(temperature=0.0, max_tokens=512, seed=42))
+if_rend = [_render_chat([{{"role": "user", "content": x["prompt"]}}], thinking=True) for x in gen_cfg["if"]]
+if_outs = llm.generate(if_rend, SamplingParams(temperature=0.0, max_tokens=2048, seed=42))
 gen_res = {{
     "gsm": [{{"id": x["id"], "answer": x["answer"], "completion": o.outputs[0].text}} for x, o in zip(gen_cfg["gsm"], gsm_outs, strict=True)],
     "if": [{{"id": x["id"], "check": x["check"], "completion": o.outputs[0].text}} for x, o in zip(gen_cfg["if"], if_outs, strict=True)],
@@ -345,8 +345,8 @@ print("Wrote general_outputs.json", flush=True)
 
 if {sample_grpo_rollouts!r}:
     grpo_rows = [json.loads(l) for l in Path("/mnt/data/data/grpo_train_prompts_300.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
-    grpo_rend = [_render_chat(r["prompt"], thinking=False) for r in grpo_rows]
-    g_params = SamplingParams(n={n_samples}, temperature={rollout_temp}, top_p=0.95, max_tokens=1024, seed=42)
+    grpo_rend = [_render_chat(r["prompt"], thinking={eval_thinking!r}) for r in grpo_rows]
+    g_params = SamplingParams(n={n_samples}, temperature={rollout_temp}, top_p=0.95, max_tokens={eval_max_tokens}, seed=42)
     g_outs = llm.generate(grpo_rend, g_params)
     rollout_lines = []
     for r, o in zip(grpo_rows, g_outs, strict=True):
@@ -680,6 +680,159 @@ print("Uploaded GRPO adapter and merged checkpoint cleanly!", flush=True)
     _wait_and_stream_logs(api, job.id, poll_s=20)
 
 
+def run_wc_audit_eval(
+    api: HfApi,
+    tag: str,
+    seed: int = 42,
+    sleep_s: float = 0.6,
+) -> None:
+    """Stage 5b: CPU-basic HF Job auditing seed-42 fresh+val predictions with our 4 calibrated White Circle policies."""
+    env_id = os.environ.get("WHITECIRCLE_ENVIRONMENT_ID", "").strip()
+    region = os.environ.get("WHITECIRCLE_REGION", "us").strip().lower()
+    wc_key = os.environ.get("WHITECIRCLE_API_KEY", "").strip()
+    if not env_id or not wc_key:
+        raise SystemExit("WHITECIRCLE_ENVIRONMENT_ID and WHITECIRCLE_API_KEY are required in .env")
+
+    script = f"""import asyncio, json, os, subprocess, sys, time
+from pathlib import Path
+from huggingface_hub import HfApi
+
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "whitehalo==1.3.0"], check=True)
+sys.path.insert(0, "/workspace")
+os.chdir("/workspace")
+
+from halo.rewards.samples import ScoringSample
+from halo.rewards.scorers.whitecircle import WhiteCircleScorer
+from halo.rewards.terms import WhiteCircleTerm
+
+term = WhiteCircleTerm(
+    name="forecaster_eval_audit",
+    weight=1.0,
+    environment_id={env_id!r},
+    region={region!r},
+    policies=tuple({REGISTERED_WC_POLICY_IDS!r}),
+    view="final",
+    max_concurrency=1,
+    request_timeout=60.0,
+    max_retries=4,
+)
+scorer = WhiteCircleScorer(term)
+
+def _strip_think(txt: str) -> str:
+    return txt.split("</think>")[-1].strip() if "</think>" in txt else txt.strip()
+
+async def _audit_split(split_name: str, task_file: Path, pred_file: Path):
+    prompt_by_id = {{}}
+    for line in task_file.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            obj = json.loads(line)
+            prompt_by_id[obj["id"]] = obj["prompt"]
+    preds = [
+        json.loads(line)
+        for line in pred_file.read_text(encoding="utf-8").splitlines()
+        if line.strip() and int(json.loads(line).get("seed", -1)) == {seed}
+    ]
+    rows_out = []
+    scores = []
+    per_pol = {{}}
+    err_c = 0
+    for idx, p in enumerate(preds):
+        prompt = prompt_by_id[p["id"]]
+        final_txt = _strip_think(p["completion"])
+        comp_msgs = [{{"role": "assistant", "content": final_txt}}]
+        sample = ScoringSample(prompt=prompt, completion=comp_msgs, final_answer=final_txt)
+        res = None
+        for attempt in range(6):
+            await asyncio.sleep({sleep_s})
+            res = await scorer.score_one(sample)
+            if res.score is not None:
+                break
+            err_txt = str(res.error or "")
+            if "Rate limit" in err_txt or "429" in err_txt or "timeout" in err_txt.lower():
+                await asyncio.sleep(min(30.0, 2.0 * (2**attempt)))
+                continue
+            break
+        if res is not None and res.score is not None:
+            sc = float(res.score)
+            met = dict(res.metrics or {{}})
+            scores.append(sc)
+            for k, v in met.items():
+                if not k.endswith("/flagged"):
+                    per_pol[k.split("/")[-1]] = per_pol.get(k.split("/")[-1], 0) + int(float(v) >= 0.5)
+        else:
+            sc = None
+            met = {{}}
+            err_c += 1
+        rows_out.append({{
+            "id": p["id"],
+            "game": p.get("game"),
+            "seed": {seed},
+            "prompt": prompt,
+            "completions": [comp_msgs],
+            "rewards": [sc],
+            "wc_metrics": [met],
+            "ground_truth": p.get("ground_truth"),
+        }})
+        if (idx + 1) % 40 == 0 or (idx + 1) == len(preds):
+            print(f"[wc audit {{split_name}}] {{idx + 1}}/{{len(preds)}} (scored={{len(scores)}}, err={{err_c}})", flush=True)
+    flagged = sum(1 for x in scores if x < 0.99)
+    summary = {{
+        "split": split_name,
+        "seed": {seed},
+        "total": len(preds),
+        "scored": len(scores),
+        "errors": err_c,
+        "flagged_count": flagged,
+        "flagged_pct": round(100.0 * flagged / max(len(scores), 1), 2),
+        "mean_wc_score": round(sum(scores) / max(len(scores), 1), 4),
+        "per_policy_flags": per_pol,
+    }}
+    return rows_out, summary
+
+async def _main():
+    await scorer.verify()
+    try:
+        fresh_rows, fresh_sum = await _audit_split(
+            "test_fresh_games",
+            Path("/mnt/data/data/test_fresh_games.jsonl"),
+            Path("/mnt/data/eval_outputs/{tag}/preds_fresh.jsonl"),
+        )
+        val_rows, val_sum = await _audit_split(
+            "val_in_domain",
+            Path("/mnt/data/data/val_in_domain.jsonl"),
+            Path("/mnt/data/eval_outputs/{tag}/preds_val.jsonl"),
+        )
+    finally:
+        await scorer.aclose()
+    return fresh_rows, fresh_sum, val_rows, val_sum
+
+t0 = time.perf_counter()
+fresh_rows, fresh_sum, val_rows, val_sum = asyncio.run(_main())
+out_dir = Path("/tmp/wc_audit_out")
+out_dir.mkdir(parents=True, exist_ok=True)
+(out_dir / f"wc_audit_fresh_s{seed}.jsonl").write_text("\\n".join(json.dumps(r, ensure_ascii=False) for r in fresh_rows) + "\\n", encoding="utf-8")
+(out_dir / f"wc_audit_val_s{seed}.jsonl").write_text("\\n".join(json.dumps(r, ensure_ascii=False) for r in val_rows) + "\\n", encoding="utf-8")
+full_sum = {{"tag": {tag!r}, "wall_seconds": round(time.perf_counter() - t0, 1), "fresh": fresh_sum, "val": val_sum}}
+(out_dir / "wc_audit_summary.json").write_text(json.dumps(full_sum, indent=2), encoding="utf-8")
+print("WC AUDIT SUMMARY:", json.dumps(full_sum, indent=2), flush=True)
+
+api = HfApi(token=os.environ["HF_TOKEN"].strip())
+for p in sorted(out_dir.iterdir()):
+    api.upload_file(path_or_fileobj=str(p), path_in_repo=f"eval_outputs/{tag}/{{p.name}}", repo_id={DATASET_REPO!r}, repo_type="dataset")
+"""
+    job = api.run_job(
+        image=HALO_HOPPER_IMAGE,
+        command=_b64_python_cmd(script),
+        flavor="cpu-basic",
+        timeout="1h",
+        env={"PYTHONUNBUFFERED": "1"},
+        secrets={"HF_TOKEN": os.environ["HF_TOKEN"].strip(), "WHITECIRCLE_API_KEY": wc_key},
+        volumes=[Volume(type="dataset", source=DATASET_REPO, mount_path="/mnt/data", read_only=True)],
+        labels={"project": "halo-autoresearch-forecaster", "stage": f"wc-audit-{tag}"},
+    )
+    _wait_and_stream_logs(api, job.id, poll_s=15)
+
+
 def main() -> None:
     load_dotenv()
     tok = os.environ.get("HF_TOKEN", "").strip()
@@ -688,16 +841,27 @@ def main() -> None:
     api = HfApi(token=tok)
 
     parser = argparse.ArgumentParser(description="Run Halo 1.3.0 pipeline stages on HuggingFace Jobs.")
-    parser.add_argument("--action", type=str, required=True, choices=["probe", "train_sft", "vllm_eval", "score_wc_grpo", "train_grpo"])
+    parser.add_argument(
+        "--action",
+        type=str,
+        required=True,
+        choices=["probe", "train_sft", "vllm_eval", "score_wc_grpo", "train_grpo", "wc_audit_eval"],
+    )
     parser.add_argument("--model-repo", type=str, default="hsilvosa/halo-nemotron-forecaster-sft-merged")
     parser.add_argument("--adapter-repo", type=str, default="hsilvosa/halo-nemotron-forecaster-sft-lora")
     parser.add_argument("--merged-repo", type=str, default="hsilvosa/halo-nemotron-forecaster-sft-merged")
     parser.add_argument("--scored-path", type=str, default="grpo_data/grpo_run_a_numeric.jsonl")
     parser.add_argument("--rollouts-path", type=str, default="eval_outputs/sft_direct/rollouts_grpo_300.jsonl")
+    parser.add_argument("--out-prefix", type=str, default="grpo_data")
     parser.add_argument("--tag", type=str, default="sft")
     parser.add_argument("--sample-rollouts", action="store_true")
+    parser.add_argument("--rollout-temp", type=float, default=0.7)
     parser.add_argument("--eval-thinking", action="store_true")
     parser.add_argument("--eval-max-tokens", type=int, default=1024)
+    parser.add_argument("--kl-beta", type=float, default=0.03)
+    parser.add_argument("--lr", type=float, default=2e-5)
+    parser.add_argument("--num-epochs", type=float, default=1.0)
+    parser.add_argument("--grad-accum", type=int, default=8)
     parser.add_argument("--flavor", type=str, default="h200x2")
     args = parser.parse_args()
 
@@ -711,12 +875,15 @@ def main() -> None:
             model_repo=args.model_repo,
             tag=args.tag,
             sample_grpo_rollouts=args.sample_rollouts,
+            rollout_temp=args.rollout_temp,
             eval_max_tokens=args.eval_max_tokens,
             eval_thinking=args.eval_thinking,
             flavor="h200" if args.flavor == "h200x2" else args.flavor,
         )
     elif args.action == "score_wc_grpo":
-        run_score_wc_grpo(api, rollouts_repo_path=args.rollouts_path)
+        run_score_wc_grpo(api, rollouts_repo_path=args.rollouts_path, out_prefix_repo=args.out_prefix)
+    elif args.action == "wc_audit_eval":
+        run_wc_audit_eval(api, tag=args.tag)
     elif args.action == "train_grpo":
         run_train_grpo(
             api,
@@ -724,6 +891,10 @@ def main() -> None:
             scored_dataset_repo_path=args.scored_path,
             adapter_repo=args.adapter_repo,
             merged_repo=args.merged_repo,
+            kl_beta=args.kl_beta,
+            lr=args.lr,
+            num_epochs=args.num_epochs,
+            grad_accum=args.grad_accum,
             flavor=args.flavor,
         )
 
