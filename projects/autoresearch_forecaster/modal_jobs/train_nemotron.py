@@ -374,11 +374,11 @@ def audit_eval_predictions_whitecircle(
 def train_sft_lora(
     train_jsonl_rel: str,
     run_name: str = "nemotron-forecaster-sft",
-    num_epochs: float = 2.0,
-    lr: float = 5e-5,
+    num_epochs: float = 3.0,
+    lr: float = 1e-4,
     lora_r: int = 32,
     max_length: int = 4096,
-    grad_accum: int = 8,
+    grad_accum: int = 2,
     seed: int = 42,
     merge_after: bool = True,
 ) -> dict[str, Any]:
@@ -441,7 +441,7 @@ save_strategy: "epoch"
 save_total_limit: 1
 save_only_model: true
 eval_strategy: "steps"
-eval_steps: 25
+eval_steps: 15
 logging_steps: 1
 logging_first_step: true
 report_to: none
@@ -493,7 +493,7 @@ def train_offline_grpo_lora(
     scored_jsonl_rel: str,
     run_name: str = "nemotron-forecaster-grpo",
     kl_beta: float = 0.03,
-    lr: float = 1e-5,
+    lr: float = 2e-5,
     lora_r: int = 32,
     num_epochs: float = 1.0,
     grad_accum: int = 8,
@@ -563,7 +563,7 @@ save_strategy: "epoch"
 save_total_limit: 1
 save_only_model: true
 eval_strategy: "steps"
-eval_steps: 25
+eval_steps: 15
 logging_steps: 1
 logging_first_step: true
 report_to: none
