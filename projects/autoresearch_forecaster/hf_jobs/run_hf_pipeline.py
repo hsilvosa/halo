@@ -144,7 +144,7 @@ num_train_epochs: {num_epochs}
 learning_rate: {lr}
 weight_decay: 0.01
 lr_scheduler_type: cosine
-warmup_ratio: 0.08
+warmup_steps: 6
 gradient_checkpointing: true
 gradient_checkpointing_kwargs:
   use_reentrant: true
@@ -564,7 +564,7 @@ num_train_epochs: {num_epochs}
 learning_rate: {lr}
 weight_decay: 0.01
 lr_scheduler_type: cosine
-warmup_ratio: 0.08
+warmup_steps: 6
 gradient_checkpointing: true
 gradient_checkpointing_kwargs:
   use_reentrant: true
