@@ -48,28 +48,40 @@ def _b64_python_cmd(script_text: str) -> list[str]:
     ]
 
 
-def _wait_and_stream_logs(api: HfApi, job_id: str, poll_s: int = 15) -> Any:
-    """Poll HF Job status until terminal stage and print final logs."""
+def _wait_and_stream_logs(api: HfApi, job_id: str, poll_s: int = 15, max_pull_secs: int = 360) -> Any:
+    """Poll HF Job status until terminal stage, aborting early if container image pull stalls."""
     print(f"Submitted HF Job: https://huggingface.co/jobs/hsilvosa/{job_id}", flush=True)
-    last_stage = None
+    last_state: tuple[str, str] | None = None
+    pull_started_at: float | None = None
     while True:
         info = api.inspect_job(job_id=job_id)
         stage = str(info.status.stage)
-        if stage != last_stage:
-            print(f"[hf_job {job_id}] stage -> {stage} ({info.status.message or ''})", flush=True)
-            last_stage = stage
+        msg = str(info.status.message or "")
+        if (stage, msg) != last_state:
+            run_s = info.durations.running_secs if info.durations else 0
+            print(f"[hf_job {job_id}] stage -> {stage} | msg={msg!r} (running={run_s}s)", flush=True)
+            last_state = (stage, msg)
+        if "pulling" in msg.lower():
+            if pull_started_at is None:
+                pull_started_at = time.perf_counter()
+            elif (time.perf_counter() - pull_started_at) > max_pull_secs:
+                print(f"[hf_job {job_id}] ABORTING: stuck on '{msg}' for >{max_pull_secs}s!", flush=True)
+                api.cancel_job(job_id=job_id)
+                raise RuntimeError(f"HF Job {job_id} stalled on '{msg}' for >{max_pull_secs}s and was canceled.")
+        else:
+            pull_started_at = None
         if stage in ("COMPLETED", "ERROR", "CANCELED", "DELETED"):
             break
         time.sleep(poll_s)
-    print(f"\n=== LOGS FOR HF JOB {job_id} (stage={last_stage}) ===", flush=True)
+    print(f"\n=== LOGS FOR HF JOB {job_id} (stage={last_state[0] if last_state else 'UNKNOWN'}) ===", flush=True)
     try:
         lines = list(api.fetch_job_logs(job_id=job_id))
         for line in lines[-120:]:
             print(line, end="" if line.endswith("\n") else "\n", flush=True)
     except Exception as exc:
         print(f"(Could not fetch logs: {exc})", flush=True)
-    if last_stage != "COMPLETED":
-        raise RuntimeError(f"HF Job {job_id} ended with stage={last_stage}: {info.status.message}")
+    if not last_state or last_state[0] != "COMPLETED":
+        raise RuntimeError(f"HF Job {job_id} ended with state={last_state}")
     return info
 
 
@@ -234,6 +246,7 @@ print(f"Uploaded merged checkpoint to {merged_repo} in {{time.perf_counter() - t
         command=_b64_python_cmd(script),
         flavor=flavor,
         timeout="2h",
+        env={"PYTHONUNBUFFERED": "1"},
         secrets={"HF_TOKEN": os.environ["HF_TOKEN"].strip()},
         volumes=[
             Volume(type="dataset", source=DATASET_REPO, mount_path="/mnt/data", read_only=True),
@@ -646,6 +659,7 @@ print("Uploaded GRPO adapter and merged checkpoint cleanly!", flush=True)
         command=_b64_python_cmd(script),
         flavor=flavor,
         timeout="2h",
+        env={"PYTHONUNBUFFERED": "1"},
         secrets={"HF_TOKEN": os.environ["HF_TOKEN"].strip()},
         volumes=[
             Volume(type="dataset", source=DATASET_REPO, mount_path="/mnt/data", read_only=True),
