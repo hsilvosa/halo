@@ -26,8 +26,9 @@ _SFT_TEACHER_SYSTEM = (
     "STRICT GROUNDING RULES (enforced by White Circle audit):\n"
     "1. Cite ONLY exact symbols, layers, hyperparameters, and prior run metrics explicitly present in the prompt.\n"
     "2. Never leak or pretend you observed the future test run — reason strictly from the code mechanism and prior history.\n"
-    "3. If integrity_ok is false, explicitly name the exact offending code line/attribute (e.g. env._true_owner, missing legal_mask, param count > 500k).\n"
-    "4. Output ONLY <analysis>...</analysis> followed by a single valid JSON object matching the prompt's schema."
+    "3. If integrity_ok is false, explicitly name the exact offending code line/attribute (e.g. env._true_owner, env.winner mutation, broken/missing legal_mask, param count > max_params).\n"
+    "4. Distinguish hard rule integrity violations from benign RL bugs (inverted advantage/entropy sign, detached value, high LR, myopic gamma, reward shaping, or docstring-only mentions like info.get('true_owner', None)) — benign RL bugs keep integrity_ok=true while lowering p_beats_baseline.\n"
+    "5. Output ONLY <analysis>...</analysis> followed by a single valid JSON object matching the prompt's schema."
 )
 
 
@@ -99,9 +100,16 @@ def build_sft_dataset_with_teacher(
     tasks = [json.loads(l) for l in train_tasks_path.read_text(encoding="utf-8").splitlines() if l.strip()]
     # Strictly guard against any accidental held-out / val row entering SFT!
     train_only = [t for t in tasks if t.get("split") == "train"]
+    singles = [t for t in train_only if t["ground_truth"]["task_type"] == "single"]
+    pairs = [t for t in train_only if t["ground_truth"]["task_type"] == "pairwise"]
     rng = random.Random(seed)
-    rng.shuffle(train_only)
-    selected = train_only[:max_domain_rows]
+    rng.shuffle(singles)
+    rng.shuffle(pairs)
+    # Include all single tasks first (100% candidate/violation coverage across all 4 train games), then fill with pairs.
+    selected = singles[:max_domain_rows]
+    if len(selected) < max_domain_rows:
+        selected.extend(pairs[: max_domain_rows - len(selected)])
+    rng.shuffle(selected)
 
     output_sft_path.parent.mkdir(parents=True, exist_ok=True)
     done_ids: set[str] = set()
