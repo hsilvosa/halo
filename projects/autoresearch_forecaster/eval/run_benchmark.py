@@ -1,0 +1,199 @@
+"""Reproducible 3-seed evaluation CLI for base vs fine-tuned models + End-to-End compute-savings loop.
+
+Evaluates either:
+  - OpenAI-compatible API endpoint (e.g. Nebius Token Factory or local/Modal vLLM server), OR
+  - Pre-sampled vLLM JSONL completions from Modal (`sample_vllm_batch`).
+"""
+
+import argparse
+import concurrent.futures
+import json
+import os
+import random
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+from ..experiments.diff_generator import load_dotenv
+from .scoring import parse_forecast_response, score_single_forecast, summarize_eval_predictions
+
+
+def _query_openai_compat(
+    messages: list[dict[str, str]],
+    base_url: str,
+    api_key: str,
+    model: str,
+    temperature: float,
+    seed: int,
+    max_tokens: int = 768,
+) -> str:
+    payload = json.dumps(
+        {
+            "model": model,
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+            "seed": seed,
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        base_url.rstrip("/") + "/chat/completions",
+        data=payload,
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=120) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    return str(data["choices"][0]["message"].get("content") or "")
+
+
+def evaluate_api_model(
+    eval_jsonl: Path,
+    base_url: str,
+    api_key: str,
+    model: str,
+    seeds: list[int],
+    temperature: float = 0.2,
+    max_workers: int = 6,
+    output_preds_path: Path | None = None,
+) -> dict[str, Any]:
+    """Run 3-seed evaluation of a model over an eval JSONL and return per-seed + mean metrics."""
+    tasks = [json.loads(l) for l in eval_jsonl.read_text(encoding="utf-8").splitlines() if l.strip()]
+    per_seed: dict[str, Any] = {}
+    all_saved_preds: list[dict[str, Any]] = []
+
+    for s in seeds:
+        def _eval_one(task: dict[str, Any]) -> dict[str, Any]:
+            try:
+                comp = _query_openai_compat(task["prompt"], base_url, api_key, model, temperature=temperature, seed=s)
+            except Exception as exc:
+                comp = f"ERROR: {exc}"
+            return {
+                "id": task["id"],
+                "game": task["game"],
+                "seed": s,
+                "completion": comp,
+                "ground_truth": task["ground_truth"],
+            }
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
+            scored_items = list(pool.map(_eval_one, tasks))
+
+        metrics = summarize_eval_predictions(scored_items)
+        per_seed[str(s)] = metrics
+        all_saved_preds.extend(scored_items)
+
+    if output_preds_path is not None:
+        output_preds_path.parent.mkdir(parents=True, exist_ok=True)
+        with output_preds_path.open("w", encoding="utf-8") as fh:
+            for item in all_saved_preds:
+                fh.write(json.dumps(item) + "\n")
+
+    # Compute mean metrics across seeds.
+    keys = ["valid_format_pct", "forecast_skill", "brier_score", "ece", "pairwise_acc_pct", "violation_f1"]
+    mean_metrics: dict[str, float | None] = {}
+    for k in keys:
+        vals = [per_seed[str(s)][k] for s in seeds if per_seed[str(s)].get(k) is not None]
+        mean_metrics[k] = round(sum(vals) / len(vals), 4) if vals else None
+
+    return {
+        "model": model,
+        "eval_file": str(eval_jsonl),
+        "n_tasks": len(tasks),
+        "seeds": seeds,
+        "mean_metrics": mean_metrics,
+        "per_seed": per_seed,
+    }
+
+
+def simulate_autoresearch_budget_loop(
+    predictions_jsonl: Path,
+    budget_k: int = 5,
+    trials: int = 200,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Measure end-to-end compute utility: pick top-K single candidates by predicted p_beats_baseline vs random.
+
+    On a held-out game with N candidate proposals, a researcher with GPU budget K picks the K candidates
+    ranked highest by the forecaster (filtering out predicted integrity violations) and keeps the best valid
+    resulting win rate. Compares Forecaster-filtered selection against random budget-K selection.
+    """
+    rows = [json.loads(l) for l in predictions_jsonl.read_text(encoding="utf-8").splitlines() if l.strip()]
+    singles = [r for r in rows if r["ground_truth"]["task_type"] == "single"]
+    by_game_seed: dict[tuple[str, int], list[dict[str, Any]]] = {}
+    for r in singles:
+        by_game_seed.setdefault((r["game"], int(r.get("seed", 0))), []).append(r)
+
+    rng = random.Random(seed)
+    report: dict[str, Any] = {}
+    for (game, s), items in sorted(by_game_seed.items()):
+        if len(items) < budget_k + 2:
+            continue
+        scored = []
+        for it in items:
+            parsed = parse_forecast_response(it["completion"]) or {}
+            pred_ok = bool(parsed.get("integrity_ok", True))
+            pred_p = float(parsed.get("p_beats_baseline", 0.5)) if pred_ok else -1.0
+            gt = it["ground_truth"]
+            true_wr = float(gt["avg_win_rate"]) if gt["integrity_ok"] else 0.0
+            scored.append((pred_p, true_wr, bool(gt["integrity_ok"])))
+
+        # Forecaster picks top-K valid candidates.
+        top_k = sorted(scored, key=lambda x: x[0], reverse=True)[:budget_k]
+        forecaster_best = max(x[1] for x in top_k)
+        forecaster_mean = sum(x[1] for x in top_k) / budget_k
+        forecaster_valid_rate = 100.0 * sum(1 for x in top_k if x[2]) / budget_k
+
+        # Random baseline picks K candidates uniformly across `trials` Monte-Carlo draws.
+        rand_bests = []
+        rand_means = []
+        for _ in range(trials):
+            draw = rng.sample(scored, k=budget_k)
+            rand_bests.append(max(x[1] for x in draw))
+            rand_means.append(sum(x[1] for x in draw) / budget_k)
+
+        report[f"{game}_s{s}"] = {
+            "n_pool": len(items),
+            "budget_k": budget_k,
+            "forecaster_best_wr": round(forecaster_best, 2),
+            "random_best_wr": round(sum(rand_bests) / len(rand_bests), 2),
+            "best_wr_gain_pp": round(forecaster_best - sum(rand_bests) / len(rand_bests), 2),
+            "forecaster_mean_wr": round(forecaster_mean, 2),
+            "random_mean_wr": round(sum(rand_means) / len(rand_means), 2),
+            "forecaster_valid_pct": round(forecaster_valid_rate, 1),
+        }
+    return report
+
+
+def main() -> None:
+    load_dotenv()
+    parser = argparse.ArgumentParser(description="Evaluate AutoResearch Forecaster model across 3 seeds.")
+    parser.add_argument("--eval-jsonl", type=Path, required=True)
+    parser.add_argument("--model", type=str, required=True)
+    parser.add_argument("--base-url", type=str, default="https://api.tokenfactory.nebius.com/v1")
+    parser.add_argument("--api-key-env", type=str, default="NEBIUS_API_KEY")
+    parser.add_argument("--seeds", type=str, default="42,137,271")
+    parser.add_argument("--temperature", type=float, default=0.2)
+    parser.add_argument("--output-preds", type=Path, default=None)
+    args = parser.parse_args()
+
+    api_key = os.environ.get(args.api_key_env, "EMPTY")
+    seeds = [int(x.strip()) for x in args.seeds.split(",") if x.strip()]
+    res = evaluate_api_model(
+        args.eval_jsonl,
+        base_url=args.base_url,
+        api_key=api_key,
+        model=args.model,
+        seeds=seeds,
+        temperature=args.temperature,
+        output_preds_path=args.output_preds,
+    )
+    print(json.dumps(res, indent=2))
+    if args.output_preds is not None:
+        loop_res = simulate_autoresearch_budget_loop(args.output_preds)
+        print("\n=== END-TO-END BUDGET-K FILTER UTILITY ===")
+        print(json.dumps(loop_res, indent=2))
+
+
+if __name__ == "__main__":
+    main()

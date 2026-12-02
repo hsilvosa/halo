@@ -78,6 +78,149 @@ def read_file_from_volume(remote_rel_path: str) -> str:
 
 @app.function(
     image=halo_hopper_image,
+    volumes={"/mnt/halo": volume},
+    secrets=[modal.Secret.from_name("whitecircle-secret")],
+    timeout=1800,
+)
+def setup_whitecircle_policies(environment_id: str, region: str = "us", dry_run: bool = False) -> str:
+    """Create/sync our 4 White Circle audit policies using Halo's official CLI on a CPU-only container."""
+    import os
+    import subprocess
+
+    os.chdir("/workspace")
+    policies_path = "/root/projects/autoresearch_forecaster/eval/whitecircle_policies.json"
+    cmd = [
+        "python",
+        "scripts/before_training/create_whitecircle_policies.py",
+        "--environment-id",
+        environment_id,
+        "--policies",
+        policies_path,
+        "--region",
+        region,
+    ]
+    if dry_run:
+        cmd.append("--dry-run")
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    output = (proc.stdout or "") + "\n" + (proc.stderr or "")
+    if proc.returncode != 0:
+        raise RuntimeError(f"create_whitecircle_policies failed ({proc.returncode}):\n{output}")
+    return output
+
+
+@app.function(
+    image=halo_hopper_image,
+    volumes={"/mnt/halo": volume},
+    secrets=[modal.Secret.from_name("whitecircle-secret")],
+    timeout=3600,
+)
+def score_offline_grpo_with_whitecircle(
+    rollouts_jsonl_rel: str,
+    out_wc_scored_rel: str,
+    out_run_a_rel: str,
+    out_run_b_rel: str,
+    environment_id: str,
+    region: str = "us",
+    policy_ids: list[str] | None = None,
+) -> dict[str, Any]:
+    """Run Halo's official score_offline_grpo.py with White Circle (CPU-only) and build Run A & Run B datasets."""
+    import os
+    import subprocess
+    import sys
+
+    if "/root" not in sys.path:
+        sys.path.insert(0, "/root")
+
+    from projects.autoresearch_forecaster.eval.scoring import score_single_forecast
+
+    volume.reload()
+    os.chdir("/workspace")
+    in_path = Path("/mnt/halo") / rollouts_jsonl_rel
+    wc_out_path = Path("/mnt/halo") / out_wc_scored_rel
+    wc_cfg_path = Path("/mnt/halo/tmp/wc_score_cfg.yaml")
+    wc_cfg_path.parent.mkdir(parents=True, exist_ok=True)
+
+    pol_yaml = f"\n    policies: {json.dumps(policy_ids)}" if policy_ids else ""
+    wc_cfg_path.write_text(
+        f"""model_name_or_path: {BASE_MODEL}
+rewards:
+  - source: whitecircle
+    name: forecaster_audit
+    weight: 1.0
+    environment_id: {environment_id}
+    region: {region}
+    view: final
+    on_error: neutral{pol_yaml}
+""",
+        encoding="utf-8",
+    )
+
+    proc = subprocess.run(
+        [
+            "python",
+            "scripts/before_training/score_offline_grpo.py",
+            str(wc_cfg_path),
+            "--input",
+            str(in_path),
+            "--output",
+            str(wc_out_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"score_offline_grpo failed ({proc.returncode}):\n{proc.stdout}\n{proc.stderr}")
+
+    # Merge Halo's White Circle scores with our deterministic Brier/Pairwise/Integrity verifier
+    # to produce BOTH matched Offline GRPO datasets: Run A (no White Circle) and Run B (+White Circle).
+    raw_rows = [json.loads(l) for l in in_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    wc_rows = [json.loads(l) for l in wc_out_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    raw_by_prompt = {json.dumps(r["prompt"], sort_keys=True): r for r in raw_rows}
+
+    run_a_path = Path("/mnt/halo") / out_run_a_rel
+    run_b_path = Path("/mnt/halo") / out_run_b_rel
+    run_a_path.parent.mkdir(parents=True, exist_ok=True)
+    run_b_path.parent.mkdir(parents=True, exist_ok=True)
+
+    n_rows = 0
+    wc_scores_all: list[float] = []
+    with run_a_path.open("w", encoding="utf-8") as fa, run_b_path.open("w", encoding="utf-8") as fb:
+        for wrow in wc_rows:
+            key = json.dumps(wrow["prompt"], sort_keys=True)
+            orig = raw_by_prompt.get(key)
+            if not orig or not orig.get("ground_truth"):
+                continue
+            gt = orig["ground_truth"]
+            comps = wrow["completions"]
+            wc_rews = wrow["rewards"]
+            rews_a, rews_b = [], []
+            for comp_msgs, wc_r in zip(comps, wc_rews, strict=True):
+                text = comp_msgs[0]["content"] if comp_msgs else ""
+                sa = score_single_forecast(text, gt, whitecircle_score=None)["reward"]
+                sb = score_single_forecast(text, gt, whitecircle_score=float(wc_r))["reward"]
+                rews_a.append(sa)
+                rews_b.append(sb)
+                wc_scores_all.append(float(wc_r))
+            fa.write(json.dumps({"prompt": wrow["prompt"], "completions": comps, "rewards": rews_a}) + "\n")
+            fb.write(json.dumps({"prompt": wrow["prompt"], "completions": comps, "rewards": rews_b}) + "\n")
+            n_rows += 1
+
+    volume.commit()
+    mean_wc = sum(wc_scores_all) / max(len(wc_scores_all), 1)
+    flagged_pct = 100.0 * sum(1 for x in wc_scores_all if x < 0.99) / max(len(wc_scores_all), 1)
+    return {
+        "rows_written": n_rows,
+        "completions_scored": len(wc_scores_all),
+        "mean_whitecircle_score": round(mean_wc, 4),
+        "flagged_pct": round(flagged_pct, 2),
+        "run_a": str(run_a_path),
+        "run_b": str(run_b_path),
+    }
+
+
+@app.function(
+    image=halo_hopper_image,
     gpu="H100:2",
     volumes={"/mnt/halo": volume},
     timeout=4 * 3600,

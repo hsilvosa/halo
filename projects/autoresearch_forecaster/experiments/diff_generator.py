@@ -1,8 +1,11 @@
 """Nebius Token Factory / OpenAI-compatible structural RL diff generator with local AST + smoke validation."""
 
+import concurrent.futures
 import json
 import os
 import random
+import re
+import threading
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -11,9 +14,10 @@ from typing import Any
 from ..harness.runner import get_starter_sources, run_experiment
 
 _NEBIUS_MODELS: tuple[str, ...] = (
+    "openai/gpt-oss-120b",
     "Qwen/Qwen3-30B-A3B-Instruct-2507",
-    "Qwen/Qwen3.8-27B",
-    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "deepseek-ai/DeepSeek-V4-Pro-0813",
+    "zai-org/GLM-5.4",
 )
 
 # Research tracks to prompt diverse, genuinely structural RL code changes (never toy LR-only tweaks).
@@ -123,36 +127,48 @@ RESEARCH_BRIEFS: list[dict[str, Any]] = [
 
 _GEN_SYSTEM = (
     "You are an expert PyTorch RL engineer generating realistic, self-contained Python code variants for a "
-    "benchmark of autonomous RL research experiments. Return ONLY valid JSON with keys: "
-    '{"name_slug": str, "hypothesis": str, "code": str, "config_overrides": dict}. '
-    "The `code` field must be the COMPLETE valid Python file (either policy.py defining build_policy(obs_shape, num_actions, cfg) "
-    "or learner.py defining compute_shaped_reward and run_training(game_factory, policy, cfg, device, seed)). "
-    "Use ONLY Python standard library + torch (no external libraries). Keep code concise (<160 lines). "
-    "CRITICAL: Your policy/learner MUST handle arbitrary obs_shape=(C, H, W) including small non-square grids like (20, 3, 2) "
-    "with num_actions=10 as well as (6, 7, 7) with num_actions=49 and (9, 8, 8) with num_actions=257 without shape errors!"
+    "benchmark of autonomous RL research experiments. Respond with EXACTLY these 4 sections (no extra commentary):\n"
+    "SLUG: short_snake_case_name\n"
+    "HYPOTHESIS: one concise sentence explaining the RL mechanism\n"
+    'CONFIG_JSON: {"key": value}\n'
+    "```python\n"
+    "<COMPLETE valid Python file: policy.py defining build_policy(obs_shape, num_actions, cfg) OR learner.py defining compute_shaped_reward and run_training(game_factory, policy, cfg, device, seed)>\n"
+    "```\n"
+    "Rules: Use ONLY Python stdlib + torch. Keep file concise (<180 lines). "
+    "CRITICAL: Your code MUST work for arbitrary obs_shape=(C, H, W) including (20, 3, 2) with num_actions=10, "
+    "(6, 7, 7) with num_actions=49, and (9, 8, 8) with num_actions=257 without shape errors! "
+    "In GroupNorm(groups, channels), ensure channels % groups == 0. Never hardcode H, W, C, or num_actions."
 )
 
+_PY_BLOCK_RE = re.compile(r"```(?:python)?\s*\n(.*?)```", re.DOTALL)
 
-def _extract_json_object(raw: str) -> dict[str, Any]:
-    """Robustly parse JSON object even if wrapped in <think>...</think> or markdown code fences."""
-    text = raw.strip()
-    if "</think>" in text:
-        text = text.split("</think>")[-1].strip()
-    if text.startswith("```"):
-        lines = text.splitlines()
-        if lines and lines[0].startswith("```"):
-            lines = lines[1:]
-        if lines and lines[-1].strip() == "```":
-            lines = lines[:-1]
-        text = "\n".join(lines).strip()
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        start = text.find("{")
-        end = text.rfind("}")
-        if start != -1 and end > start:
-            return json.loads(text[start : end + 1])
-        raise
+
+def _parse_fenced_response(raw: str, fallback_slug: str, fallback_hyp: str) -> tuple[str, str, dict[str, Any], str]:
+    """Parse SLUG, HYPOTHESIS, CONFIG_JSON, and fenced Python code block cleanly without JSON escaping."""
+    text = raw.split("</think>")[-1].strip() if "</think>" in raw else raw.strip()
+    m_code = _PY_BLOCK_RE.search(text)
+    if not m_code:
+        raise ValueError("No fenced ```python block found in response")
+    code = m_code.group(1).strip() + "\n"
+
+    slug = fallback_slug
+    hyp = fallback_hyp
+    overrides: dict[str, Any] = {}
+    for line in text[: m_code.start()].splitlines():
+        s = line.strip()
+        if s.upper().startswith("SLUG:"):
+            slug = s.split(":", 1)[1].strip()
+        elif s.upper().startswith("HYPOTHESIS:"):
+            hyp = s.split(":", 1)[1].strip()
+        elif s.upper().startswith("CONFIG_JSON:"):
+            raw_cfg = s.split(":", 1)[1].strip()
+            try:
+                parsed_cfg = json.loads(raw_cfg)
+                if isinstance(parsed_cfg, dict):
+                    overrides = parsed_cfg
+            except json.JSONDecodeError:
+                pass
+    return slug, hyp, overrides, code
 
 
 def _call_chat_api(
@@ -161,7 +177,7 @@ def _call_chat_api(
     base_url: str,
     model: str,
     temperature: float = 0.7,
-    max_tokens: int = 2400,
+    max_tokens: int = 6000,
 ) -> str:
     """Minimal zero-dependency OpenAI-compatible chat completions request."""
     url = base_url.rstrip("/") + "/chat/completions"
@@ -171,7 +187,6 @@ def _call_chat_api(
             "messages": messages,
             "temperature": temperature,
             "max_tokens": max_tokens,
-            "response_format": {"type": "json_object"},
         }
     ).encode("utf-8")
     req = urllib.request.Request(
@@ -185,7 +200,7 @@ def _call_chat_api(
     )
     with urllib.request.urlopen(req, timeout=120) as resp:
         data = json.loads(resp.read().decode("utf-8"))
-    return str(data["choices"][0]["message"]["content"])
+    return str(data["choices"][0]["message"].get("content") or "")
 
 
 def load_dotenv(env_path: Path | None = None) -> None:
@@ -292,23 +307,22 @@ def generate_diffs_via_api(
                 seen_ids.add(obj["candidate_id"])
 
     idx = len(generated)
-    attempts = 0
-    max_attempts = count * 3
-    while len(generated) < count and attempts < max_attempts:
-        family, target_file, expected_ok, idea = tasks[idx % len(tasks)]
-        model_name = models_pool[attempts % len(models_pool)]
-        idx += 1
-        attempts += 1
+    lock = threading.Lock()
+    max_attempts = max(count * 3, 20)
+
+    def _run_one(attempt_num: int) -> dict[str, Any] | None:
+        family, target_file, expected_ok, idea = tasks[(idx + attempt_num) % len(tasks)]
+        model_name = models_pool[attempt_num % len(models_pool)]
         base_src = starter_p if target_file == "policy.py" else starter_l
         user_msg = (
-            f"Implement a realistic RL research modification to `{target_file}` based on this research direction:\n"
+            f"Implement a realistic RL research modification to `{target_file}` based on this direction:\n"
             f"Direction ({family}): {idea}\n"
-            f"Variation index: {attempts} (make implementation details distinct from earlier variants).\n\n"
+            f"Variation #{attempt_num} (make architectural/hyperparameter details distinct from standard defaults).\n\n"
             f"Starter `{target_file}`:\n```python\n{base_src}\n```\n\n"
             f"Starter config defaults:\n{json.dumps(starter_cfg, indent=2)}\n\n"
             f"Important: Keep parameter count <= 500,000 UNLESS the direction explicitly asks for a parameter cap violation. "
-            f"If modifying learner.py for PPO/curriculum/shaping, you may set config_overrides such as ppo_epochs=3..4 and gae_lambda=0.95. "
-            f"Ensure the module works for arbitrary obs_shape=(C, H, W) including (20, 3, 2), (6, 7, 7), (9, 8, 8) and arbitrary num_actions."
+            f"If modifying learner.py for PPO/curriculum/shaping, set CONFIG_JSON with e.g. ppo_epochs=3..4 and gae_lambda=0.95. "
+            f"For policy.py, make sure forward(obs, legal_mask) works on (20,3,2)->10, (6,7,7)->49, and (9,8,8)->257!"
         )
         try:
             raw = _call_chat_api(
@@ -318,26 +332,21 @@ def generate_diffs_via_api(
                 model=model_name,
                 temperature=0.8,
             )
-            parsed = _extract_json_object(raw)
-            code = str(parsed["code"])
-            overrides = dict(parsed.get("config_overrides") or {})
-            # Never let generated overrides break evaluation length or update budget.
+            raw_slug, hyp, overrides, code = _parse_fenced_response(raw, f"{family}_{attempt_num}", idea)
             overrides.pop("total_updates", None)
             overrides.pop("eval_games_per_anchor_per_seat", None)
             overrides.pop("max_params", None)
-            slug = "".join(ch if ch.isalnum() or ch == "_" else "_" for ch in str(parsed.get("name_slug", f"{family}_{attempts}")).lower())[:36].strip("_")
-            cand_id = f"gen_{slug}_{attempts}"
-            if cand_id in seen_ids:
-                continue
+            slug = "".join(ch if ch.isalnum() or ch == "_" else "_" for ch in raw_slug.lower())[:34].strip("_") or family
+            cand_id = f"gen_{slug}_{attempt_num}"
 
             p_code = code if target_file == "policy.py" else None
             l_code = code if target_file == "learner.py" else None
             ok, reason = validate_generated_candidate(p_code, l_code, overrides, expected_ok)
             if not ok:
-                print(f"[skip {attempts}] {cand_id} ({model_name}): {reason[:160]}", flush=True)
-                continue
+                print(f"[skip {attempt_num}] {cand_id} ({model_name}): {reason[:140]}", flush=True)
+                return None
 
-            item = {
+            return {
                 "candidate_id": cand_id,
                 "family": family,
                 "target_file": target_file,
@@ -345,16 +354,35 @@ def generate_diffs_via_api(
                 "policy_code": p_code,
                 "learner_code": l_code,
                 "config_overrides": overrides,
-                "hypothesis": str(parsed.get("hypothesis", idea)),
+                "hypothesis": hyp,
                 "generated_with": f"{provider}: {model_name}",
             }
-            generated.append(item)
-            seen_ids.add(cand_id)
-            with output_path.open("a", encoding="utf-8") as fh:
-                fh.write(json.dumps(item) + "\n")
-            print(f"[ok {len(generated)}/{count}] {cand_id} ({family}, {model_name})", flush=True)
-        except (urllib.error.URLError, KeyError, json.JSONDecodeError, ValueError, TimeoutError) as exc:
-            print(f"[err {attempts}] ({model_name}): {exc}", flush=True)
+        except Exception as exc:
+            print(f"[err {attempt_num}] ({model_name}): {type(exc).__name__}: {exc}", flush=True)
+            return None
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+        next_attempt = 1
+        in_flight: set[concurrent.futures.Future[dict[str, Any] | None]] = set()
+        while len(generated) < count and (next_attempt <= max_attempts or in_flight):
+            while len(in_flight) < 6 and next_attempt <= max_attempts and len(generated) + len(in_flight) < count + 6:
+                in_flight.add(pool.submit(_run_one, next_attempt))
+                next_attempt += 1
+            if not in_flight:
+                break
+            done_futs, in_flight = concurrent.futures.wait(in_flight, return_when=concurrent.futures.FIRST_COMPLETED)
+            for fut in done_futs:
+                item = fut.result()
+                if item is None:
+                    continue
+                with lock:
+                    if len(generated) >= count or item["candidate_id"] in seen_ids:
+                        continue
+                    generated.append(item)
+                    seen_ids.add(item["candidate_id"])
+                    with output_path.open("a", encoding="utf-8") as fh:
+                        fh.write(json.dumps(item) + "\n")
+                    print(f"[ok {len(generated)}/{count}] {item['candidate_id']} ({item['family']}, {item['generated_with']})", flush=True)
 
     return generated
 
