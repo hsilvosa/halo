@@ -28,7 +28,7 @@ if (_REPO_ROOT / "projects" / "autoresearch_forecaster").is_dir() and str(_REPO_
 
 
 # Use T4 (~$0.59/hr, 3.3x cheaper than L40S) for small <500k-param RL simulator batches.
-@app.function(image=sim_image, gpu="T4", timeout=1800)
+@app.function(image=sim_image, gpu="T4", timeout=3600)
 def run_experiment_batch(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Run a batch of candidate RL experiments sequentially on one L40S GPU."""
     import sys
@@ -69,10 +69,11 @@ def main(
     games: str = "hex7,othello6,generals8,pokebattle3v3",
     seeds: str = "42,137",
     total_updates: int = 100,
-    workers: int = 10,
+    workers: int = 16,
     output_name: str = "go_nogo_results.jsonl",
     candidate_filter: str = "",
     diffs_path: str = "",
+    max_generated: int = 0,
 ) -> None:
     import sys
 
@@ -106,10 +107,26 @@ def main(
         )
     if mode == "factory" and diffs_path:
         dp = Path(diffs_path)
-        for line in dp.read_text(encoding="utf-8").splitlines():
-            if not line.strip():
-                continue
-            item = json.loads(line)
+        gen_items = [json.loads(line) for line in dp.read_text(encoding="utf-8").splitlines() if line.strip()]
+        if max_generated > 0 and len(gen_items) > max_generated:
+            # Round-robin stratified selection across families so every family is evenly represented.
+            by_fam: dict[str, list[dict[str, Any]]] = {}
+            for it in gen_items:
+                by_fam.setdefault(it.get("family", "other"), []).append(it)
+            picked: list[dict[str, Any]] = []
+            fam_keys = sorted(by_fam.keys())
+            pos = 0
+            while len(picked) < max_generated:
+                added_any = False
+                for fk in fam_keys:
+                    if pos < len(by_fam[fk]) and len(picked) < max_generated:
+                        picked.append(by_fam[fk][pos])
+                        added_any = True
+                if not added_any:
+                    break
+                pos += 1
+            gen_items = picked
+        for item in gen_items:
             cand_dicts.append(
                 {
                     "candidate_id": item["candidate_id"],
@@ -130,10 +147,21 @@ def main(
         keep = {c.strip() for c in candidate_filter.split(",") if c.strip()}
         cand_dicts = [c for c in cand_dicts if c["candidate_id"] in keep]
 
+    _OUT_DIR.mkdir(parents=True, exist_ok=True)
+    out_path = _OUT_DIR / output_name
+    done_keys: set[tuple[str, str, int]] = set()
+    if out_path.exists():
+        for line in out_path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                r = json.loads(line)
+                done_keys.add((r["game"], r["candidate_id"], int(r["train_seed"])))
+
     all_jobs: list[dict[str, Any]] = []
     for g in game_list:
         for cand in cand_dicts:
             for s in seed_list:
+                if (g, cand["candidate_id"], s) in done_keys:
+                    continue
                 overrides = dict(cand["config_overrides"])
                 overrides["total_updates"] = total_updates
                 all_jobs.append(
@@ -149,22 +177,27 @@ def main(
                     }
                 )
 
-    print(f"Dispatching {len(all_jobs)} GPU experiments across {workers} Modal T4 workers...")
+    if not all_jobs:
+        print(f"All requested jobs already recorded in {out_path} ({len(done_keys)} rows).")
+        return
+
+    print(
+        f"Dispatching {len(all_jobs)} GPU experiments ({len(done_keys)} cached skipped) "
+        f"across {workers} Modal T4 workers..."
+    )
     chunks: list[list[dict[str, Any]]] = [[] for _ in range(max(1, min(workers, len(all_jobs))))]
     for idx, job in enumerate(all_jobs):
         chunks[idx % len(chunks)].append(job)
 
-    _OUT_DIR.mkdir(parents=True, exist_ok=True)
-    out_path = _OUT_DIR / output_name
-    all_results: list[dict[str, Any]] = []
-    for batch_res in run_experiment_batch.map(chunks):
-        all_results.extend(batch_res)
+    total_written = 0
+    with out_path.open("a", encoding="utf-8") as fh:
+        for batch_res in run_experiment_batch.map(chunks):
+            for rec in batch_res:
+                fh.write(json.dumps(rec) + "\n")
+                total_written += 1
+            fh.flush()
 
-    with out_path.open("w", encoding="utf-8") as fh:
-        for rec in all_results:
-            fh.write(json.dumps(rec) + "\n")
-
-    print(f"Saved {len(all_results)} records to {out_path}")
+    print(f"Appended {total_written} new records to {out_path} (total={len(done_keys) + total_written})")
     if mode == "go_nogo":
         report = evaluate_go_nogo(out_path)
         print("\n=== GO/NO-GO REPORT ===")

@@ -36,18 +36,6 @@ halo_hopper_image = (
     )
 )
 
-vllm_image = (
-    modal.Image.from_registry("public.ecr.aws/whitecircle/halo:vllm-0.32.0")
-    .entrypoint([])
-    .env(
-        {
-            "HF_HOME": "/mnt/halo/hf",
-            "TMPDIR": "/mnt/halo/tmp",
-            "VLLM_USE_V2_MODEL_RUNNER": "1",
-        }
-    )
-)
-
 if (_REPO_ROOT / "projects" / "autoresearch_forecaster").is_dir() and str(_REPO_ROOT) != "/root":
     halo_hopper_image = halo_hopper_image.add_local_dir(
         str(_REPO_ROOT / "projects" / "autoresearch_forecaster"),
@@ -337,73 +325,6 @@ enable_efficiency_metrics: true
 
 
 @app.function(
-    image=vllm_image,
-    gpu="H200:1",
-    volumes={"/mnt/halo": volume},
-    timeout=3 * 3600,
-)
-def sample_vllm_batch(
-    model_path: str,
-    prompts_jsonl_rel: str,
-    output_jsonl_rel: str,
-    n_samples: int = 6,
-    temperature: float = 0.7,
-    top_p: float = 0.95,
-    max_tokens: int = 768,
-    seed: int = 42,
-) -> dict[str, Any]:
-    """Run fast batched offline vLLM generation on 1x H200 (141 GB) for rollouts or 3-seed eval."""
-    from vllm import LLM, SamplingParams
-
-    volume.reload()
-    rows = [
-        json.loads(line)
-        for line in (Path("/mnt/halo") / prompts_jsonl_rel).read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
-
-    llm = LLM(
-        model=model_path,
-        tensor_parallel_size=1,
-        dtype="bfloat16",
-        mamba_ssm_cache_dtype="float32",
-        max_model_len=8192,
-        gpu_memory_utilization=0.90,
-    )
-    tok = llm.get_tokenizer()
-    rendered = [
-        tok.apply_chat_template(r["prompt"], tokenize=False, add_generation_prompt=True)
-        for r in rows
-    ]
-    params = SamplingParams(
-        n=n_samples,
-        temperature=temperature,
-        top_p=top_p,
-        max_tokens=max_tokens,
-        seed=seed,
-    )
-    outputs = llm.generate(rendered, params)
-
-    out_path = Path("/mnt/halo") / output_jsonl_rel
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    with out_path.open("w", encoding="utf-8") as fh:
-        for row, out in zip(rows, outputs, strict=True):
-            comps = [[{"role": "assistant", "content": o.text}] for o in out.outputs]
-            rec = {
-                "id": row.get("id"),
-                "game": row.get("game"),
-                "split": row.get("split"),
-                "prompt": row["prompt"],
-                "completions": comps,
-                "ground_truth": row.get("ground_truth"),
-            }
-            fh.write(json.dumps(rec) + "\n")
-
-    volume.commit()
-    return {"rows": len(rows), "n_samples": n_samples, "output": str(out_path)}
-
-
-@app.function(
     image=halo_hopper_image,
     gpu="H100:2",
     volumes={"/mnt/halo": volume},
@@ -521,3 +442,43 @@ enable_efficiency_metrics: true
 
     volume.commit()
     return {"adapter_dir": str(out_dir), "merged_dir": str(merged_dir) if merge_after else None}
+
+
+@app.local_entrypoint()
+def main(
+    action: str = "setup_wc",
+    dry_run: bool = False,
+    local_file: str = "",
+    remote_rel: str = "",
+    run_name: str = "nemotron-forecaster-sft",
+    base_model: str = BASE_MODEL,
+) -> None:
+    """CLI entrypoint for CPU-only White Circle setup, volume uploads, and Halo training jobs."""
+    import os
+    import sys
+
+    if str(_REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(_REPO_ROOT))
+    from projects.autoresearch_forecaster.experiments.diff_generator import load_dotenv
+
+    load_dotenv()
+
+    if action == "setup_wc":
+        env_id = os.environ.get("WHITECIRCLE_ENVIRONMENT_ID", "")
+        region = os.environ.get("WHITECIRCLE_REGION", "us").strip().lower()
+        if not env_id:
+            raise SystemExit("WHITECIRCLE_ENVIRONMENT_ID missing in .env")
+        out = setup_whitecircle_policies.remote(environment_id=env_id, region=region, dry_run=dry_run)
+        print(out)
+    elif action == "upload":
+        text = Path(local_file).read_text(encoding="utf-8")
+        res = upload_jsonl_to_volume.remote(remote_rel, text)
+        print("Uploaded to Modal volume:", res)
+    elif action == "train_sft":
+        res = train_sft_lora.remote(train_jsonl_rel=remote_rel, run_name=run_name)
+        print("SFT complete:", json.dumps(res, indent=2))
+    elif action == "train_grpo":
+        res = train_offline_grpo_lora.remote(base_model_path=base_model, scored_jsonl_rel=remote_rel, run_name=run_name)
+        print("Offline GRPO complete:", json.dumps(res, indent=2))
+    else:
+        raise SystemExit(f"Unknown action '{action}'")
