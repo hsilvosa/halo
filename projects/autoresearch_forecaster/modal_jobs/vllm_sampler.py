@@ -36,7 +36,7 @@ def sample_vllm_batch(
     n_samples: int = 6,
     temperature: float = 0.7,
     top_p: float = 0.95,
-    max_tokens: int = 768,
+    max_tokens: int = 1536,
     seed: int = 42,
 ) -> dict[str, Any]:
     """Run fast batched offline vLLM generation on 1x H200 (141 GB) via the container's vLLM Python."""
@@ -121,6 +121,7 @@ def main(
     output_rel: str,
     n_samples: int = 6,
     temperature: float = 0.7,
+    max_tokens: int = 1536,
     seed: int = 42,
 ) -> None:
     res = sample_vllm_batch.remote(
@@ -129,6 +130,7 @@ def main(
         output_jsonl_rel=output_rel,
         n_samples=n_samples,
         temperature=temperature,
+        max_tokens=max_tokens,
         seed=seed,
     )
     print(json.dumps(res, indent=2))

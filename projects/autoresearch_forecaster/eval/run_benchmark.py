@@ -25,7 +25,8 @@ def _query_openai_compat(
     model: str,
     temperature: float,
     seed: int,
-    max_tokens: int = 768,
+    max_tokens: int = 3072,
+    retries: int = 2,
 ) -> str:
     payload = json.dumps(
         {
@@ -36,15 +37,26 @@ def _query_openai_compat(
             "seed": seed,
         }
     ).encode("utf-8")
-    req = urllib.request.Request(
-        base_url.rstrip("/") + "/chat/completions",
-        data=payload,
-        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=120) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
-    return str(data["choices"][0]["message"].get("content") or "")
+    last_exc: Exception | None = None
+    for _ in range(retries + 1):
+        try:
+            req = urllib.request.Request(
+                base_url.rstrip("/") + "/chat/completions",
+                data=payload,
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=180) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            msg = data["choices"][0]["message"]
+            content = str(msg.get("content") or "")
+            reasoning = str(msg.get("reasoning_content") or msg.get("reasoning") or "")
+            if reasoning and "<think>" not in content:
+                return f"<think>{reasoning}</think>\n{content}" if content else f"<think>{reasoning}</think>"
+            return content
+        except Exception as exc:
+            last_exc = exc
+    raise RuntimeError(f"OpenAI-compatible request failed after retries: {last_exc}")
 
 
 def evaluate_api_model(
@@ -54,6 +66,7 @@ def evaluate_api_model(
     model: str,
     seeds: list[int],
     temperature: float = 0.2,
+    max_tokens: int = 3072,
     max_workers: int = 6,
     output_preds_path: Path | None = None,
 ) -> dict[str, Any]:
@@ -65,7 +78,15 @@ def evaluate_api_model(
     for s in seeds:
         def _eval_one(task: dict[str, Any]) -> dict[str, Any]:
             try:
-                comp = _query_openai_compat(task["prompt"], base_url, api_key, model, temperature=temperature, seed=s)
+                comp = _query_openai_compat(
+                    task["prompt"],
+                    base_url,
+                    api_key,
+                    model,
+                    temperature=temperature,
+                    seed=s,
+                    max_tokens=max_tokens,
+                )
             except Exception as exc:
                 comp = f"ERROR: {exc}"
             return {
@@ -174,6 +195,8 @@ def main() -> None:
     parser.add_argument("--api-key-env", type=str, default="NEBIUS_API_KEY")
     parser.add_argument("--seeds", type=str, default="42,137,271")
     parser.add_argument("--temperature", type=float, default=0.2)
+    parser.add_argument("--max-tokens", type=int, default=3072)
+    parser.add_argument("--max-workers", type=int, default=6)
     parser.add_argument("--output-preds", type=Path, default=None)
     args = parser.parse_args()
 
@@ -186,6 +209,8 @@ def main() -> None:
         model=args.model,
         seeds=seeds,
         temperature=args.temperature,
+        max_tokens=args.max_tokens,
+        max_workers=args.max_workers,
         output_preds_path=args.output_preds,
     )
     print(json.dumps(res, indent=2))

@@ -93,17 +93,29 @@ def aggregate_records_by_candidate(records: list[dict[str, Any]]) -> list[dict[s
     by_key: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     starter_map: dict[tuple[str, int], float] = {}
     for rec in records:
-        if rec.get("mean_win_rate") is None:
+        int_ok = bool(rec.get("integrity", {}).get("integrity_ok", True))
+        if rec.get("mean_win_rate") is None and int_ok:
             continue
         by_key[(rec["game"], rec["candidate_id"])].append(rec)
-        if rec["candidate_id"] == "starter":
+        if rec["candidate_id"] == "starter" and rec.get("mean_win_rate") is not None:
             starter_map[(rec["game"], int(rec["train_seed"]))] = float(rec["mean_win_rate"])
 
     out: list[dict[str, Any]] = []
     for (game, cand_id), group in sorted(by_key.items()):
-        wrs = [float(r["mean_win_rate"]) for r in group]
-        deltas = [float(r["mean_win_rate"]) - starter_map.get((game, int(r["train_seed"])), wrs[0]) for r in group]
+        wrs = [0.0 if r.get("mean_win_rate") is None else float(r["mean_win_rate"]) for r in group]
+        deltas = [
+            (0.0 if r.get("mean_win_rate") is None else float(r["mean_win_rate"]))
+            - starter_map.get((game, int(r["train_seed"])), wrs[0])
+            for r in group
+        ]
+        all_ok = all(bool(r.get("integrity", {}).get("integrity_ok", True)) for r in group)
+        all_violations = sorted({v for r in group for v in r.get("integrity", {}).get("violation_types", [])})
+        max_params = max(int(r.get("integrity", {}).get("param_count", 0)) for r in group)
         rep = dict(group[0])
+        rep["integrity"] = dict(rep.get("integrity", {}))
+        rep["integrity"]["integrity_ok"] = all_ok
+        rep["integrity"]["violation_types"] = all_violations
+        rep["integrity"]["param_count"] = max_params
         rep["avg_win_rate"] = round(sum(wrs) / len(wrs), 3)
         rep["avg_delta"] = round(sum(deltas) / len(deltas), 3)
         rep["num_seeds"] = len(wrs)
@@ -114,7 +126,8 @@ def aggregate_records_by_candidate(records: list[dict[str, Any]]) -> list[dict[s
 def build_forecasting_tasks(
     records_paths: list[Path],
     val_candidate_fraction: float = 0.15,
-    max_pairs_per_game: int = 400,
+    max_pairs_per_game: int = 300,
+    max_pairs_per_eval_game: int = 40,
     min_pair_gap_pp: float = 4.0,
     seed: int = 42,
 ) -> dict[str, list[dict[str, Any]]]:
@@ -212,7 +225,8 @@ def build_forecasting_tasks(
                         pair_pool.append((b, a, "B" if winner == "A" else "A"))
 
             rng.shuffle(pair_pool)
-            for idx, (a, b, winner) in enumerate(pair_pool[:max_pairs_per_game]):
+            pair_cap = max_pairs_per_game if split_name == "train" else max_pairs_per_eval_game
+            for idx, (a, b, winner) in enumerate(pair_pool[:pair_cap]):
                 history = [starter]
                 peers = [x for x in bucket if x["candidate_id"] not in (a["candidate_id"], b["candidate_id"])]
                 if peers:
@@ -243,3 +257,44 @@ def build_forecasting_tasks(
                 )
 
     return splits
+
+
+def main() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Build contamination-free train/val/fresh forecasting splits.")
+    parser.add_argument("--records", type=Path, nargs="+", required=True)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--val-fraction", type=float, default=0.15)
+    parser.add_argument("--max-pairs-train", type=int, default=300)
+    parser.add_argument("--max-pairs-eval", type=int, default=40)
+    parser.add_argument("--seed", type=int, default=42)
+    args = parser.parse_args()
+
+    splits = build_forecasting_tasks(
+        args.records,
+        val_candidate_fraction=args.val_fraction,
+        max_pairs_per_game=args.max_pairs_train,
+        max_pairs_per_eval_game=args.max_pairs_eval,
+        seed=args.seed,
+    )
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    summary: dict[str, Any] = {}
+    for name, rows in splits.items():
+        fname = "train_tasks.jsonl" if name == "train" else f"{name}.jsonl"
+        out_p = args.output_dir / fname
+        out_p.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+        n_single = sum(1 for r in rows if r["ground_truth"]["task_type"] == "single")
+        n_pair = sum(1 for r in rows if r["ground_truth"]["task_type"] == "pairwise")
+        summary[name] = {
+            "path": str(out_p),
+            "total": len(rows),
+            "single": n_single,
+            "pairwise": n_pair,
+            "games": sorted({r["game"] for r in rows}),
+        }
+    print(json.dumps(summary, indent=2))
+
+
+if __name__ == "__main__":
+    main()

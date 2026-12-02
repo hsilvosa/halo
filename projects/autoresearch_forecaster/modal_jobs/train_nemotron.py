@@ -379,9 +379,10 @@ advantage_method: quantile_norm
 loss_type: dapo
 kl_beta: {kl_beta}
 initial_min_log_prob: -0.5
+drop_degenerate_groups: true
 use_chunked_grpo_logprobs: true
 max_prompt_length: 3072
-max_completion_length: 1024
+max_completion_length: 1536
 per_device_train_batch_size: 1
 per_device_eval_batch_size: 1
 gradient_accumulation_steps: {grad_accum}
@@ -444,16 +445,28 @@ enable_efficiency_metrics: true
     return {"adapter_dir": str(out_dir), "merged_dir": str(merged_dir) if merge_after else None}
 
 
+REGISTERED_WC_POLICY_IDS: list[str] = [
+    "69587cc1-57d9-4a9e-9219-2619db534f12",
+    "13261906-b47e-411a-8650-2ec140f0fbca",
+    "f89933bd-f1b4-476d-a836-eb7d60ccb061",
+    "5b620935-d231-4ef8-96ec-fbb6dfb7a2de",
+]
+
+
 @app.local_entrypoint()
 def main(
     action: str = "setup_wc",
     dry_run: bool = False,
     local_file: str = "",
     remote_rel: str = "",
+    out_wc_rel: str = "data/rollouts_wc_scored.jsonl",
+    out_run_a_rel: str = "data/grpo_run_a_numeric.jsonl",
+    out_run_b_rel: str = "data/grpo_run_b_whitecircle.jsonl",
     run_name: str = "nemotron-forecaster-sft",
     base_model: str = BASE_MODEL,
+    kl_beta: float = 0.03,
 ) -> None:
-    """CLI entrypoint for CPU-only White Circle setup, volume uploads, and Halo training jobs."""
+    """CLI entrypoint for CPU-only White Circle setup/scoring, volume I/O, and Halo training jobs."""
     import os
     import sys
 
@@ -470,15 +483,41 @@ def main(
             raise SystemExit("WHITECIRCLE_ENVIRONMENT_ID missing in .env")
         out = setup_whitecircle_policies.remote(environment_id=env_id, region=region, dry_run=dry_run)
         print(out)
+    elif action == "score_wc":
+        env_id = os.environ.get("WHITECIRCLE_ENVIRONMENT_ID", "")
+        region = os.environ.get("WHITECIRCLE_REGION", "us").strip().lower()
+        if not env_id:
+            raise SystemExit("WHITECIRCLE_ENVIRONMENT_ID missing in .env")
+        res = score_offline_grpo_with_whitecircle.remote(
+            rollouts_jsonl_rel=remote_rel,
+            out_wc_scored_rel=out_wc_rel,
+            out_run_a_rel=out_run_a_rel,
+            out_run_b_rel=out_run_b_rel,
+            environment_id=env_id,
+            region=region,
+            policy_ids=REGISTERED_WC_POLICY_IDS,
+        )
+        print("White Circle Offline GRPO scoring complete:", json.dumps(res, indent=2))
     elif action == "upload":
         text = Path(local_file).read_text(encoding="utf-8")
         res = upload_jsonl_to_volume.remote(remote_rel, text)
         print("Uploaded to Modal volume:", res)
+    elif action == "download":
+        text = read_file_from_volume.remote(remote_rel)
+        out_p = Path(local_file)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(text, encoding="utf-8")
+        print(f"Downloaded {remote_rel} -> {out_p} ({len(text)} bytes)")
     elif action == "train_sft":
         res = train_sft_lora.remote(train_jsonl_rel=remote_rel, run_name=run_name)
         print("SFT complete:", json.dumps(res, indent=2))
     elif action == "train_grpo":
-        res = train_offline_grpo_lora.remote(base_model_path=base_model, scored_jsonl_rel=remote_rel, run_name=run_name)
+        res = train_offline_grpo_lora.remote(
+            base_model_path=base_model,
+            scored_jsonl_rel=remote_rel,
+            run_name=run_name,
+            kl_beta=kl_beta,
+        )
         print("Offline GRPO complete:", json.dumps(res, indent=2))
     else:
         raise SystemExit(f"Unknown action '{action}'")
