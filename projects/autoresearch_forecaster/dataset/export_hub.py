@@ -146,3 +146,21 @@ Post-trained model created for the **White Circle Halo Competition** (`ft-nemotr
 - Writeup & Interactive Demo: {writeup_url or "TBD"}
 - Code & Training Recipes: `https://github.com/hsilvosa/halo` (branch `work`)
 """
+
+
+def main() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Run zero-contamination audit on train vs eval JSONL splits.")
+    parser.add_argument("--train", type=Path, required=True)
+    parser.add_argument("--eval", type=Path, nargs="+", required=True)
+    args = parser.parse_args()
+
+    rep = check_split_contamination(args.train, args.eval)
+    print(json.dumps(rep, indent=2))
+    if not rep["clean"]:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

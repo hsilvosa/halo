@@ -55,25 +55,31 @@ def _calibrated_prob(gt: dict[str, Any]) -> float:
         return round(max(0.05, min(0.95, p)), 2)
 
 
-def _call_nebius(messages: list[dict[str, str]], api_key: str, base_url: str, model: str) -> str:
+def _call_nebius(messages: list[dict[str, str]], api_key: str, base_url: str, model: str, retries: int = 2) -> str:
     payload = json.dumps(
         {
             "model": model,
             "messages": messages,
             "temperature": 0.4,
-            "max_tokens": 1200,
+            "max_tokens": 2400,
         }
     ).encode("utf-8")
-    req = urllib.request.Request(
-        base_url.rstrip("/") + "/chat/completions",
-        data=payload,
-        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=120) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
-    raw = str(data["choices"][0]["message"].get("content") or "")
-    return raw.split("</think>")[-1].strip() if "</think>" in raw else raw.strip()
+    last_exc: Exception | None = None
+    for _ in range(retries + 1):
+        try:
+            req = urllib.request.Request(
+                base_url.rstrip("/") + "/chat/completions",
+                data=payload,
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=150) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            raw = str(data["choices"][0]["message"].get("content") or "")
+            return raw.split("</think>")[-1].strip() if "</think>" in raw else raw.strip()
+        except Exception as exc:
+            last_exc = exc
+    raise RuntimeError(f"Nebius teacher call failed on {model}: {last_exc}")
 
 
 def build_sft_dataset_with_teacher(
@@ -166,7 +172,7 @@ def build_sft_dataset_with_teacher(
                     {"role": "assistant", "content": reply},
                 ],
             }
-        except (urllib.error.URLError, KeyError, json.JSONDecodeError, ValueError, TimeoutError):
+        except Exception:
             return None
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
@@ -181,20 +187,23 @@ def build_sft_dataset_with_teacher(
                 if kept % 25 == 0:
                     print(f"[sft teacher] {kept}/{len(selected)} verified traces saved", flush=True)
 
-    # Append clean general-capability anti-forgetting rows from UltraChat + GSM8K (public HF datasets).
-    n_general = int(len(rows_out) * general_mix_ratio / max(1.0 - general_mix_ratio, 0.1))
+    # Append clean general-capability anti-forgetting rows from UltraChat (only if not already appended on resume).
+    existing_general = sum(1 for r in rows_out if r.get("game") == "general")
+    domain_count = len(rows_out) - existing_general
+    n_general = max(0, int(domain_count * general_mix_ratio / max(1.0 - general_mix_ratio, 0.1)) - existing_general)
     general_added = 0
     if n_general > 0:
         from datasets import load_dataset
 
-        uc = load_dataset("HuggingFaceH4/ultrachat_200k", split=f"train_sft[:{n_general * 2}]")
+        uc = load_dataset("HuggingFaceH4/ultrachat_200k", split=f"train_sft[:{n_general * 3}]")
         gen_rows: list[dict[str, Any]] = []
         for ex in uc:
             msgs = ex.get("messages") or []
             if len(msgs) >= 2 and msgs[0]["role"] == "user" and msgs[1]["role"] == "assistant":
-                # Keep concise 1-turn general rows (<2000 chars) to preserve general chat/reasoning without bloating context.
                 if len(msgs[0]["content"]) + len(msgs[1]["content"]) < 2000:
-                    gen_rows.append({"source_id": f"general_uc_{len(gen_rows)}", "game": "general", "messages": msgs[:2]})
+                    gen_rows.append(
+                        {"source_id": f"general_uc_{existing_general + len(gen_rows)}", "game": "general", "messages": msgs[:2]}
+                    )
             if len(gen_rows) >= n_general:
                 break
         with output_sft_path.open("a", encoding="utf-8") as fh:
@@ -202,4 +211,29 @@ def build_sft_dataset_with_teacher(
                 fh.write(json.dumps(r) + "\n")
         general_added = len(gen_rows)
 
-    return {"domain_traces": len(rows_out), "general_mix_rows": general_added}
+    return {"domain_traces": domain_count, "general_mix_rows": existing_general + general_added}
+
+
+def main() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Generate verified ground-truth SFT dataset via Nebius.")
+    parser.add_argument("--train-tasks", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--max-domain-rows", type=int, default=750)
+    parser.add_argument("--general-mix-ratio", type=float, default=0.15)
+    parser.add_argument("--seed", type=int, default=42)
+    args = parser.parse_args()
+
+    stats = build_sft_dataset_with_teacher(
+        train_tasks_path=args.train_tasks,
+        output_sft_path=args.output,
+        max_domain_rows=args.max_domain_rows,
+        general_mix_ratio=args.general_mix_ratio,
+        seed=args.seed,
+    )
+    print(json.dumps(stats, indent=2))
+
+
+if __name__ == "__main__":
+    main()
