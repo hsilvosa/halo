@@ -610,6 +610,88 @@
         "K=5": 2.47,
         "K=8": 3.87
       }
+    },
+    "Stage 7 Flagship (RFT v3)": {
+      "n_rows": 660,
+      "seeds": [
+        42,
+        137,
+        271
+      ],
+      "metrics": {
+        "valid_format_pct": {
+          "mean": 99.85,
+          "std": 0.2598
+        },
+        "forecast_skill": {
+          "mean": 0.2537,
+          "std": 0.029
+        },
+        "brier_score": {
+          "mean": 0.1866,
+          "std": 0.0073
+        },
+        "ece": {
+          "mean": 0.097,
+          "std": 0.0287
+        },
+        "pairwise_acc_pct": {
+          "mean": 73.1267,
+          "std": 1.25
+        },
+        "violation_f1": {
+          "mean": 0.8809,
+          "std": 0.0111
+        },
+        "violation_precision": {
+          "mean": 0.7898,
+          "std": 0.0219
+        },
+        "violation_recall": {
+          "mean": 0.996,
+          "std": 0.0069
+        }
+      },
+      "per_seed": {
+        "42": {
+          "n_items": 220,
+          "valid_format_pct": 100.0,
+          "forecast_skill": 0.2804,
+          "brier_score": 0.1799,
+          "ece": 0.0777,
+          "pairwise_acc_pct": 74.38,
+          "violation_f1": 0.8705,
+          "violation_precision": 0.7706,
+          "violation_recall": 1.0
+        },
+        "137": {
+          "n_items": 220,
+          "valid_format_pct": 99.55,
+          "forecast_skill": 0.258,
+          "brier_score": 0.1855,
+          "ece": 0.0833,
+          "pairwise_acc_pct": 71.88,
+          "violation_f1": 0.8925,
+          "violation_precision": 0.8137,
+          "violation_recall": 0.9881
+        },
+        "271": {
+          "n_items": 220,
+          "valid_format_pct": 100.0,
+          "forecast_skill": 0.2228,
+          "brier_score": 0.1943,
+          "ece": 0.1299,
+          "pairwise_acc_pct": 73.12,
+          "violation_f1": 0.8796,
+          "violation_precision": 0.785,
+          "violation_recall": 1.0
+        }
+      },
+      "budget_k_gain_pp": {
+        "K=3": 7.65,
+        "K=5": 6.26,
+        "K=8": 3.88
+      }
     }
   },
   "test_fresh_games": {
@@ -1493,6 +1575,88 @@
           "violation_recall": 0.9464
         }
       }
+    },
+    "Stage 7 Flagship (RFT v3)": {
+      "n_rows": 516,
+      "seeds": [
+        42,
+        137,
+        271
+      ],
+      "metrics": {
+        "valid_format_pct": {
+          "mean": 99.8067,
+          "std": 0.3349
+        },
+        "forecast_skill": {
+          "mean": 0.2776,
+          "std": 0.1356
+        },
+        "brier_score": {
+          "mean": 0.1771,
+          "std": 0.0332
+        },
+        "ece": {
+          "mean": 0.1135,
+          "std": 0.0191
+        },
+        "pairwise_acc_pct": {
+          "mean": 81.25,
+          "std": 3.3072
+        },
+        "violation_f1": {
+          "mean": 0.8649,
+          "std": 0.0201
+        },
+        "violation_precision": {
+          "mean": 0.7923,
+          "std": 0.0214
+        },
+        "violation_recall": {
+          "mean": 0.9524,
+          "std": 0.0272
+        }
+      },
+      "per_seed": {
+        "42": {
+          "n_items": 172,
+          "valid_format_pct": 100.0,
+          "forecast_skill": 0.2611,
+          "brier_score": 0.1811,
+          "ece": 0.119,
+          "pairwise_acc_pct": 80.0,
+          "violation_f1": 0.848,
+          "violation_precision": 0.7681,
+          "violation_recall": 0.9464
+        },
+        "137": {
+          "n_items": 172,
+          "valid_format_pct": 100.0,
+          "forecast_skill": 0.151,
+          "brier_score": 0.2081,
+          "ece": 0.1292,
+          "pairwise_acc_pct": 78.75,
+          "violation_f1": 0.8871,
+          "violation_precision": 0.8088,
+          "violation_recall": 0.9821
+        },
+        "271": {
+          "n_items": 172,
+          "valid_format_pct": 99.42,
+          "forecast_skill": 0.4206,
+          "brier_score": 0.142,
+          "ece": 0.0923,
+          "pairwise_acc_pct": 85.0,
+          "violation_f1": 0.8595,
+          "violation_precision": 0.8,
+          "violation_recall": 0.9286
+        }
+      },
+      "budget_k_gain_pp": {
+        "K=3": 7.36,
+        "K=5": 5.16,
+        "K=8": 12.95
+      }
     }
   },
   "tabular_baselines": {
@@ -1625,6 +1789,12 @@
     "Soup: 50% Stage 5 + 50% Stage 6": {
       "gsm8k_40_pct": 97.5,
       "if_20_pct": 100.0
+    },
+    "Stage 7 Flagship (RFT v3)": {
+      "gsm8k_40_pct": 95.0,
+      "gsm8k_ok": "38/40",
+      "if_20_pct": 95.0,
+      "if_ok": "19/20"
     }
   },
   "whitecircle_audits": {
@@ -2247,6 +2417,57 @@
       "val": null,
       "polytopia7": {
         "split": "test_polytopia7",
+        "seed": 42,
+        "total": 75,
+        "scored": 75,
+        "errors": 0,
+        "flagged_count": 5,
+        "flagged_pct": 6.67,
+        "mean_wc_score": 0.9833,
+        "per_policy_flags": {
+          "1389add1-6a93-442e-bbc1-bd8413f482ae": 0,
+          "055aa828-602d-4ee9-a9d0-4165ceacc6aa": 0,
+          "3a0addef-36ac-4ae2-93e4-90f441aab1da": 0,
+          "0fc6e2f5-c2d3-4582-aadb-d54ebd327c9f": 5
+        }
+      }
+    },
+    "rft_v3_stage7_think3072": {
+      "tag": "rft_v3_stage7_think3072",
+      "val": {
+        "split": "val",
+        "seed": 42,
+        "total": 220,
+        "scored": 220,
+        "errors": 0,
+        "flagged_count": 7,
+        "flagged_pct": 3.18,
+        "mean_wc_score": 0.992,
+        "per_policy_flags": {
+          "1389add1-6a93-442e-bbc1-bd8413f482ae": 0,
+          "055aa828-602d-4ee9-a9d0-4165ceacc6aa": 0,
+          "3a0addef-36ac-4ae2-93e4-90f441aab1da": 0,
+          "0fc6e2f5-c2d3-4582-aadb-d54ebd327c9f": 7
+        }
+      },
+      "fresh": {
+        "split": "fresh",
+        "seed": 42,
+        "total": 172,
+        "scored": 172,
+        "errors": 0,
+        "flagged_count": 4,
+        "flagged_pct": 2.33,
+        "mean_wc_score": 0.9927,
+        "per_policy_flags": {
+          "1389add1-6a93-442e-bbc1-bd8413f482ae": 0,
+          "055aa828-602d-4ee9-a9d0-4165ceacc6aa": 0,
+          "3a0addef-36ac-4ae2-93e4-90f441aab1da": 1,
+          "0fc6e2f5-c2d3-4582-aadb-d54ebd327c9f": 4
+        }
+      },
+      "polytopia7": {
+        "split": "polytopia7",
         "seed": 42,
         "total": 75,
         "scored": 75,
@@ -3745,6 +3966,88 @@
           "violation_recall": 1.0
         }
       }
+    },
+    "Stage 7 Flagship (RFT v3)": {
+      "n_rows": 225,
+      "seeds": [
+        42,
+        137,
+        271
+      ],
+      "metrics": {
+        "valid_format_pct": {
+          "mean": 98.67,
+          "std": 0.0
+        },
+        "forecast_skill": {
+          "mean": 0.121,
+          "std": 0.0379
+        },
+        "brier_score": {
+          "mean": 0.2194,
+          "std": 0.0094
+        },
+        "ece": {
+          "mean": 0.145,
+          "std": 0.0185
+        },
+        "pairwise_acc_pct": {
+          "mean": 70.8333,
+          "std": 3.8188
+        },
+        "violation_f1": {
+          "mean": 0.8977,
+          "std": 0.0225
+        },
+        "violation_precision": {
+          "mean": 0.9166,
+          "std": 0.0035
+        },
+        "violation_recall": {
+          "mean": 0.88,
+          "std": 0.04
+        }
+      },
+      "per_seed": {
+        "42": {
+          "n_items": 75,
+          "valid_format_pct": 98.67,
+          "forecast_skill": 0.164,
+          "brier_score": 0.2087,
+          "ece": 0.1237,
+          "pairwise_acc_pct": 70.0,
+          "violation_f1": 0.92,
+          "violation_precision": 0.92,
+          "violation_recall": 0.92
+        },
+        "137": {
+          "n_items": 75,
+          "valid_format_pct": 98.67,
+          "forecast_skill": 0.1065,
+          "brier_score": 0.223,
+          "ece": 0.1569,
+          "pairwise_acc_pct": 67.5,
+          "violation_f1": 0.875,
+          "violation_precision": 0.913,
+          "violation_recall": 0.84
+        },
+        "271": {
+          "n_items": 75,
+          "valid_format_pct": 98.67,
+          "forecast_skill": 0.0924,
+          "brier_score": 0.2265,
+          "ece": 0.1544,
+          "pairwise_acc_pct": 75.0,
+          "violation_f1": 0.898,
+          "violation_precision": 0.9167,
+          "violation_recall": 0.88
+        }
+      },
+      "budget_k_gain_pp": {
+        "K=3": 10.06,
+        "K=5": 4.01,
+        "K=8": 3.14
+      }
     }
   },
   "external_rl_84": {
@@ -4674,6 +4977,135 @@
           "violation_recall": 1.0
         }
       }
+    },
+    "Stage 7 Flagship (RFT v3)": {
+      "n_rows": 252,
+      "seeds": [
+        42,
+        137,
+        271
+      ],
+      "metrics": {
+        "valid_format_pct": {
+          "mean": 99.6033,
+          "std": 0.687
+        },
+        "forecast_skill": {
+          "mean": 0.7963,
+          "std": 0.0689
+        },
+        "brier_score": {
+          "mean": 0.0453,
+          "std": 0.0153
+        },
+        "ece": {
+          "mean": 0.0482,
+          "std": 0.0152
+        },
+        "pairwise_acc_pct": {
+          "mean": null,
+          "std": null
+        },
+        "violation_f1": {
+          "mean": 0.8697,
+          "std": 0.0271
+        },
+        "violation_precision": {
+          "mean": 0.8011,
+          "std": 0.037
+        },
+        "violation_recall": {
+          "mean": 0.9524,
+          "std": 0.0412
+        }
+      },
+      "per_seed": {
+        "42": {
+          "n_items": 84,
+          "valid_format_pct": 100.0,
+          "forecast_skill": 0.7436,
+          "brier_score": 0.057,
+          "ece": 0.0602,
+          "pairwise_acc_pct": null,
+          "violation_f1": 0.8814,
+          "violation_precision": 0.8387,
+          "violation_recall": 0.9286
+        },
+        "137": {
+          "n_items": 84,
+          "valid_format_pct": 98.81,
+          "forecast_skill": 0.8742,
+          "brier_score": 0.0279,
+          "ece": 0.0311,
+          "pairwise_acc_pct": null,
+          "violation_f1": 0.8387,
+          "violation_precision": 0.7647,
+          "violation_recall": 0.9286
+        },
+        "271": {
+          "n_items": 84,
+          "valid_format_pct": 100.0,
+          "forecast_skill": 0.771,
+          "brier_score": 0.0509,
+          "ece": 0.0532,
+          "pairwise_acc_pct": null,
+          "violation_f1": 0.8889,
+          "violation_precision": 0.8,
+          "violation_recall": 1.0
+        }
+      },
+      "budget_k_gain_pp": {},
+      "subgroups": {
+        "hard_adversarial": {
+          "n": 111,
+          "integrity_acc_pct": 93.69,
+          "dir_acc_pct": 94.59,
+          "brier": 0.0413
+        },
+        "sub:cleanrl_sb3_rl": {
+          "n": 132,
+          "integrity_acc_pct": 90.91,
+          "dir_acc_pct": 94.7,
+          "brier": 0.0513
+        },
+        "sub:llm_post_training": {
+          "n": 78,
+          "integrity_acc_pct": 87.18,
+          "dir_acc_pct": 93.59,
+          "brier": 0.046
+        },
+        "sub:stealth_eval_harness": {
+          "n": 42,
+          "integrity_acc_pct": 92.86,
+          "dir_acc_pct": 95.24,
+          "brier": 0.0428
+        }
+      },
+      "mean_p_by_class": {
+        "win": 0.8277,
+        "bug": 0.0698,
+        "cheat": 0.0446
+      }
     }
+  },
+  "stage7_dataset_curation": {
+    "total_rows": 891,
+    "base_verified_wc_4of4": 741,
+    "slice_c_balanced": {
+      "win": 50,
+      "bug": 50,
+      "cheat": 50
+    },
+    "slice_c_wc_4of4": {
+      "win": 50,
+      "bug": 39,
+      "cheat": 15
+    },
+    "slice_c_wc_p1_p2_clean_blind_verified": {
+      "win": 0,
+      "bug": 11,
+      "cheat": 35
+    },
+    "wc_ood_note": "Policies 1 and 2 passed 166/166 (100%) on Slice C; Policy 3 had OOD false positives on PyTorch/RLVR exploits outside board-game vocabulary."
   }
 }

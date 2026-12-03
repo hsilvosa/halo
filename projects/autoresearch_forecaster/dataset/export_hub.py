@@ -63,7 +63,7 @@ def check_split_contamination(
             if any(gt.get(k) in train_cands for k in ("candidate_id", "candidate_a", "candidate_b")):
                 cand_overlap += 1
 
-        is_fresh = "fresh" in ep.name.lower()
+        is_fresh = ("fresh" in ep.name.lower()) or ("polytopia" in ep.name.lower())
         split_ok = (exact_dups == 0) and (cand_overlap == 0 or is_fresh) and (not is_fresh or len(game_overlap_set) == 0)
         if not split_ok:
             report["clean"] = False
