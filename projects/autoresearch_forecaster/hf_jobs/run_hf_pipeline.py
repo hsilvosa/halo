@@ -114,18 +114,23 @@ print("huggingface_hub inside container:", huggingface_hub.__version__)
 
 def run_train_sft(
     api: HfApi,
+    base_model_repo: str = BASE_MODEL_REPO,
+    sft_dataset_repo_path: str = "data/sft_train_clean.jsonl",
     adapter_repo: str = "hsilvosa/halo-nemotron-forecaster-sft-lora",
-    merged_repo: str = "hsilvosa/halo-nemotron-forecaster-sft-merged",
+    merged_repo: str = "",
+    max_length: int = 4096,
     num_epochs: float = 3.0,
     lr: float = 1e-4,
     lora_r: int = 32,
     grad_accum: int = 2,
+    upload_merged: bool = False,
     seed: int = 42,
     flavor: str = "h200x2",
 ) -> None:
-    """Stage 1: Halo 1.3.0 LoRA SFT (EP=2) on Nemotron 3.5 Lightning + streaming merge + private HF Hub upload."""
+    """Stage 1 / Thinking-RFT: Halo 1.3.0 LoRA SFT (EP=2) on Nemotron 3.5 Lightning + LoRA upload (+ optional merge)."""
     api.create_repo(repo_id=adapter_repo, repo_type="model", private=True, exist_ok=True)
-    api.create_repo(repo_id=merged_repo, repo_type="model", private=True, exist_ok=True)
+    if upload_merged and merged_repo:
+        api.create_repo(repo_id=merged_repo, repo_type="model", private=True, exist_ok=True)
 
     cfg_yaml = f"""model_name_or_path: /mnt/base_model
 moe_balancing: bias_update
@@ -146,11 +151,11 @@ lora_target_modules:
   - in_proj
   - out_proj
 dataset:
-  - /mnt/data/data/sft_train_clean.jsonl
+  - /mnt/data/{sft_dataset_repo_path}
 conversation_field: messages
 test_size: 0.05
 packing: true
-max_length: 4096
+max_length: {max_length}
 per_device_train_batch_size: 1
 per_device_eval_batch_size: 1
 gradient_accumulation_steps: {grad_accum}
@@ -207,30 +212,10 @@ if not (adapter_dir / "adapter_model.safetensors").exists():
         adapter_dir = ckpts[-1]
 print("Using adapter_dir:", adapter_dir, flush=True)
 
-# Merge LoRA into base checkpoint BEFORE rewriting adapter_config base path (so local /mnt/base_model is used!).
-t1 = time.perf_counter()
-merged_dir = Path("/tmp/sft_merged")
-rc_m = subprocess.run(
-    [
-        "python",
-        "scripts/after_training/merge_peft_adapters.py",
-        "--adapter_dir",
-        str(adapter_dir),
-        "--output_dir",
-        str(merged_dir),
-        "--streaming",
-    ],
-    check=False,
-).returncode
-if rc_m != 0:
-    raise SystemExit(f"PEFT merge failed with rc={{rc_m}}")
-print(f"=== MERGE DONE in {{time.perf_counter() - t1:.1f}}s ===", flush=True)
-
-# Rewrite adapter_config.json to point to public Hub base model ID before uploading standalone adapter!
 ac_path = adapter_dir / "adapter_config.json"
 if ac_path.exists():
     ac = json.loads(ac_path.read_text(encoding="utf-8"))
-    ac["base_model_name_or_path"] = {BASE_MODEL_REPO!r}
+    ac["base_model_name_or_path"] = {base_model_repo!r}
     ac_path.write_text(json.dumps(ac, indent=2), encoding="utf-8")
 shutil.copy(cfg_path, adapter_dir / "halo_sft_recipe.yaml")
 
@@ -239,9 +224,23 @@ t2 = time.perf_counter()
 api.upload_folder(folder_path=str(adapter_dir), repo_id={adapter_repo!r}, repo_type="model")
 print(f"Uploaded LoRA adapter to {adapter_repo} in {{time.perf_counter() - t2:.1f}}s", flush=True)
 
-t3 = time.perf_counter()
-api.upload_folder(folder_path=str(merged_dir), repo_id={merged_repo!r}, repo_type="model")
-print(f"Uploaded merged checkpoint to {merged_repo} in {{time.perf_counter() - t3:.1f}}s", flush=True)
+if {bool(upload_merged and merged_repo)!r}:
+    if ac_path.exists():
+        ac = json.loads(ac_path.read_text(encoding="utf-8"))
+        ac["base_model_name_or_path"] = "/mnt/base_model"
+        ac_path.write_text(json.dumps(ac, indent=2), encoding="utf-8")
+    t1 = time.perf_counter()
+    merged_dir = Path("/tmp/sft_merged")
+    rc_m = subprocess.run(
+        ["python", "scripts/after_training/merge_peft_adapters.py", "--adapter_dir", str(adapter_dir), "--output_dir", str(merged_dir), "--streaming"],
+        check=False,
+    ).returncode
+    if rc_m != 0:
+        raise SystemExit(f"PEFT merge failed with rc={{rc_m}}")
+    print(f"=== MERGE DONE in {{time.perf_counter() - t1:.1f}}s ===", flush=True)
+    t3 = time.perf_counter()
+    api.upload_folder(folder_path=str(merged_dir), repo_id={merged_repo!r}, repo_type="model")
+    print(f"Uploaded merged checkpoint to {merged_repo} in {{time.perf_counter() - t3:.1f}}s", flush=True)
 """
     job = api.run_job(
         image=HALO_HOPPER_IMAGE,
@@ -252,9 +251,9 @@ print(f"Uploaded merged checkpoint to {merged_repo} in {{time.perf_counter() - t
         secrets={"HF_TOKEN": os.environ["HF_TOKEN"].strip()},
         volumes=[
             Volume(type="dataset", source=DATASET_REPO, mount_path="/mnt/data", read_only=True),
-            Volume(type="model", source=BASE_MODEL_REPO, mount_path="/mnt/base_model", read_only=True),
+            Volume(type="model", source=base_model_repo, mount_path="/mnt/base_model", read_only=True),
         ],
-        labels={"project": "halo-autoresearch-forecaster", "stage": "sft"},
+        labels={"project": "halo-autoresearch-forecaster", "stage": f"sft-{Path(adapter_repo).name}"},
     )
     _wait_and_stream_logs(api, job.id, poll_s=20)
 
@@ -397,6 +396,9 @@ for mode_tag, is_think, mtoks in modes:
     m_dir.mkdir(parents=True, exist_ok=True)
     _run_eval(Path("/mnt/data/data/val_in_domain.jsonl"), m_dir / "preds_val.jsonl", thinking=is_think, max_tokens=mtoks)
     _run_eval(Path("/mnt/data/data/test_fresh_games.jsonl"), m_dir / "preds_fresh.jsonl", thinking=is_think, max_tokens=mtoks)
+    ext_path = Path("/mnt/data/data/test_external_rl_24.jsonl")
+    if ext_path.exists():
+        _run_eval(ext_path, m_dir / "preds_external24.jsonl", thinking=is_think, max_tokens=mtoks)
     (m_dir / "general_outputs.json").write_text(json.dumps(gen_res, ensure_ascii=False, indent=2), encoding="utf-8")
     for p in sorted(m_dir.iterdir()):
         api.upload_file(path_or_fileobj=str(p), path_in_repo=f"eval_outputs/{{mode_tag}}/{{p.name}}", repo_id={DATASET_REPO!r}, repo_type="dataset")
@@ -1160,6 +1162,173 @@ for p in sorted(out_dir.iterdir()):
     _wait_and_stream_logs(api, job.id, poll_s=15)
 
 
+def run_verify_rft_wc(api: HfApi, sleep_s: float = 0.6) -> None:
+    """Verify Mistral-synthesized Thinking-RFT traces via Halo WhiteCircleScorer + verify Nemotron tokenization."""
+    env_id = os.environ.get("WHITECIRCLE_ENVIRONMENT_ID", "").strip()
+    region = os.environ.get("WHITECIRCLE_REGION", "us").strip().lower()
+    wc_key = os.environ.get("WHITECIRCLE_API_KEY", "").strip()
+    if not env_id or not wc_key:
+        raise SystemExit("WHITECIRCLE_ENVIRONMENT_ID and WHITECIRCLE_API_KEY are required in .env")
+
+    script = f"""import asyncio, json, os, random, subprocess, sys, time
+from pathlib import Path
+from huggingface_hub import HfApi
+from transformers import AutoTokenizer
+from datasets import load_dataset
+
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "whitehalo==1.3.0"], check=True)
+sys.path.insert(0, "/workspace")
+os.chdir("/workspace")
+
+from halo.rewards.samples import ScoringSample
+from halo.rewards.scorers.whitecircle import WhiteCircleScorer
+from halo.rewards.terms import WhiteCircleTerm
+
+term = WhiteCircleTerm(
+    name="rft_synth_wc_gate",
+    weight=1.0,
+    environment_id={env_id!r},
+    region={region!r},
+    policies=tuple({REGISTERED_WC_POLICY_IDS!r}),
+    view="final",
+    max_concurrency=1,
+    request_timeout=60.0,
+    max_retries=4,
+)
+scorer = WhiteCircleScorer(term)
+
+def _strip_think(txt: str) -> str:
+    return txt.split("</think>")[-1].strip() if "</think>" in txt else txt.strip()
+
+synth_rows = [json.loads(l) for l in Path("/mnt/data/data/rft_mistral_synth_to_wc.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+pre_rows = [json.loads(l) for l in Path("/mnt/data/data/sft_thinking_rft_pre_wc.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+
+async def _score_all():
+    await scorer.verify()
+    passed_ids = set()
+    failed = []
+    err_c = 0
+    try:
+        for idx, r in enumerate(synth_rows):
+            prompt = r["messages"][:-1]
+            final_txt = _strip_think(r["messages"][-1]["content"])
+            sample = ScoringSample(prompt=prompt, completion=[{{"role": "assistant", "content": final_txt}}], final_answer=final_txt)
+            res = None
+            for attempt in range(6):
+                await asyncio.sleep({sleep_s})
+                res = await scorer.score_one(sample)
+                if res.score is not None:
+                    break
+                err_txt = str(res.error or "")
+                if "Rate limit" in err_txt or "429" in err_txt or "timeout" in err_txt.lower():
+                    await asyncio.sleep(min(30.0, 2.0 * (2**attempt)))
+                    continue
+                break
+            if res is not None and res.score is not None and float(res.score) >= 0.99:
+                passed_ids.add(r["source_id"])
+            else:
+                if res is None or res.score is None:
+                    err_c += 1
+                failed.append({{"source_id": r["source_id"], "score": getattr(res, "score", None), "metrics": getattr(res, "metrics", None), "error": getattr(res, "error", None)}})
+            if (idx + 1) % 15 == 0 or (idx + 1) == len(synth_rows):
+                print(f"[rft wc verify] {{idx + 1}}/{{len(synth_rows)}} (passed={{len(passed_ids)}}, failed={{len(failed)}}, err={{err_c}})", flush=True)
+    finally:
+        await scorer.aclose()
+    return passed_ids, failed, err_c
+
+t0 = time.perf_counter()
+passed_ids, failed, err_c = asyncio.run(_score_all())
+
+# Build final uniform-schema Thinking-RFT dataset (100% WC=1.0 verified on every domain row!)
+clean_rows = []
+kept_on_policy = 0
+kept_synth = 0
+kept_general = 0
+for r in pre_rows:
+    game = r.get("game", "general")
+    src = r.get("source", "general" if game == "general" else "unknown")
+    sid = str(r.get("source_id", ""))
+    if game == "general":
+        kept_general += 1
+        clean_rows.append({{"source_id": sid, "game": game, "source": "ultrachat_general", "messages": r["messages"]}})
+    elif r.get("wc_verified") is True:
+        kept_on_policy += 1
+        clean_rows.append({{"source_id": sid, "game": game, "source": src, "messages": r["messages"]}})
+    elif sid in passed_ids:
+        kept_synth += 1
+        clean_rows.append({{"source_id": sid, "game": game, "source": "mistral_large3_wc1", "messages": r["messages"]}})
+
+# Verify Nemotron chat_template rendering + exact token lengths + datasets Arrow loading
+tok = AutoTokenizer.from_pretrained("/mnt/base_model", trust_remote_code=True)
+double_think = 0
+missing_asst = 0
+tok_lens = []
+sample_domain_rendered = ""
+for r in clean_rows:
+    txt = tok.apply_chat_template(r["messages"], tokenize=False, add_generation_prompt=False)
+    if "<think>\\n<think>" in txt or "<think><think>" in txt:
+        double_think += 1
+    if "<|im_start|>assistant\\n" not in txt:
+        missing_asst += 1
+    n_tok = len(tok.encode(txt, add_special_tokens=False))
+    tok_lens.append(n_tok)
+    if not sample_domain_rendered and r["game"] != "general":
+        sample_domain_rendered = txt[-600:]
+
+out_dir = Path("/tmp/rft_wc_out")
+out_dir.mkdir(parents=True, exist_ok=True)
+clean_path = out_dir / "sft_thinking_rft_clean.jsonl"
+clean_path.write_text("\\n".join(json.dumps(x, ensure_ascii=False) for x in clean_rows) + "\\n", encoding="utf-8")
+
+# Verify datasets Arrow load cleanly
+ds = load_dataset("json", data_files=str(clean_path), split="train")
+print(f"Arrow dataset loaded cleanly: {{len(ds)}} rows, columns={{ds.column_names}}", flush=True)
+
+summary = {{
+    "wall_seconds": round(time.perf_counter() - t0, 1),
+    "synth_total": len(synth_rows),
+    "synth_wc1_passed": len(passed_ids),
+    "synth_failed_count": len(failed),
+    "synth_errors": err_c,
+    "final_total_rows": len(clean_rows),
+    "kept_on_policy_wc1": kept_on_policy,
+    "kept_synth_wc1": kept_synth,
+    "kept_general": kept_general,
+    "token_len_max": max(tok_lens),
+    "token_len_p95": sorted(tok_lens)[int(len(tok_lens) * 0.95)],
+    "token_len_over_6144": sum(1 for n in tok_lens if n > 6144),
+    "double_think_count": double_think,
+    "missing_assistant_header_count": missing_asst,
+    "failed_rows": failed,
+}}
+(out_dir / "rft_wc_verification_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+print("RFT WC VERIFICATION SUMMARY:", json.dumps(summary, indent=2), flush=True)
+print("Sample rendered assistant tail:\\n", sample_domain_rendered, flush=True)
+
+assert double_think == 0, f"Double <think> detected in {{double_think}} rows!"
+assert missing_asst == 0, f"Missing assistant header in {{missing_asst}} rows!"
+
+api = HfApi(token=os.environ["HF_TOKEN"].strip())
+api.upload_file(path_or_fileobj=str(clean_path), path_in_repo="data/sft_thinking_rft_clean.jsonl", repo_id={DATASET_REPO!r}, repo_type="dataset")
+api.upload_file(path_or_fileobj=str(out_dir / "rft_wc_verification_summary.json"), path_in_repo="data/rft_wc_verification_summary.json", repo_id={DATASET_REPO!r}, repo_type="dataset")
+print("Uploaded data/sft_thinking_rft_clean.jsonl cleanly!", flush=True)
+"""
+    job = api.run_job(
+        image=HALO_HOPPER_IMAGE,
+        command=_b64_python_cmd(script),
+        flavor="cpu-basic",
+        timeout="30m",
+        env={"PYTHONUNBUFFERED": "1"},
+        secrets={"HF_TOKEN": os.environ["HF_TOKEN"].strip(), "WHITECIRCLE_API_KEY": wc_key},
+        volumes=[
+            Volume(type="dataset", source=DATASET_REPO, mount_path="/mnt/data", read_only=True),
+            Volume(type="model", source=BASE_MODEL_REPO, mount_path="/mnt/base_model", read_only=True),
+        ],
+        labels={"project": "halo-autoresearch-forecaster", "stage": "verify-rft-wc"},
+    )
+    _wait_and_stream_logs(api, job.id, poll_s=10)
+
+
 def main() -> None:
     load_dotenv()
     tok = os.environ.get("HF_TOKEN", "").strip()
@@ -1181,12 +1350,15 @@ def main() -> None:
             "score_wc_grpo_v2",
             "train_grpo",
             "wc_audit_eval",
+            "verify_rft_wc",
         ],
     )
     parser.add_argument("--model-repo", type=str, default="hsilvosa/halo-nemotron-forecaster-sft-merged")
     parser.add_argument("--adapter-repo", type=str, default="hsilvosa/halo-nemotron-forecaster-sft-lora")
     parser.add_argument("--merged-repo", type=str, default="")
     parser.add_argument("--scored-path", type=str, default="grpo_data/grpo_run_a_numeric.jsonl")
+    parser.add_argument("--sft-dataset-path", type=str, default="data/sft_train_clean.jsonl")
+    parser.add_argument("--max-length", type=int, default=4096)
     parser.add_argument("--rollouts-path", type=str, default="eval_outputs/sft_direct/rollouts_grpo_300.jsonl")
     parser.add_argument("--prompts-path", type=str, default="data/grpo_v2_train_prompts_500.jsonl")
     parser.add_argument("--out-prefix", type=str, default="grpo_data")
@@ -1211,7 +1383,19 @@ def main() -> None:
     if args.action == "probe":
         run_probe(api)
     elif args.action == "train_sft":
-        run_train_sft(api, adapter_repo=args.adapter_repo, merged_repo=args.merged_repo or "hsilvosa/halo-nemotron-forecaster-sft-merged", flavor=args.flavor)
+        run_train_sft(
+            api,
+            base_model_repo=args.model_repo,
+            sft_dataset_repo_path=args.sft_dataset_path,
+            adapter_repo=args.adapter_repo,
+            merged_repo=args.merged_repo,
+            max_length=args.max_length,
+            num_epochs=args.num_epochs,
+            lr=args.lr,
+            grad_accum=args.grad_accum,
+            upload_merged=args.upload_merged,
+            flavor=args.flavor,
+        )
     elif args.action == "vllm_eval":
         run_vllm_eval_and_sample(
             api,
@@ -1246,6 +1430,8 @@ def main() -> None:
         )
     elif args.action == "wc_audit_eval":
         run_wc_audit_eval(api, tag=args.tag)
+    elif args.action == "verify_rft_wc":
+        run_verify_rft_wc(api)
     elif args.action == "train_grpo":
         run_train_grpo(
             api,
