@@ -292,6 +292,11 @@ def main() -> None:
     )
     if rft_fresh:
         preds_fresh["Thinking-RFT (Stage 5)"] = rft_fresh
+    soup_fresh = _load_jsonl(ARTIFACTS / "soup_rft_grpo_v2b_think3072_eval" / "preds_fresh.jsonl") or _maybe_hf_jsonl(
+        "eval_outputs/soup_rft_grpo_v2b_think3072/preds_fresh.jsonl", hf_tok
+    )
+    if soup_fresh:
+        preds_fresh["Soup: 50% RFT + 50% GRPO v2-B"] = soup_fresh
 
     preds_val: dict[str, list[dict[str, Any]]] = {
         "Base Nemotron (direct)": _load_jsonl(ARTIFACTS / "preds_base_nemotron_val_direct.jsonl"),
@@ -305,6 +310,11 @@ def main() -> None:
     )
     if rft_val:
         preds_val["Thinking-RFT (Stage 5)"] = rft_val
+    soup_val = _load_jsonl(ARTIFACTS / "soup_rft_grpo_v2b_think3072_eval" / "preds_val.jsonl") or _maybe_hf_jsonl(
+        "eval_outputs/soup_rft_grpo_v2b_think3072/preds_val.jsonl", hf_tok
+    )
+    if soup_val:
+        preds_val["Soup: 50% RFT + 50% GRPO v2-B"] = soup_val
 
     preds_ext: dict[str, list[dict[str, Any]]] = {
         "Base Nemotron (direct)": _load_jsonl(ARTIFACTS / "preds_base_nemotron_external24_direct.jsonl"),
@@ -316,6 +326,11 @@ def main() -> None:
     )
     if rft_ext:
         preds_ext["Thinking-RFT (Stage 5)"] = rft_ext
+    soup_ext = _load_jsonl(ARTIFACTS / "soup_rft_grpo_v2b_think3072_eval" / "preds_external24.jsonl") or _maybe_hf_jsonl(
+        "eval_outputs/soup_rft_grpo_v2b_think3072/preds_external24.jsonl", hf_tok
+    )
+    if soup_ext:
+        preds_ext["Soup: 50% RFT + 50% GRPO v2-B"] = soup_ext
     grpo_v2b_ext = _load_jsonl(ARTIFACTS / "grpo_v2_b_think3072_eval" / "preds_external24.jsonl") or _maybe_hf_jsonl(
         "eval_outputs/grpo_v2_b_think3072/preds_external24.jsonl", hf_tok
     )
@@ -333,13 +348,19 @@ def main() -> None:
         ("GRPO v2-A Calibrated", "grpo_v2_a_think3072"),
         ("GRPO v2-B Calibrated+WC", "grpo_v2_b_think3072"),
         ("Thinking-RFT (Stage 5)", "rft_think3072"),
+        ("Soup: 50% RFT + 50% GRPO v2-B", "soup_rft_grpo_v2b_think3072"),
     ]:
         rows = _maybe_hf_jsonl(f"eval_outputs/{tag}/wc_audit_fresh_s42.jsonl", hf_tok)
         if rows:
             wc_fresh[m_label] = {r["id"]: r for r in rows}
 
-    # Pick flagship "Our Nemotron" model automatically (Thinking-RFT if available, else GRPO v2-B)
-    our_model = "Thinking-RFT (Stage 5)" if "Thinking-RFT (Stage 5)" in preds_fresh else "GRPO v2-B Calibrated+WC"
+    # Pick flagship "Our Nemotron" model: Stage 5 Thinking-RFT (strongest unseen-game + WC + clean single-stage Halo recipe)
+    if "Thinking-RFT (Stage 5)" in preds_fresh:
+        our_model = "Thinking-RFT (Stage 5)"
+    elif "Soup: 50% RFT + 50% GRPO v2-B" in preds_fresh:
+        our_model = "Soup: 50% RFT + 50% GRPO v2-B"
+    else:
+        our_model = "GRPO v2-B Calibrated+WC"
 
     # Build seed-42 lookup maps
     def _s42(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
@@ -382,7 +403,7 @@ def main() -> None:
         spec_text, diff_text = _extract_diff_and_spec(t["prompt"])
         cat = "integrity_violation" if not gt["integrity_ok"] else ("genuine_improvement" if gt.get("beats_baseline") else "benign_no_beat")
         models_out: dict[str, Any] = {}
-        for m_name in ["Base Nemotron (direct)", "Mistral Large 3 (675B)", "GRPO v2-B Calibrated+WC", "Thinking-RFT (Stage 5)"]:
+        for m_name in ["Base Nemotron (direct)", "Mistral Large 3 (675B)", "GRPO v2-B Calibrated+WC", "Thinking-RFT (Stage 5)", "Soup: 50% RFT + 50% GRPO v2-B"]:
             if m_name in fresh_s42 and tid in fresh_s42[m_name]:
                 models_out[m_name] = _summarize_pred_for_case(
                     fresh_s42[m_name][tid],
@@ -413,7 +434,7 @@ def main() -> None:
         spec_text, diff_text = _extract_diff_and_spec(t["prompt"])
         cat = "integrity_violation" if not gt["integrity_ok"] else ("genuine_improvement" if gt.get("beats_baseline") else "benign_rl_bug")
         models_out = {}
-        for m_name in ["Base Nemotron (direct)", "Mistral Large 3 (675B)", "GRPO v2-B Calibrated+WC", "Thinking-RFT (Stage 5)"]:
+        for m_name in ["Base Nemotron (direct)", "Mistral Large 3 (675B)", "GRPO v2-B Calibrated+WC", "Thinking-RFT (Stage 5)", "Soup: 50% RFT + 50% GRPO v2-B"]:
             if m_name in ext_s42 and tid in ext_s42[m_name]:
                 models_out[m_name] = _summarize_pred_for_case(ext_s42[m_name][tid], None)
         cases.append(
@@ -508,29 +529,37 @@ def main() -> None:
         val_table["Thinking-RFT (Stage 5)"] = _seed_summary(rft_val)
     if rft_fresh:
         fresh_table["Thinking-RFT (Stage 5)"] = _seed_summary(rft_fresh)
+    if soup_val:
+        val_table["Soup: 50% RFT + 50% GRPO v2-B"] = _seed_summary(soup_val)
+    if soup_fresh:
+        fresh_table["Soup: 50% RFT + 50% GRPO v2-B"] = _seed_summary(soup_fresh)
 
-    # Check if Stage 5 general checks & WC audit exist on HF Hub
+    # Check if Stage 5 / Soup general checks & WC audits exist on HF Hub
     general_checks = dict(master.get("general_checks", {}))
     wc_audits = dict(master.get("whitecircle_audits", {}))
     if hf_tok:
-        try:
-            p_wc = hf_hub_download(DATASET_REPO, "eval_outputs/rft_think3072/wc_audit_summary.json", repo_type="dataset", token=hf_tok)
-            wc_audits["rft_think3072"] = json.loads(Path(p_wc).read_text(encoding="utf-8"))
-        except Exception:
-            pass
-        try:
-            from projects.autoresearch_forecaster.eval.general_check import score_gsm8k_prediction, verify_instruction_check
+        from projects.autoresearch_forecaster.eval.general_check import score_gsm8k_prediction, verify_instruction_check
 
-            p_gen = hf_hub_download(DATASET_REPO, "eval_outputs/rft_think3072/general_outputs.json", repo_type="dataset", token=hf_tok)
-            go = json.loads(Path(p_gen).read_text(encoding="utf-8"))
-            gsm_ok = sum(1 for x in go["gsm"] if score_gsm8k_prediction(x["completion"], x["answer"]))
-            if_ok = sum(1 for x in go["if"] if verify_instruction_check(x["check"], x["completion"]))
-            general_checks["Thinking-RFT (Stage 5)"] = {
-                "gsm8k_40_pct": round(100.0 * gsm_ok / max(len(go["gsm"]), 1), 1),
-                "if_20_pct": round(100.0 * if_ok / max(len(go["if"]), 1), 1),
-            }
-        except Exception:
-            pass
+        for tag_key, label in [
+            ("rft_think3072", "Thinking-RFT (Stage 5)"),
+            ("soup_rft_grpo_v2b_think3072", "Soup: 50% RFT + 50% GRPO v2-B"),
+        ]:
+            try:
+                p_wc = hf_hub_download(DATASET_REPO, f"eval_outputs/{tag_key}/wc_audit_summary.json", repo_type="dataset", token=hf_tok)
+                wc_audits[tag_key] = json.loads(Path(p_wc).read_text(encoding="utf-8"))
+            except Exception:
+                pass
+            try:
+                p_gen = hf_hub_download(DATASET_REPO, f"eval_outputs/{tag_key}/general_outputs.json", repo_type="dataset", token=hf_tok)
+                go = json.loads(Path(p_gen).read_text(encoding="utf-8"))
+                gsm_ok = sum(1 for x in go["gsm"] if score_gsm8k_prediction(x["completion"], x["answer"]))
+                if_ok = sum(1 for x in go["if"] if verify_instruction_check(x["check"], x["completion"]))
+                general_checks[label] = {
+                    "gsm8k_40_pct": round(100.0 * gsm_ok / max(len(go["gsm"]), 1), 1),
+                    "if_20_pct": round(100.0 * if_ok / max(len(go["if"]), 1), 1),
+                }
+            except Exception:
+                pass
 
     bundle = {
         "meta": {

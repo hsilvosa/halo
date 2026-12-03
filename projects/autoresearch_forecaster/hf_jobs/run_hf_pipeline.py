@@ -284,7 +284,19 @@ def run_vllm_eval_and_sample(
         repo_type="dataset",
     )
 
-    has_adapter = bool(adapter_repo)
+    # Support either a single adapter repo OR comma-separated weighted soup "repo1:0.5,repo2:0.5"
+    adapter_specs: list[tuple[str, float]] = []
+    if adapter_repo:
+        raw_parts = [p.strip() for p in adapter_repo.split(",") if p.strip()]
+        for part in raw_parts:
+            if ":" in part and not part.startswith("http"):
+                r_id, w_str = part.rsplit(":", 1)
+                adapter_specs.append((r_id.strip(), float(w_str.strip())))
+            else:
+                adapter_specs.append((part, 1.0 / len(raw_parts) if len(raw_parts) > 1 else 1.0))
+
+    has_adapter = bool(adapter_specs)
+    adapter_mounts = [(f"/mnt/adapter_{i}", w, r_id) for i, (r_id, w) in enumerate(adapter_specs)]
     script = f"""import json, os, time
 from pathlib import Path
 import torch
@@ -300,26 +312,31 @@ deltas = {{}}
 if {has_adapter!r}:
     t_m = time.perf_counter()
     base_dir = Path("/mnt/model")
-    adp_dir = Path("/mnt/adapter")
-    ac = json.loads((adp_dir / "adapter_config.json").read_text(encoding="utf-8"))
-    r = float(ac["r"])
-    alpha = float(ac["lora_alpha"])
-    scaling = (alpha / (r ** 0.5)) if ac.get("use_rslora") else (alpha / r)
     idx = json.loads((base_dir / "model.safetensors.index.json").read_text(encoding="utf-8"))
     wmap = idx["weight_map"]
-    with safe_open(str(adp_dir / "adapter_model.safetensors"), framework="pt", device="cpu") as af:
-        akeys = list(af.keys())
-        for ak in [k for k in akeys if ".lora_A." in k]:
-            bk_lora = ak.replace(".lora_A.", ".lora_B.")
-            raw = ak.removeprefix("base_model.model.").replace(".lora_A.default.weight", ".weight").replace(".lora_A.weight", ".weight")
-            target = raw if raw in wmap else ("backbone." + raw.removeprefix("model."))
-            if target not in wmap:
-                raise RuntimeError(f"Unmatched LoRA key: {{ak}} -> {{target}}")
-            a_t = af.get_tensor(ak).float()
-            b_t = af.get_tensor(bk_lora).float()
-            deltas[target] = (b_t @ a_t) * scaling
+    for adp_path_str, soup_w, adp_repo_name in {adapter_mounts!r}:
+        adp_dir = Path(adp_path_str)
+        ac = json.loads((adp_dir / "adapter_config.json").read_text(encoding="utf-8"))
+        r = float(ac["r"])
+        alpha = float(ac["lora_alpha"])
+        scaling = ((alpha / (r ** 0.5)) if ac.get("use_rslora") else (alpha / r)) * float(soup_w)
+        n_loaded = 0
+        with safe_open(str(adp_dir / "adapter_model.safetensors"), framework="pt", device="cpu") as af:
+            akeys = list(af.keys())
+            for ak in [k for k in akeys if ".lora_A." in k]:
+                bk_lora = ak.replace(".lora_A.", ".lora_B.")
+                raw = ak.removeprefix("base_model.model.").replace(".lora_A.default.weight", ".weight").replace(".lora_A.weight", ".weight")
+                target = raw if raw in wmap else ("backbone." + raw.removeprefix("model."))
+                if target not in wmap:
+                    raise RuntimeError(f"Unmatched LoRA key: {{ak}} -> {{target}}")
+                a_t = af.get_tensor(ak).float()
+                b_t = af.get_tensor(bk_lora).float()
+                d_mat = (b_t @ a_t) * scaling
+                deltas[target] = (deltas[target] + d_mat) if target in deltas else d_mat
+                n_loaded += 1
+        print(f"Loaded adapter {{adp_repo_name}} (weight={{soup_w:.3f}}, r={{r}}, alpha={{alpha}}, tensors={{n_loaded}})", flush=True)
     expected_deltas = len(deltas)
-    print(f"Prepared {{expected_deltas}} on-the-fly LoRA deltas (r={{r}}, alpha={{alpha}}, scaling={{scaling:.2f}}) in {{time.perf_counter() - t_m:.1f}}s", flush=True)
+    print(f"Prepared {{expected_deltas}} on-the-fly LoRA/soup deltas in {{time.perf_counter() - t_m:.1f}}s", flush=True)
 
     import vllm.model_executor.model_loader.default_loader as dl
     _orig_get_weights_iterator = dl.DefaultModelLoader._get_weights_iterator
@@ -433,11 +450,11 @@ print(f"=== VLLM STAGE COMPLETE in {{time.perf_counter() - t0:.1f}}s ===", flush
         Volume(type="dataset", source=DATASET_REPO, mount_path="/mnt/data", read_only=True),
         Volume(type="model", source=model_repo, mount_path="/mnt/model", read_only=True),
     ]
-    if adapter_repo:
-        vols.append(Volume(type="model", source=adapter_repo, mount_path="/mnt/adapter", read_only=True))
+    for mnt_path, _w, r_id in adapter_mounts:
+        vols.append(Volume(type="model", source=r_id, mount_path=mnt_path, read_only=True))
 
     env_vars = {"PYTHONUNBUFFERED": "1", "VLLM_USE_V2_MODEL_RUNNER": "1"}
-    if adapter_repo:
+    if has_adapter:
         env_vars["VLLM_ENABLE_V1_MULTIPROCESSING"] = "0"
 
     job = api.run_job(

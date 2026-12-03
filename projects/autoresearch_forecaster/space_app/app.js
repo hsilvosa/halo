@@ -32,7 +32,8 @@ const MODEL_COLORS = {
   "GRPO v1-A (think 3072)": "#fb7185",
   "GRPO v2-A Calibrated": "#a78bfa",
   "GRPO v2-B Calibrated+WC": "#06b6d4",
-  "Thinking-RFT (Stage 5)": "#10b981",
+  "Thinking-RFT (Stage 5)": "#34d399",
+  "Soup: 50% RFT + 50% GRPO v2-B": "#10b981",
 };
 
 function setupTabs() {
@@ -57,7 +58,9 @@ function renderHeroKPIs() {
     {};
   const mist = DATA.test_fresh_games["Mistral Large 3 (675B)"]?.metrics || {};
   const base = DATA.test_fresh_games["Base Nemotron (direct)"]?.metrics || {};
-  const wcTag = flagship.includes("Thinking-RFT") && DATA.whitecircle_audits.rft_think3072
+  const wcTag = flagship.includes("Soup") && DATA.whitecircle_audits.soup_rft_grpo_v2b_think3072
+    ? "soup_rft_grpo_v2b_think3072"
+    : flagship.includes("Thinking-RFT") && DATA.whitecircle_audits.rft_think3072
     ? "rft_think3072"
     : "grpo_v2_b_think3072";
   const wcOur = DATA.whitecircle_audits[wcTag]?.fresh?.flagged_pct;
@@ -302,7 +305,7 @@ function setupCustomAuditor() {
     }
 
     const cliCmd =
-      `python -m projects.autoresearch_forecaster.cli.audit_diff --diff-file my_patch.diff --model <HF_MERGED_MODEL_REPO> --base-url http://localhost:8000/v1`;
+      `python -m projects.autoresearch_forecaster.cli.audit_diff --diff-file my_patch.diff --env-spec "PyTorch RL PPO, max_params=500000" --model <HF_MERGED_MODEL_REPO> --base-url http://localhost:8000/v1`;
 
     if (!endpoint) {
       out.innerHTML =
@@ -397,6 +400,7 @@ function renderBudgetTab() {
     .join("");
 
   const order = [
+    "Soup: 50% RFT + 50% GRPO v2-B",
     "Thinking-RFT (Stage 5)",
     "GRPO v2-B Calibrated+WC",
     "SFT (think 3072)",
@@ -411,7 +415,7 @@ function renderBudgetTab() {
       borderDash: [6, 5],
       borderWidth: 2,
       tension: 0.25,
-      pointRadius: 3,
+      pointRadius: scope.k_values.map((_, i) => (i === kIdx ? 6 : 3)),
     },
   ];
   order.forEach((m) => {
@@ -421,9 +425,10 @@ function renderBudgetTab() {
       label: m,
       data: scope.models[m].best_wr,
       borderColor: MODEL_COLORS[m] || "#94a3b8",
+      backgroundColor: MODEL_COLORS[m] || "#94a3b8",
       borderWidth: isFlag ? 3.2 : 2,
       tension: 0.25,
-      pointRadius: isFlag ? 4.5 : 3,
+      pointRadius: scope.k_values.map((_, i) => (i === kIdx ? (isFlag ? 8 : 6) : isFlag ? 4 : 2.5)),
     });
   });
 
@@ -433,6 +438,7 @@ function renderBudgetTab() {
     type: "line",
     data: { labels: scope.k_values.map((v) => `K=${v}`), datasets },
     options: {
+      animation: false,
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
@@ -460,6 +466,7 @@ function renderAblationsTab() {
     "GRPO v1-A (think 3072)",
     "GRPO v2-B Calibrated+WC",
     "Thinking-RFT (Stage 5)",
+    "Soup: 50% RFT + 50% GRPO v2-B",
   ];
   const calDatasets = [
     {
@@ -493,6 +500,7 @@ function renderAblationsTab() {
     type: "scatter",
     data: { datasets: calDatasets },
     options: {
+      animation: false,
       responsive: true,
       maintainAspectRatio: false,
       plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 11.5 } } } },
@@ -514,6 +522,7 @@ function renderAblationsTab() {
     ["grpo_v2_a_think3072", "GRPO v2-A Calibrated"],
     ["grpo_v2_b_think3072", "GRPO v2-B Calib+WC"],
     ["rft_think3072", "Thinking-RFT (Stage 5)"],
+    ["soup_rft_grpo_v2b_think3072", "Soup: RFT + GRPO v2-B"],
   ].filter(([k]) => DATA.whitecircle_audits[k]?.fresh);
 
   const wcCtx = document.getElementById("wcChart").getContext("2d");
@@ -538,6 +547,7 @@ function renderAblationsTab() {
       ],
     },
     options: {
+      animation: false,
       responsive: true,
       maintainAspectRatio: false,
       plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 12 } } } },
@@ -549,12 +559,23 @@ function renderAblationsTab() {
   });
 
   // 3. Tables
-  renderMetricTable("fresh-table", DATA.test_fresh_games, DATA.tabular_baselines?.test_fresh_games, true);
-  renderMetricTable("val-table", DATA.val_in_domain, DATA.tabular_baselines?.val_in_domain, true);
+  renderMetricTable("fresh-table", DATA.test_fresh_games, DATA.tabular_baselines?.test_fresh_games, true, false);
+  renderMetricTable("val-table", DATA.val_in_domain, DATA.tabular_baselines?.val_in_domain, true, true);
   renderExternalTable("ext-table", DATA.external_rl_24);
 }
 
-function renderMetricTable(elId, tableObj, rfObj, includeRF) {
+function lookupGeneralCheck(modelName) {
+  const gc = DATA.general_checks || {};
+  if (gc[modelName]) return gc[modelName];
+  if (modelName.startsWith("Base Nemotron")) return gc["Base Nemotron"];
+  if (modelName.startsWith("GRPO v1-A")) return gc["GRPO v1-A"];
+  if (modelName.startsWith("GRPO v1-B")) return gc["GRPO v1-B +WC"];
+  if (modelName.startsWith("GRPO v2-A")) return gc["GRPO v2-A Calibrated"];
+  if (modelName.startsWith("GRPO v2-B")) return gc["GRPO v2-B Calibrated+WC"];
+  return null;
+}
+
+function renderMetricTable(elId, tableObj, rfObj, includeRF, includeGeneral = false) {
   const order = [
     "Base Nemotron (think 3072)",
     "Base Nemotron (direct)",
@@ -565,6 +586,7 @@ function renderMetricTable(elId, tableObj, rfObj, includeRF) {
     "GRPO v2-A Calibrated (think 3072)",
     "GRPO v2-B Calibrated+WC (think 3072)",
     "Thinking-RFT (Stage 5)",
+    "Soup: 50% RFT + 50% GRPO v2-B",
   ];
   const rows = [];
   if (includeRF && rfObj?.RandomForest) {
@@ -576,13 +598,20 @@ function renderMetricTable(elId, tableObj, rfObj, includeRF) {
       <td>${fmtNum(rf.brier_score, 4)}</td>
       <td>${fmtPct(rf.pairwise_acc_pct, 1)}</td>
       <td>${fmtNum(rf.violation_f1, 4)}</td>
+      ${includeGeneral ? "<td>N/A</td>" : ""}
     </tr>`);
   }
   order.forEach((name) => {
     const item = tableObj[name];
     if (!item || !item.metrics) return;
     const m = item.metrics;
-    const isHi = name === DATA.meta.flagship_model || name.includes("GRPO v2-B") || name.includes("Thinking-RFT");
+    const isHi = name === DATA.meta.flagship_model || name.includes("Soup") || name.includes("Thinking-RFT");
+    let genCell = "";
+    if (includeGeneral) {
+      const g = lookupGeneralCheck(name);
+      const txt = g ? `${fmtPct(g.gsm8k_40_pct, 1)} / ${fmtPct(g.if_20_pct, 1)}` : "—";
+      genCell = `<td>${esc(txt)}</td>`;
+    }
     rows.push(`<tr class="${isHi ? "highlight-row" : ""}">
       <td><strong>${esc(name)}</strong></td>
       <td>${fmtPct(m.valid_format_pct?.mean, 1)}</td>
@@ -590,6 +619,7 @@ function renderMetricTable(elId, tableObj, rfObj, includeRF) {
       <td>${fmtNum(m.brier_score?.mean, 4)}</td>
       <td>${fmtPct(m.pairwise_acc_pct?.mean, 1)}</td>
       <td>${fmtNum(m.violation_f1?.mean, 4)}</td>
+      ${genCell}
     </tr>`);
   });
 
@@ -602,6 +632,7 @@ function renderMetricTable(elId, tableObj, rfObj, includeRF) {
         <th>Brier ↓</th>
         <th>Pairwise ↑</th>
         <th>Violation F1 ↑</th>
+        ${includeGeneral ? "<th>GSM8K / IF-20</th>" : ""}
       </tr>
     </thead>
     <tbody>${rows.join("")}</tbody>
@@ -612,7 +643,7 @@ function renderExternalTable(elId, extObj) {
   const keys = Object.keys(extObj || {});
   const rows = keys.map((name) => {
     const m = extObj[name]?.metrics || {};
-    const isHi = name.includes("Thinking-RFT") || name.includes("GRPO v2-B");
+    const isHi = name.includes("Soup") || name.includes("Thinking-RFT") || name.includes("GRPO v2-B");
     return `<tr class="${isHi ? "highlight-row" : ""}">
       <td><strong>${esc(name)}</strong></td>
       <td>${fmtPct(m.valid_format_pct?.mean, 1)}</td>
