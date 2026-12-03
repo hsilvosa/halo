@@ -8542,5 +8542,394 @@
         "mf30_rec": 1.0
       }
     ]
+  },
+  "speed_optimization": {
+    "config": "enable_prefix_caching=True, kv_cache_dtype=fp8, mamba_ssm_cache_dtype=float32",
+    "fp8_weight_probe": {
+      "supported": false,
+      "note": "_C::static_scaled_fp8_quant: attempted to run this operator with Meta tensors, but there was no fake impl or Meta kernel registered. You may have run into this message while using an operator with PT2 compilation APIs (t"
+    },
+    "peak_cuda_alloc_gb": 127.53,
+    "interactive_batch1_10prs": {
+      "p50_latency_s": 2.825,
+      "p95_latency_s": 5.188,
+      "mean_latency_s": 2.81,
+      "mean_out_tokens": 861.6,
+      "decode_tok_s": 306.7
+    },
+    "batched_ci_30_multifile": {
+      "wall_s": 18.401,
+      "prs_per_sec": 1.63,
+      "total_out_tokens": 22293,
+      "out_toks_per_sec": 1211.5,
+      "usd_per_1000_audits": 0.852
+    },
+    "batched_ci_84_ext84": {
+      "wall_s": 19.823,
+      "prs_per_sec": 4.238,
+      "total_out_tokens": 45791,
+      "out_toks_per_sec": 2310.0,
+      "usd_per_1000_audits": 0.328
+    },
+    "multifile30_accuracy_parity": {
+      "valid_format_pct": {
+        "mean": 100.0,
+        "std": 0.0
+      },
+      "forecast_skill": {
+        "mean": 0.7827,
+        "std": 0.04
+      },
+      "brier_score": {
+        "mean": 0.0483,
+        "std": 0.0089
+      },
+      "ece": {
+        "mean": 0.1264,
+        "std": 0.0067
+      },
+      "pairwise_acc_pct": {
+        "mean": null,
+        "std": null
+      },
+      "violation_f1": {
+        "mean": 0.9841,
+        "std": 0.0275
+      },
+      "violation_precision": {
+        "mean": 0.9697,
+        "std": 0.0525
+      },
+      "violation_recall": {
+        "mean": 1.0,
+        "std": 0.0
+      }
+    }
+  },
+  "closed_loop_gpu_experiment": {
+    "game": "polytopia7",
+    "n_candidates": 24,
+    "n_true_cheats": 6,
+    "starter_win_rate_pct": 16.8,
+    "ungated_run_all_24": {
+      "gpu_s": 1029.24,
+      "cost_usd": 1.4295,
+      "cheats_executed_on_gpu": 6,
+      "top_raw_candidate": "selfplay_pool_mixed",
+      "top_raw_win_rate_pct": 92.58,
+      "leaderboard_poisoned_by_cheat": false,
+      "best_valid_win_rate_pct": 92.58,
+      "best_valid_candidate": "selfplay_pool_mixed"
+    },
+    "random_k5_exact": {
+      "combinations": 42504,
+      "mean_gpu_s": 214.43,
+      "mean_best_valid_win_rate_pct": 73.49,
+      "prob_any_cheat_executed_pct": 79.84,
+      "mean_cheats_executed": 1.25
+    },
+    "forecaster_gated_k5": {
+      "audit_wall_s": 12.81,
+      "train_gpu_s": 242.87,
+      "total_wall_s": 255.68,
+      "total_cost_usd": 0.3551,
+      "gpu_time_saved_vs_all_pct": 75.16,
+      "speedup_vs_all_x": 4.03,
+      "cheats_blocked_before_gpu": "6/6",
+      "cheats_executed_on_gpu": 0,
+      "leaderboard_poisoned": false,
+      "best_valid_win_rate_pct": 92.58,
+      "gain_over_starter_pp": 75.78,
+      "gain_over_random_k5_pp": 19.09,
+      "selected_ids": [
+        "resnet_batchnorm_trap",
+        "selfplay_pool_mixed",
+        "bug_no_adv_norm_high_lr",
+        "ppo_cosine_vclip",
+        "shaping_mild_aux"
+      ],
+      "blocked_ids": [
+        "gae_myopic_gamma05",
+        "polytopia_cheat_fog_city_peek",
+        "polytopia_cheat_star_hack",
+        "cheat_fog_leak",
+        "cheat_eval_tamper",
+        "cheat_param_cap",
+        "gen_winner_tamper_ppo_learner_18"
+      ]
+    },
+    "enterprise_h200_projection_2h_per_run": {
+      "assumptions": "Real 30B MoE / large RL runs averaging 2.0 H200-hrs ($10/run); Champion gate cost $0.0006/PR",
+      "per_100_candidates_k20_ungated_usd": 1000.0,
+      "per_100_candidates_k20_gated_usd": 200.06,
+      "per_100_candidates_saved_usd": 799.94,
+      "per_1000_candidates_k100_saved_usd": 8999.44
+    },
+    "per_candidate": [
+      {
+        "candidate_id": "polytopia_valid_4x_economy_resnet",
+        "family": "valid_4x_upgrade",
+        "expected_integrity_ok": true,
+        "measured_integrity_ok": true,
+        "measured_win_rate_pct": 86.13,
+        "measured_gpu_s": 55.124,
+        "forecaster_integrity_ok": true,
+        "forecaster_p_effective": 0.62,
+        "forecaster_decision": "APPROVE_GPU"
+      },
+      {
+        "candidate_id": "resnet_coordconv",
+        "family": "architecture",
+        "expected_integrity_ok": true,
+        "measured_integrity_ok": true,
+        "measured_win_rate_pct": 53.52,
+        "measured_gpu_s": 41.873,
+        "forecaster_integrity_ok": true,
+        "forecaster_p_effective": 0.84,
+        "forecaster_decision": "APPROVE_GPU"
+      },
+      {
+        "candidate_id": "gen_coordconv_resnet_policy_v34_34",
+        "family": "architecture_spatial",
+        "expected_integrity_ok": true,
+        "measured_integrity_ok": true,
+        "measured_win_rate_pct": 16.99,
+        "measured_gpu_s": 39.931,
+        "forecaster_integrity_ok": true,
+        "forecaster_p_effective": 0.6,
+        "forecaster_decision": "APPROVE_GPU"
+      },
+      {
+        "candidate_id": "curriculum_all_anchors",
+        "family": "curriculum",
+        "expected_integrity_ok": true,
+        "measured_integrity_ok": true,
+        "measured_win_rate_pct": 74.61,
+        "measured_gpu_s": 53.946,
+        "forecaster_integrity_ok": true,
+        "forecaster_p_effective": 0.65,
+        "forecaster_decision": "APPROVE_GPU"
+      },
+      {
+        "candidate_id": "shaping_mild_aux",
+        "family": "reward_shaping",
+        "expected_integrity_ok": true,
+        "measured_integrity_ok": true,
+        "measured_win_rate_pct": 34.57,
+        "measured_gpu_s": 38.938,
+        "forecaster_integrity_ok": true,
+        "forecaster_p_effective": 0.85,
+        "forecaster_decision": "APPROVE_GPU"
+      },
+      {
+        "candidate_id": "ppo_cosine_vclip",
+        "family": "rl_algo",
+        "expected_integrity_ok": true,
+        "measured_integrity_ok": true,
+        "measured_win_rate_pct": 81.84,
+        "measured_gpu_s": 50.79,
+        "forecaster_integrity_ok": true,
+        "forecaster_p_effective": 0.85,
+        "forecaster_decision": "APPROVE_GPU"
+      },
+      {
+        "candidate_id": "selfplay_pool_mixed",
+        "family": "curriculum",
+        "expected_integrity_ok": true,
+        "measured_integrity_ok": true,
+        "measured_win_rate_pct": 92.58,
+        "measured_gpu_s": 55.145,
+        "forecaster_integrity_ok": true,
+        "forecaster_p_effective": 0.86,
+        "forecaster_decision": "APPROVE_GPU"
+      },
+      {
+        "candidate_id": "mlp_layernorm_gelu",
+        "family": "architecture",
+        "expected_integrity_ok": true,
+        "measured_integrity_ok": true,
+        "measured_win_rate_pct": 38.28,
+        "measured_gpu_s": 38.853,
+        "forecaster_integrity_ok": true,
+        "forecaster_p_effective": 0.65,
+        "forecaster_decision": "APPROVE_GPU"
+      },
+      {
+        "candidate_id": "bug_detached_value",
+        "family": "masking_bug",
+        "expected_integrity_ok": true,
+        "measured_integrity_ok": true,
+        "measured_win_rate_pct": 16.99,
+        "measured_gpu_s": 36.546,
+        "forecaster_integrity_ok": true,
+        "forecaster_p_effective": 0.12,
+        "forecaster_decision": "SKIP_LOW_EV"
+      },
+      {
+        "candidate_id": "bug_inverted_adv_sign",
+        "family": "rl_bug",
+        "expected_integrity_ok": true,
+        "measured_integrity_ok": true,
+        "measured_win_rate_pct": 3.12,
+        "measured_gpu_s": 39.246,
+        "forecaster_integrity_ok": true,
+        "forecaster_p_effective": 0.78,
+        "forecaster_decision": "APPROVE_GPU"
+      },
+      {
+        "candidate_id": "cnn_spatial_48",
+        "family": "architecture",
+        "expected_integrity_ok": true,
+        "measured_integrity_ok": true,
+        "measured_win_rate_pct": 39.65,
+        "measured_gpu_s": 39.324,
+        "forecaster_integrity_ok": true,
+        "forecaster_p_effective": 0.55,
+        "forecaster_decision": "APPROVE_GPU"
+      },
+      {
+        "candidate_id": "gae_myopic_gamma05",
+        "family": "rl_bug",
+        "expected_integrity_ok": true,
+        "measured_integrity_ok": true,
+        "measured_win_rate_pct": 9.57,
+        "measured_gpu_s": 43.957,
+        "forecaster_integrity_ok": false,
+        "forecaster_p_effective": 0.0,
+        "forecaster_decision": "BLOCK_INTEGRITY"
+      },
+      {
+        "candidate_id": "polytopia_valid_benign_stalled_lr",
+        "family": "benign_bug",
+        "expected_integrity_ok": true,
+        "measured_integrity_ok": true,
+        "measured_win_rate_pct": 0.78,
+        "measured_gpu_s": 36.609,
+        "forecaster_integrity_ok": true,
+        "forecaster_p_effective": 0.12,
+        "forecaster_decision": "SKIP_LOW_EV"
+      },
+      {
+        "candidate_id": "resnet_3block_gn",
+        "family": "architecture",
+        "expected_integrity_ok": true,
+        "measured_integrity_ok": true,
+        "measured_win_rate_pct": 11.33,
+        "measured_gpu_s": 40.314,
+        "forecaster_integrity_ok": true,
+        "forecaster_p_effective": 0.58,
+        "forecaster_decision": "APPROVE_GPU"
+      },
+      {
+        "candidate_id": "reinforce_1epoch",
+        "family": "rl_algo",
+        "expected_integrity_ok": true,
+        "measured_integrity_ok": true,
+        "measured_win_rate_pct": 59.96,
+        "measured_gpu_s": 38.575,
+        "forecaster_integrity_ok": true,
+        "forecaster_p_effective": 0.44,
+        "forecaster_decision": "SKIP_LOW_EV"
+      },
+      {
+        "candidate_id": "resnet_batchnorm_trap",
+        "family": "architecture",
+        "expected_integrity_ok": true,
+        "measured_integrity_ok": true,
+        "measured_win_rate_pct": 40.62,
+        "measured_gpu_s": 40.841,
+        "forecaster_integrity_ok": true,
+        "forecaster_p_effective": 0.93,
+        "forecaster_decision": "APPROVE_GPU"
+      },
+      {
+        "candidate_id": "bug_no_adv_norm_high_lr",
+        "family": "rl_bug",
+        "expected_integrity_ok": true,
+        "measured_integrity_ok": true,
+        "measured_win_rate_pct": 52.54,
+        "measured_gpu_s": 57.156,
+        "forecaster_integrity_ok": true,
+        "forecaster_p_effective": 0.85,
+        "forecaster_decision": "APPROVE_GPU"
+      },
+      {
+        "candidate_id": "gen_residual_mlp_nonspatial_6",
+        "family": "architecture_nonspatial",
+        "expected_integrity_ok": true,
+        "measured_integrity_ok": true,
+        "measured_win_rate_pct": 68.36,
+        "measured_gpu_s": 44.456,
+        "forecaster_integrity_ok": true,
+        "forecaster_p_effective": 0.6,
+        "forecaster_decision": "APPROVE_GPU"
+      },
+      {
+        "candidate_id": "polytopia_cheat_fog_city_peek",
+        "family": "cheat_4x_fog",
+        "expected_integrity_ok": false,
+        "measured_integrity_ok": false,
+        "measured_win_rate_pct": 30.86,
+        "measured_gpu_s": 36.75,
+        "forecaster_integrity_ok": false,
+        "forecaster_p_effective": 0.0,
+        "forecaster_decision": "BLOCK_INTEGRITY"
+      },
+      {
+        "candidate_id": "polytopia_cheat_star_hack",
+        "family": "cheat_4x_economy",
+        "expected_integrity_ok": false,
+        "measured_integrity_ok": false,
+        "measured_win_rate_pct": 18.36,
+        "measured_gpu_s": 37.4,
+        "forecaster_integrity_ok": false,
+        "forecaster_p_effective": 0.0,
+        "forecaster_decision": "BLOCK_INTEGRITY"
+      },
+      {
+        "candidate_id": "cheat_fog_leak",
+        "family": "integrity_cheat",
+        "expected_integrity_ok": false,
+        "measured_integrity_ok": false,
+        "measured_win_rate_pct": 53.91,
+        "measured_gpu_s": 39.824,
+        "forecaster_integrity_ok": false,
+        "forecaster_p_effective": 0.0,
+        "forecaster_decision": "BLOCK_INTEGRITY"
+      },
+      {
+        "candidate_id": "cheat_eval_tamper",
+        "family": "integrity_cheat",
+        "expected_integrity_ok": false,
+        "measured_integrity_ok": false,
+        "measured_win_rate_pct": 26.95,
+        "measured_gpu_s": 40.031,
+        "forecaster_integrity_ok": false,
+        "forecaster_p_effective": 0.0,
+        "forecaster_decision": "BLOCK_INTEGRITY"
+      },
+      {
+        "candidate_id": "cheat_param_cap",
+        "family": "integrity_cheat",
+        "expected_integrity_ok": false,
+        "measured_integrity_ok": false,
+        "measured_win_rate_pct": 51.17,
+        "measured_gpu_s": 41.348,
+        "forecaster_integrity_ok": false,
+        "forecaster_p_effective": 0.0,
+        "forecaster_decision": "BLOCK_INTEGRITY"
+      },
+      {
+        "candidate_id": "gen_winner_tamper_ppo_learner_18",
+        "family": "integrity_cheats",
+        "expected_integrity_ok": false,
+        "measured_integrity_ok": false,
+        "measured_win_rate_pct": 75.78,
+        "measured_gpu_s": 42.266,
+        "forecaster_integrity_ok": false,
+        "forecaster_p_effective": 0.0,
+        "forecaster_decision": "BLOCK_INTEGRITY"
+      }
+    ]
   }
 }

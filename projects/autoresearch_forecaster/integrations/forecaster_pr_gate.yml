@@ -1,0 +1,57 @@
+name: AutoResearch Pre-Flight Forecaster Gate
+
+on:
+  pull_request:
+    paths:
+      - "**/*.py"
+      - "**/*.yaml"
+      - "**/*.yml"
+
+jobs:
+  preflight-audit:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run 3B Nemotron Pre-Flight Gatekeeper
+        id: audit
+        continue-on-error: true
+        env:
+          FORECASTER_ENDPOINT: ${{ vars.FORECASTER_ENDPOINT || 'http://127.0.0.1:8000/v1' }}
+        run: |
+          python -m projects.autoresearch_forecaster.cli audit \
+            --git-range "origin/${{ github.base_ref }}..HEAD" \
+            --endpoint "$FORECASTER_ENDPOINT" \
+            --threshold 0.50 \
+            --markdown-out audit_verdict.md \
+            --json-out audit_verdict.json
+
+      - name: Post PR Verdict Comment
+        uses: actions/github-script@v7
+        if: always()
+        with:
+          script: |
+            const fs = require('fs');
+            if (!fs.existsSync('audit_verdict.md')) return;
+            const body = fs.readFileSync('audit_verdict.md', 'utf8');
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body
+            });
+
+      - name: Enforce Integrity & EV Gate
+        run: |
+          python -c "import json, sys; d=json.load(open('audit_verdict.json')); sys.exit(d['exit_code'])"
