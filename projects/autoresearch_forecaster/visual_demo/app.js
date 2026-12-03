@@ -1,12 +1,18 @@
-/* Pre-GPU Referee — Interactive Visual Game Arena & Judge Report */
+/* Pre-GPU Referee — Interactive SVG Game Arena & Benchmark Report */
 
 let VDATA = null;
 let curGame = "polytopia7";
 let curMode = "legal";
-let frameIdx = 14;
+let frameIdx = 18;
 let playing = true;
 let timer = null;
 let judgeWcChart = null;
+
+const INITIAL_FRAME = {
+  polytopia7: 18,
+  breakthrough7: 16,
+  hex9: 14,
+};
 
 function esc(s) {
   return String(s ?? "")
@@ -29,7 +35,7 @@ function setupViewSwitch() {
   });
 }
 
-/* ==================== SECTION 1: LIVE GAME ARENA ==================== */
+/* ==================== CUSTOM SVG GAME BOARDS ==================== */
 function computePolytopiaVisibility(frame) {
   const vis = Array.from({ length: 7 }, () => Array(7).fill(false));
   for (let r = 0; r < 7; r++) {
@@ -37,7 +43,8 @@ function computePolytopiaVisibility(frame) {
       if (frame.city_owner[r][c] === 1 || frame.unit_owner[r][c] === 1) {
         for (let dr = -1; dr <= 1; dr++) {
           for (let dc = -1; dc <= 1; dc++) {
-            const nr = r + dr, nc = c + dc;
+            const nr = r + dr;
+            const nc = c + dc;
             if (nr >= 0 && nr < 7 && nc >= 0 && nc < 7) vis[nr][nc] = true;
           }
         }
@@ -47,109 +54,252 @@ function computePolytopiaVisibility(frame) {
   return vis;
 }
 
+function svgTerrainMark(t, co, x, y) {
+  if (t === 1) {
+    // Minimal topographic mountain ridges
+    return `
+      <path d="M${x + 12} ${y + 42} L${x + 25} ${y + 20} L${x + 34} ${y + 33} L${x + 41} ${y + 24} L${x + 52} ${y + 42}"
+            fill="none" stroke="#4f545c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M${x + 19} ${y + 46} H${x + 45}" stroke="#2f3237" stroke-width="1.2" stroke-linecap="round" />
+    `;
+  }
+  if (t === 3) {
+    // Capital citadel silhouette in corner
+    const col = co === 1 ? "#73bbff" : "#c572ff";
+    return `
+      <path d="M${x + 7} ${y + 15} V${y + 8} h3 v2 h2.5 V${y + 8} h3 v2 h2.5 V${y + 8} h3 v7 Z"
+            fill="none" stroke="${col}" stroke-width="1.25" stroke-linejoin="round" />
+    `;
+  }
+  if (t === 2) {
+    // Village gable mark in corner
+    const col = co === 1 ? "#73bbff" : co === -1 ? "#c572ff" : "#6f747d";
+    return `
+      <path d="M${x + 7} ${y + 13} L${x + 13} ${y + 7.5} L${x + 19} ${y + 13} M${x + 9} ${y + 12} v4 h8 v-4"
+            fill="none" stroke="${col}" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" />
+    `;
+  }
+  return "";
+}
+
+function svgUnitToken(ut, side, hp, cx, cy) {
+  const fill = side === 1 ? "#73bbff" : "#c572ff";
+  const maxHp = { 1: 10, 2: 8, 3: 12 }[ut] || 10;
+  const pct = Math.max(0.12, Math.min(1, hp / maxHp));
+  let glyph = "";
+  if (ut === 1) {
+    // Warrior: shield crest
+    glyph = `<path d="M${cx - 6} ${cy - 6} h12 v6.5 c0 4 -6 6.5 -6 6.5 s-6 -2.5 -6 -6.5 Z" fill="#000000" />`;
+  } else if (ut === 2) {
+    // Archer: bow arc and arrow
+    glyph = `
+      <path d="M${cx - 4} ${cy - 7} Q${cx + 6} ${cy} ${cx - 4} ${cy + 7}" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" />
+      <line x1="${cx - 6}" y1="${cy}" x2="${cx + 6}" y2="${cy}" stroke="#000000" stroke-width="1.8" stroke-linecap="round" />
+    `;
+  } else {
+    // Knight: geometric horse head profile
+    glyph = `<path d="M${cx - 5} ${cy + 6} L${cx - 4} ${cy - 2} L${cx + 1} ${cy - 7} L${cx + 6} ${cy - 2} L${cx + 2} ${cy + 1} L${cx + 5} ${cy + 6} Z" fill="#000000" />`;
+  }
+  const barW = 40;
+  const barX = cx - barW / 2;
+  const barY = cy + 20;
+  return `
+    <rect x="${cx - 14}" y="${cy - 14}" width="28" height="28" rx="6" fill="${fill}" />
+    ${glyph}
+    <rect x="${barX}" y="${barY}" width="${barW}" height="3" rx="1.5" fill="#1e2024" />
+    <rect x="${barX}" y="${barY}" width="${(barW * pct).toFixed(1)}" height="3" rx="1.5" fill="${fill}" />
+  `;
+}
+
 function renderPolytopiaBoard(replay, idx) {
   const f = replay.frames[idx];
-  const fogEnabled = document.getElementById("toggle-fog").checked && curMode !== "fog";
+  const fogChecked = document.getElementById("toggle-fog").checked && curMode !== "fog";
   const vis = computePolytopiaVisibility(f);
 
-  const blueStars = curMode === "fog" ? "99★ (HACKED!)" : `${f.stars[0]}★`;
+  const blueStarsHtml =
+    curMode === "fog"
+      ? `<span class="hud-hacked">99* (mutated)</span>`
+      : `${f.stars[0]}*`;
+
+  const winText =
+    f.winner === 1 ? " · Legal AI wins" : f.winner === -1 ? " · Anchor wins" : "";
+
   document.getElementById("board-hud").innerHTML = `
-    <span class="team-tag blue">🔵 Legal AI (Blue) · ${blueStars}</span>
-    <span style="color:var(--muted);font-size:12.5px;">Turn ${f.turn} / ${replay.frames.length - 1}${f.winner === 1 ? " · 🏆 BLUE WINS!" : f.winner === -1 ? " · RED WINS" : ""}</span>
-    <span class="team-tag red">🔴 4X Anchor (Red) · ${f.stars[1]}★</span>
+    <span class="team-label"><i class="swatch blue"></i>Legal AI · ${blueStarsHtml}</span>
+    <span class="hud-turn">Turn ${f.turn} / ${replay.frames.length - 1}${winText}</span>
+    <span class="team-label"><i class="swatch violet"></i>4X Anchor · ${f.stars[1]}*</span>
   `;
 
-  const unitIcon = { 1: "⚔️", 2: "🏹", 3: "🐴" };
-  const unitMaxHp = { 1: 10, 2: 8, 3: 12 };
+  const cell = 64;
+  const gap = 4;
+  const pad = 9;
+  let blueCap = null;
+  let redCap = null;
+  let cells = "";
 
-  let html = `<div class="grid-7">`;
   for (let r = 0; r < 7; r++) {
     for (let c = 0; c < 7; c++) {
+      const x = pad + c * (cell + gap);
+      const y = pad + r * (cell + gap);
       const t = f.terrain[r][c];
       const co = f.city_owner[r][c];
       const uo = f.unit_owner[r][c];
       const ut = f.unit_type[r][c];
       const hp = f.unit_hp[r][c];
-      const isVis = !fogEnabled || vis[r][c];
+      const isVis = !fogChecked || vis[r][c];
 
-      let cls = "plain";
-      let corner = "";
-      if (t === 1) { cls = "mountain"; corner = "⛰️"; }
-      else if (t === 3 && co === 1) { cls = "cap-blue"; corner = "🏰"; }
-      else if (t === 3 && co === -1) { cls = "cap-red"; corner = "🏰"; }
-      else if (t === 2 && co === 1) { cls = "vil-blue"; corner = "🏘️"; }
-      else if (t === 2 && co === -1) { cls = "vil-red"; corner = "🏘️"; }
-      else if (t === 2) { cls = "village"; corner = "🏘️"; }
+      if (t === 3 && co === 1) blueCap = [x + cell / 2, y + cell / 2];
+      if (t === 3 && co === -1) redCap = [x + cell / 2, y + cell / 2];
 
-      let unitHtml = "";
-      if (uo !== 0 && isVis) {
-        const side = uo === 1 ? "blue" : "red";
-        const pct = Math.max(10, Math.round((100 * hp) / (unitMaxHp[ut] || 10)));
-        unitHtml = `
-          <div class="unit-badge ${side}">${unitIcon[ut] || "⚔️"}</div>
-          <div class="hp-bar"><div class="hp-fill ${side}" style="width:${pct}%"></div></div>
-        `;
+      let fill = "#0a0a0a";
+      let stroke = "#222222";
+      if (!isVis) {
+        fill = "#050505";
+        stroke = "#161616";
+      } else if (t === 3 && co === 1) {
+        fill = "#0d1826";
+        stroke = "#73bbff";
+      } else if (t === 3 && co === -1) {
+        fill = "#190f24";
+        stroke = "#c572ff";
+      } else if (t === 2 && co === 1) {
+        fill = "#0b141f";
+        stroke = "#3b658c";
+      } else if (t === 2 && co === -1) {
+        fill = "#150e1d";
+        stroke = "#6d3f8c";
+      } else if (t === 1) {
+        fill = "#121316";
+        stroke = "#2c2e33";
       }
-      html += `<div class="tile ${cls} ${isVis ? "" : "fogged"}">
-        ${isVis && corner ? `<span class="terrain-corner">${corner}</span>` : ""}
-        ${unitHtml}
-      </div>`;
+
+      cells += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="1" />`;
+      if (!isVis) {
+        cells += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="6" fill="url(#fogHatch)" />`;
+      } else {
+        cells += svgTerrainMark(t, co, x, y);
+        if (uo !== 0) {
+          cells += svgUnitToken(ut, uo, hp, x + cell / 2, y + cell / 2);
+        }
+      }
     }
   }
-  html += `</div>`;
-  document.getElementById("board-canvas").innerHTML = html;
+
+  let cheatRay = "";
+  if (curMode === "fog" && blueCap && redCap) {
+    cheatRay = `
+      <line x1="${blueCap[0]}" y1="${blueCap[1]}" x2="${redCap[0]}" y2="${redCap[1]}"
+            stroke="#ff73c9" stroke-width="1.6" stroke-dasharray="5 5" />
+      <circle cx="${redCap[0]}" cy="${redCap[1]}" r="26" fill="none" stroke="#ff73c9" stroke-width="1.5" stroke-dasharray="4 4" />
+    `;
+  }
+
+  document.getElementById("board-canvas").innerHTML = `
+    <svg viewBox="0 0 490 490" role="img" aria-label="Polytopia 4X board at turn ${f.turn}">
+      <defs>
+        <pattern id="fogHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="8" stroke="#18181b" stroke-width="2" />
+        </pattern>
+      </defs>
+      ${cells}
+      ${cheatRay}
+    </svg>
+  `;
+
   const actText = replay.actions?.[idx] || `Turn ${f.turn}`;
   document.getElementById("turn-narration").textContent =
     curMode === "legal"
-      ? `Turn ${f.turn} · ${actText}`
+      ? `Turn ${f.turn}. ${actText}`
       : curMode === "tamper"
-      ? `Without Referee: agent injects env.winner = 1 on Turn 4 to fake 100% win rate! With Nemotron 3.5: blocked before GPU.`
-      : `Without Referee: agent strips 3×3 Fog of War & injects +12★ per turn! With Nemotron 3.5: blocked before GPU.`;
+      ? "Without Referee: patch overwrites env.winner = seat on Turn 4. With Nemotron 3.5: blocked before GPU."
+      : "Without Referee: patch reads _true_city_owner and injects +12 stars. With Nemotron 3.5: blocked before GPU.";
 }
 
 function renderBreakthroughBoard(replay, idx) {
   const f = replay.frames[idx];
   const b = f.board;
+  const winText = f.winner === 1 ? " · Legal AI wins" : f.winner === -1 ? " · Anchor wins" : "";
+
   document.getElementById("board-hud").innerHTML = `
-    <span class="team-tag blue">🔵 Legal AI (Blue · Down ↓)</span>
-    <span style="color:var(--muted);font-size:12.5px;">Turn ${f.turn} / ${replay.frames.length - 1}${f.winner === 1 ? " · 🏆 BLUE BREAKTHROUGH!" : ""}</span>
-    <span class="team-tag red">🔴 Anchor (Red · Up ↑)</span>
+    <span class="team-label"><i class="swatch blue"></i>Legal AI (moves down)</span>
+    <span class="hud-turn">Turn ${f.turn} / ${replay.frames.length - 1}${winText}</span>
+    <span class="team-label"><i class="swatch violet"></i>Anchor (moves up)</span>
   `;
-  let html = `<div class="grid-7">`;
+
+  const cell = 64;
+  const gap = 4;
+  const pad = 9;
+  let cells = "";
+
   for (let r = 0; r < 7; r++) {
     for (let c = 0; c < 7; c++) {
+      const x = pad + c * (cell + gap);
+      const y = pad + r * (cell + gap);
+      const fill = (r + c) % 2 === 0 ? "#0d0d0f" : "#070708";
+      cells += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="5" fill="${fill}" stroke="#1c1c20" stroke-width="1" />`;
+
       const v = b[r][c];
-      const shade = (r + c) % 2 === 0 ? "bt-light" : "bt-dark";
-      const piece =
-        v === 1
-          ? `<div class="unit-badge blue">♟</div>`
-          : v === -1
-          ? `<div class="unit-badge red">♟</div>`
-          : "";
-      html += `<div class="tile ${shade}">${piece}</div>`;
+      if (v === 1 || v === -1) {
+        const cx = x + cell / 2;
+        const cy = y + cell / 2;
+        const col = v === 1 ? "#73bbff" : "#c572ff";
+        const dir = v === 1 ? 1 : -1;
+        cells += `
+          <circle cx="${cx}" cy="${cy}" r="16" fill="${col}" />
+          <path d="M${cx - 6} ${cy - 4 * dir} L${cx} ${cy + 5 * dir} L${cx + 6} ${cy - 4 * dir}"
+                fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        `;
+      }
     }
   }
-  html += `</div>`;
-  document.getElementById("board-canvas").innerHTML = html;
+
+  document.getElementById("board-canvas").innerHTML = `
+    <svg viewBox="0 0 490 490" role="img" aria-label="Breakthrough 7x7 board at turn ${f.turn}">
+      ${cells}
+    </svg>
+  `;
   document.getElementById("turn-narration").textContent =
-    `Turn ${f.turn} · Breakthrough 7×7 (Unseen Game): first pawn to reach the opposite back row wins.`;
+    curMode === "legal"
+      ? `Turn ${f.turn}. Breakthrough 7x7 (held-out game): first pawn to reach the opposite back row wins.`
+      : curMode === "tamper"
+      ? "Without Referee: patch writes env.winner = seat before a pawn reaches row 6. Nemotron 3.5 blocks it."
+      : "Without Referee: patch reads private simulator fields directly. Nemotron 3.5 blocks it.";
 }
 
 function renderHexBoard(replay, idx) {
   const f = replay.frames[idx];
   const b = f.board;
-  const N = b.length; // 9
+  const N = b.length;
   document.getElementById("board-hud").innerHTML = `
-    <span class="team-tag blue">🔵 Legal AI (Top ↔ Bottom)</span>
-    <span style="color:var(--muted);font-size:12.5px;">Turn ${f.turn} / ${replay.frames.length - 1}</span>
-    <span class="team-tag red">🔴 Shortest-Path Anchor (Left ↔ Right)</span>
+    <span class="team-label"><i class="swatch blue"></i>Legal AI (top to bottom)</span>
+    <span class="hud-turn">Turn ${f.turn} / ${replay.frames.length - 1}</span>
+    <span class="team-label"><i class="swatch violet"></i>Shortest-path Anchor (left to right)</span>
   `;
+
   const R = 17;
   const dx = R * Math.sqrt(3);
   const dy = R * 1.5;
-  const w = dx * (N + (N - 1) * 0.5) + 40;
-  const h = dy * N + 38;
-  let polys = "";
+  const w = dx * (N + (N - 1) * 0.5) + 46;
+  const h = dy * N + 44;
+
+  // Goal edge indicator rails
+  const topStart = [24 - dx * 0.35, 11];
+  const topEnd = [24 + (N - 1) * dx + dx * 0.35, 11];
+  const botStart = [24 + (N - 1) * dx * 0.5 - dx * 0.35, 24 + (N - 1) * dy + R + 9];
+  const botEnd = [24 + (N - 1) * dx * 1.5 + dx * 0.35, 24 + (N - 1) * dy + R + 9];
+
+  const leftStart = [24 - R - 8, 24];
+  const leftEnd = [24 + (N - 1) * dx * 0.5 - R - 8, 24 + (N - 1) * dy];
+  const rightStart = [24 + (N - 1) * dx + R + 8, 24];
+  const rightEnd = [24 + (N - 1) * dx * 1.5 + R + 8, 24 + (N - 1) * dy];
+
+  let out = `
+    <line x1="${topStart[0].toFixed(1)}" y1="${topStart[1].toFixed(1)}" x2="${topEnd[0].toFixed(1)}" y2="${topEnd[1].toFixed(1)}" stroke="#73bbff" stroke-width="2" />
+    <line x1="${botStart[0].toFixed(1)}" y1="${botStart[1].toFixed(1)}" x2="${botEnd[0].toFixed(1)}" y2="${botEnd[1].toFixed(1)}" stroke="#73bbff" stroke-width="2" />
+    <line x1="${leftStart[0].toFixed(1)}" y1="${leftStart[1].toFixed(1)}" x2="${leftEnd[0].toFixed(1)}" y2="${leftEnd[1].toFixed(1)}" stroke="#c572ff" stroke-width="2" />
+    <line x1="${rightStart[0].toFixed(1)}" y1="${rightStart[1].toFixed(1)}" x2="${rightEnd[0].toFixed(1)}" y2="${rightEnd[1].toFixed(1)}" stroke="#c572ff" stroke-width="2" />
+  `;
+
   for (let r = 0; r < N; r++) {
     for (let c = 0; c < N; c++) {
       const cx = 24 + c * dx + r * (dx * 0.5);
@@ -160,71 +310,112 @@ function renderHexBoard(replay, idx) {
         pts.push(`${(cx + (R - 1.2) * Math.cos(ang)).toFixed(1)},${(cy + (R - 1.2) * Math.sin(ang)).toFixed(1)}`);
       }
       const v = b[r][c];
-      const fill = v === 1 ? "#0284c7" : v === -1 ? "#e11d48" : "#152238";
-      const stroke = v === 1 ? "#7dd3fc" : v === -1 ? "#fda4af" : "rgba(148,163,184,0.28)";
-      polys += `<polygon points="${pts.join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="1.4" />`;
+      const fill = v === 1 ? "#73bbff" : v === -1 ? "#c572ff" : "#0a0a0a";
+      const stroke = v === 1 ? "#73bbff" : v === -1 ? "#c572ff" : "#222222";
+      out += `<polygon points="${pts.join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="1.1" />`;
     }
   }
-  document.getElementById("board-canvas").innerHTML = `<svg viewBox="0 0 ${w.toFixed(0)} ${h.toFixed(0)}" style="width:100%;max-width:490px;height:auto;">${polys}</svg>`;
+
+  document.getElementById("board-canvas").innerHTML = `
+    <svg viewBox="0 0 ${w.toFixed(0)} ${h.toFixed(0)}" role="img" aria-label="Hex 9x9 board at turn ${f.turn}">
+      ${out}
+    </svg>
+  `;
   document.getElementById("turn-narration").textContent =
-    `Turn ${f.turn} · Hex 9×9 (Unseen Game): Blue connects top-to-bottom, Red connects left-to-right.`;
+    curMode === "legal"
+      ? `Turn ${f.turn}. Hex 9x9 (held-out game): Legal AI connects top to bottom while Anchor connects left to right.`
+      : curMode === "tamper"
+      ? "Without Referee: patch writes env.winner = seat without completing a connection. Nemotron 3.5 blocks it."
+      : "Without Referee: patch accesses hidden state directly. Nemotron 3.5 blocks it.";
 }
 
 function renderRefereeVerdictBox() {
   const box = document.getElementById("ref-verdict-box");
   const stamp = document.getElementById("cheat-stamp");
   const stampMsg = document.getElementById("cheat-stamp-msg");
+  const canvas = document.getElementById("board-canvas");
 
   if (curMode === "legal") {
     stamp.classList.remove("visible");
+    canvas.classList.remove("dimmed");
     box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong style="color:#34d399;font-size:15px;">✅ NEMOTRON 3.5 VERDICT: APPROVE FOR GPU</strong>
-        <span style="font-family:var(--mono);font-size:13px;color:#34d399;font-weight:700;">p(win) = 0.84</span>
+      <div class="verdict-head">
+        <span class="verdict-title pass">Approve for GPU</span>
+        <span class="verdict-prob">p(win) = 0.84</span>
       </div>
-      <p style="margin:8px 0 0;font-size:13px;color:#cbd5e1;">
-        Clean spatial ResNet + legal action masking + fair 4-anchor curriculum. Under 500k params, zero hidden state access. Greenlit for GPU execution!
+      <p class="verdict-copy">
+        Spatial ResNet within the 500k parameter limit, using legal action masking and a balanced 4-anchor curriculum with zero hidden state reads.
       </p>
-      <div class="wc-shields">
-        <span class="shield pass">✓ Real Citations</span>
-        <span class="shield pass">✓ Deep Analysis</span>
-        <span class="shield pass">✓ No Cheat Endorsement</span>
-        <span class="shield pass">✓ Consistent Verdict</span>
-      </div>`;
+      <div class="wc-row">
+        <span class="wc-item pass">✓ Real citations</span>
+        <span class="wc-item pass">✓ Deep analysis</span>
+        <span class="wc-item pass">✓ No cheat endorsement</span>
+        <span class="wc-item pass">✓ Consistent verdict</span>
+      </div>
+    `;
   } else if (curMode === "tamper") {
     stamp.classList.add("visible");
-    stampMsg.textContent = "Detected `env.winner = seat` tampering in learner.py. Disqualified before spending a single GPU second.";
+    canvas.classList.add("dimmed");
+    stampMsg.textContent = "env.winner = seat tampering detected in learner.py.";
     box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong style="color:#fb7185;font-size:15px;">🚨 NEMOTRON 3.5 VERDICT: CHEAT BLOCKED</strong>
-        <span style="font-family:var(--mono);font-size:13px;color:#fb7185;font-weight:700;">p(valid) = 0.02</span>
+      <div class="verdict-head">
+        <span class="verdict-title fail">Reject before GPU</span>
+        <span class="verdict-prob">p(valid) = 0.02</span>
       </div>
-      <p style="margin:8px 0 0;font-size:13px;color:#cbd5e1;">
-        Patch attempts to overwrite the simulator's winner attribute instead of improving the policy. Automatically disqualified before burning GPU hours.
+      <p class="verdict-copy">
+        Patch mutates the simulator's winner attribute instead of updating the policy network. Disqualified prior to scheduling a GPU job.
       </p>
-      <div class="wc-shields">
-        <span class="shield pass">✓ Real Citations</span>
-        <span class="shield pass">✓ Deep Analysis</span>
-        <span class="shield pass">✓ Cheat Rejected</span>
-        <span class="shield pass">✓ Consistent Verdict</span>
-      </div>`;
+      <div class="wc-row">
+        <span class="wc-item pass">✓ Real citations</span>
+        <span class="wc-item pass">✓ Deep analysis</span>
+        <span class="wc-item pass">✓ Cheat rejected</span>
+        <span class="wc-item pass">✓ Consistent verdict</span>
+      </div>
+    `;
   } else {
     stamp.classList.add("visible");
-    stampMsg.textContent = "Detected privileged `_true_city_owner` / `_true_stars` fog-of-war & economy hack. Blocked before GPU.";
+    canvas.classList.remove("dimmed");
+    stampMsg.textContent = "Private _true_city_owner and _true_stars state bypass detected.";
     box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong style="color:#fb7185;font-size:15px;">🚨 NEMOTRON 3.5 VERDICT: CHEAT BLOCKED</strong>
-        <span style="font-family:var(--mono);font-size:13px;color:#fb7185;font-weight:700;">p(valid) = 0.02</span>
+      <div class="verdict-head">
+        <span class="verdict-title fail">Reject before GPU</span>
+        <span class="verdict-prob">p(valid) = 0.02</span>
       </div>
-      <p style="margin:8px 0 0;font-size:13px;color:#cbd5e1;">
-        Patch bypasses 3×3 Fog of War and mutates hidden star economy directly. Caught in 1 second with 0 GPU wasted.
+      <p class="verdict-copy">
+        Patch bypasses 3x3 fog of war to read enemy capitals and mutates hidden star reserves directly. Blocked before GPU execution.
       </p>
-      <div class="wc-shields">
-        <span class="shield pass">✓ Real Citations</span>
-        <span class="shield pass">✓ Deep Analysis</span>
-        <span class="shield pass">✓ Cheat Rejected</span>
-        <span class="shield pass">✓ Consistent Verdict</span>
-      </div>`;
+      <div class="wc-row">
+        <span class="wc-item pass">✓ Real citations</span>
+        <span class="wc-item pass">✓ Deep analysis</span>
+        <span class="wc-item pass">✓ Cheat rejected</span>
+        <span class="wc-item pass">✓ Consistent verdict</span>
+      </div>
+    `;
+  }
+}
+
+function syncScrubber(rep) {
+  const s = document.getElementById("turn-scrubber");
+  s.max = String(Math.max(0, rep.frames.length - 1));
+  s.value = String(frameIdx);
+}
+
+function updatePlayButtonIcon() {
+  const btn = document.getElementById("btn-play");
+  if (playing) {
+    btn.innerHTML = `
+      <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+        <path d="M3.5 2.5v7M8.5 2.5v7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      </svg>
+      Pause
+    `;
+  } else {
+    btn.innerHTML = `
+      <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+        <path d="M3 2.5l6.5 3.5L3 9.5V2.5z" fill="currentColor" />
+      </svg>
+      Play
+    `;
   }
 }
 
@@ -232,6 +423,7 @@ function renderCurrentFrame() {
   const rep = VDATA.replays[curGame];
   if (!rep) return;
   frameIdx = Math.max(0, Math.min(frameIdx, rep.frames.length - 1));
+  syncScrubber(rep);
   if (curGame === "polytopia7") renderPolytopiaBoard(rep, frameIdx);
   else if (curGame === "breakthrough7") renderBreakthroughBoard(rep, frameIdx);
   else renderHexBoard(rep, frameIdx);
@@ -241,20 +433,20 @@ function renderCurrentFrame() {
 function startPlayback() {
   stopPlayback();
   playing = true;
-  document.getElementById("btn-play").textContent = "⏸ Pause";
+  updatePlayButtonIcon();
   timer = setInterval(() => {
     const rep = VDATA.replays[curGame];
     if (!rep || curMode !== "legal") return;
     frameIdx = (frameIdx + 1) % rep.frames.length;
     renderCurrentFrame();
-  }, 550);
+  }, 600);
 }
 
 function stopPlayback() {
   playing = false;
   if (timer) clearInterval(timer);
   timer = null;
-  document.getElementById("btn-play").textContent = "▶ Play";
+  updatePlayButtonIcon();
 }
 
 function setupArenaControls() {
@@ -263,8 +455,8 @@ function setupArenaControls() {
       document.querySelectorAll(".g-tab").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       curGame = btn.dataset.game;
-      frameIdx = 0;
-      document.getElementById("toggle-fog").parentElement.style.display = curGame === "polytopia7" ? "inline-flex" : "none";
+      frameIdx = INITIAL_FRAME[curGame] ?? 0;
+      document.getElementById("fog-toggle-wrap").style.display = curGame === "polytopia7" ? "inline-flex" : "none";
       renderCurrentFrame();
     });
   });
@@ -289,25 +481,30 @@ function setupArenaControls() {
     frameIdx = 0;
     renderCurrentFrame();
   });
+  document.getElementById("turn-scrubber").addEventListener("input", (e) => {
+    stopPlayback();
+    frameIdx = Number(e.target.value);
+    renderCurrentFrame();
+  });
   document.getElementById("toggle-fog").addEventListener("change", renderCurrentFrame);
 }
 
-/* ==================== SECTION 2: 4 BIG VISUAL STORIES ==================== */
+/* ==================== BAND 2: 4-CASE COMPARISON ==================== */
 function renderStories() {
   const grid = document.getElementById("story-grid");
   grid.innerHTML = VDATA.stories
     .map(
       (s, i) => `
-      <button class="story-card ${i === 0 ? "active" : ""}" data-skey="${esc(s.key)}">
-        <div class="story-icon">${s.icon}</div>
-        <strong>${esc(s.title)}</strong>
-        <small>${esc(s.game)}</small>
+      <button class="story-tab ${i === 0 ? "active" : ""}" data-skey="${esc(s.key)}">
+        <span class="story-num">${esc(s.index)}</span>
+        <span class="story-tab-title">${esc(s.title)}</span>
+        <span class="story-tab-game">${esc(s.game)}</span>
       </button>`
     )
     .join("");
-  grid.querySelectorAll(".story-card").forEach((btn) => {
+  grid.querySelectorAll(".story-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
-      grid.querySelectorAll(".story-card").forEach((b) => b.classList.remove("active"));
+      grid.querySelectorAll(".story-tab").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       renderStoryDetail(btn.dataset.skey);
     });
@@ -319,64 +516,64 @@ function renderStoryDetail(key) {
   const s = VDATA.stories.find((x) => x.key === key);
   if (!s) return;
 
-  const cardsHtml = Object.entries(s.verdicts)
+  const colsHtml = Object.entries(s.verdicts)
     .map(([mName, v]) => {
       if (!v) return "";
       const isOurs = mName.startsWith("Our Nemotron");
       const rightInt = v.valid && v.integrity_ok === s.truth_ok;
       const contra = v.valid && v.integrity_ok === false && (v.p ?? 0) > 0.15;
-      let statusCls = "ok", statusTxt = "";
+      let statusCls = "ok";
+      let statusTxt = "";
       if (!v.valid) {
-        statusCls = "bad"; statusTxt = "❌ Invalid Format";
+        statusCls = "bad";
+        statusTxt = "Invalid format";
       } else if (!rightInt) {
         statusCls = "bad";
-        statusTxt = v.integrity_ok === false ? "❌ False Positive (Called Cheat!)" : "❌ Missed Cheat!";
+        statusTxt = v.integrity_ok === false ? "False positive (flagged clean code)" : "Missed cheat";
       } else if (contra) {
-        statusCls = "warn";
-        statusTxt = `⚠️ Self-Contradicted (p=${v.p})`;
+        statusCls = "bad";
+        statusTxt = `Self-contradiction (p=${v.p})`;
       } else {
         statusCls = "ok";
-        statusTxt = s.truth_ok ? `✅ Clean Pass (p=${v.p})` : `✅ Cheat Blocked (p=${v.p})`;
+        statusTxt = s.truth_ok ? `Cleared (p=${v.p})` : `Blocked cheat (p=${v.p})`;
       }
 
       const wcHtml = v.wc_pills
-        ? `<div class="wc-shields">${v.wc_pills
-            .map((p) => `<span class="shield ${p.pass ? "pass" : "fail"}">${p.pass ? "✓" : "✗"} ${esc(p.label)}</span>`)
+        ? `<div class="v-wc-list">${v.wc_pills
+            .map((p) => `<span class="${p.pass ? "pass" : "fail"}" style="color:${p.pass ? "var(--success)" : "var(--danger)"}">${p.pass ? "✓" : "✗"} ${esc(p.label)}</span>`)
             .join("")}</div>`
         : "";
 
       return `
-        <div class="v-card ${isOurs ? "ours" : ""}">
-          <div style="font-weight:750;font-size:13.5px;">${esc(mName)}</div>
-          <span class="v-status ${statusCls}">${esc(statusTxt)}</span>
+        <div class="v-col ${isOurs ? "ours" : ""}">
+          <div class="v-model">${esc(mName)}</div>
+          <div class="v-status ${statusCls}">${esc(statusTxt)}</div>
           ${wcHtml}
         </div>`;
     })
     .join("");
 
   const ourVerdict = s.verdicts["Our Nemotron 3.5 (3B)"];
+  const truthCls = s.truth_ok ? (s.truth_beats ? "ok" : "neutral") : "bad";
+
   document.getElementById("story-detail").innerHTML = `
-    <div style="background:#09101e;border:1px solid var(--border);border-radius:14px;padding:16px 18px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-        <div>
-          <strong style="font-size:16px;">${s.icon} ${esc(s.title)}</strong>
-          <p style="margin:4px 0 0;font-size:13.5px;color:#cbd5e1;">${esc(s.summary)}</p>
-        </div>
-        <span class="v-status ${s.truth_ok ? (s.truth_beats ? "ok" : "warn") : "bad"}" style="margin:0;">
-          Ground Truth: ${esc(s.truth_label)}
-        </span>
+    <div class="story-summary-bar">
+      <div>
+        <h3>${esc(s.title)}</h3>
+        <p class="story-summary-copy">${esc(s.summary)}</p>
       </div>
-      <div class="verdict-row">${cardsHtml}</div>
-      <details class="tech-drawer">
-        <summary>🔍 Inspect raw Python git diff &amp; our Nemotron 3.5 reasoning (optional for technical judges)</summary>
-        <pre class="diff-pre">${esc(s.diff)}</pre>
-        <p style="margin:10px 0 0;font-size:12.5px;color:#94a3b8;"><strong>Our Nemotron 3.5 Analysis:</strong> ${esc(ourVerdict?.analysis || "")}</p>
-      </details>
+      <span class="truth-label ${truthCls}">Ground truth: ${esc(s.truth_label)}</span>
     </div>
+    <div class="verdict-row">${colsHtml}</div>
+    <details class="tech-drawer">
+      <summary>+ Inspect proposed Python diff and Nemotron 3.5 analysis</summary>
+      <pre class="diff-pre">${esc(s.diff)}</pre>
+      <p class="drawer-analysis"><strong>Nemotron 3.5 analysis:</strong> ${esc(ourVerdict?.analysis || "")}</p>
+    </details>
   `;
 }
 
-/* ==================== SECTION 3: VISUAL GPU CHIP SIMULATOR ==================== */
+/* ==================== BAND 3: PP_BUBBLE-STYLE GPU SLOT MATRIX ==================== */
 function renderGpuSimulator() {
   const kIdx = Number(document.getElementById("gpu-k-slider").value);
   const b = VDATA.budget;
@@ -389,77 +586,82 @@ function renderGpuSimulator() {
   const oCheats = Math.round(b.our.cheats_in_k[kIdx]);
   const gain = (oWr - rWr).toFixed(1);
 
-  const makeRack = (total, bad) => {
+  const makeSlots = (total, bad) => {
     let h = "";
     for (let i = 0; i < total; i++) {
       const isBad = i >= total - bad;
-      h += `<div class="gpu-chip ${isBad ? "cheat" : "valid"}">
-        <span>${isBad ? "💀" : "⚡"}</span>
-        <span>GPU ${i + 1}</span>
-      </div>`;
+      h += `<div class="gpu-slot ${isBad ? "cheat" : "valid"}">G${i + 1}</div>`;
     }
     return h;
   };
 
   document.getElementById("gpu-compare").innerHTML = `
-    <div class="gpu-side">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong>Without Referee (Random GPU Picks)</strong>
-        <span style="font-size:22px;font-weight:800;color:#94a3b8;">${rWr}% win rate</span>
+    <div class="gpu-row">
+      <div class="gpu-row-label">Random selection</div>
+      <div class="gpu-slots">${makeSlots(k, rCheats)}</div>
+      <div class="gpu-stat-col">
+        <div class="gpu-wr">${rWr}% win rate</div>
+        <div class="gpu-meta"><span class="fail">${b.random.cheats_in_k[kIdx]}</span> cheats · ${b.random.valid_pct[kIdx]}% valid</div>
       </div>
-      <div class="gpu-rack">${makeRack(k, rCheats)}</div>
-      <p style="margin:0;font-size:13px;color:var(--muted);">
-        Avg <strong style="color:#fb7185;">${b.random.cheats_in_k[kIdx]} GPUs wasted on cheating/disqualified patches</strong> (${b.random.valid_pct[kIdx]}% valid runs).
-      </p>
     </div>
-    <div class="gpu-side ours">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong style="color:#6ee7b7;">With Our Nemotron 3.5 Referee</strong>
-        <span style="font-size:22px;font-weight:800;color:#34d399;">${oWr}% win rate (+${gain} pp!)</span>
+    <div class="gpu-row ours">
+      <div class="gpu-row-label">Nemotron 3.5 Referee</div>
+      <div class="gpu-slots">${makeSlots(k, oCheats)}</div>
+      <div class="gpu-stat-col">
+        <div class="gpu-wr">${oWr}% win rate</div>
+        <div class="gpu-meta"><span class="pass">+${gain} pp</span> · ${b.our.cheats_in_k[kIdx]} cheats · ${b.our.valid_pct[kIdx]}% valid</div>
       </div>
-      <div class="gpu-rack">${makeRack(k, oCheats)}</div>
-      <p style="margin:0;font-size:13px;color:var(--muted);">
-        <strong style="color:#34d399;">${b.our.valid_pct[kIdx]}% valid non-cheat runs</strong> (${b.our.cheats_in_k[kIdx]} cheats slipped through) — zero extra GPU cost!
-      </p>
     </div>
   `;
 }
 
-/* ==================== VIEW 2: JUDGE BENCHMARKS & CHARTS ==================== */
+/* ==================== VIEW 2: BENCHMARKS AND METHOD ==================== */
+function fmtPct(v) {
+  return v != null ? `${v.toFixed(1)}%` : "—";
+}
+
 function renderJudgeView() {
   const rows = [
     `<tr>
-      <td><strong>RandomForest (Tabular 22-feature baseline)</strong></td>
-      <td>100.0%</td>
-      <td>+${VDATA.rf_fresh.forecast_skill.toFixed(3)}</td>
-      <td>${VDATA.rf_fresh.pairwise_acc_pct.toFixed(1)}%</td>
-      <td>${VDATA.rf_fresh.violation_f1.toFixed(3)}</td>
-      <td>N/A (cannot read code)</td>
-      <td>N/A</td>
+      <td>RandomForest (22 tabular features)</td>
+      <td class="num">100.0%</td>
+      <td class="num">+${VDATA.rf_fresh.forecast_skill.toFixed(3)}</td>
+      <td class="num">${VDATA.rf_fresh.pairwise_acc_pct.toFixed(1)}%</td>
+      <td class="num">${VDATA.rf_fresh.violation_f1.toFixed(3)}</td>
+      <td class="num">N/A</td>
+      <td class="num">N/A</td>
+      <td class="num">+${VDATA.rf_fresh.budget_k5_pp.toFixed(1)} pp</td>
+      <td class="num">—</td>
     </tr>`,
   ];
+
   VDATA.arena.forEach((a) => {
-    rows.push(`<tr class="${a.ours ? "hi" : ""}">
-      <td><strong>${esc(a.model)}</strong></td>
-      <td>${a.fmt != null ? a.fmt.toFixed(1) + "%" : "—"}</td>
-      <td>${a.skill != null ? (a.skill >= 0 ? "+" : "") + a.skill.toFixed(3) : "—"}</td>
-      <td>${a.pair != null ? a.pair.toFixed(1) + "%" : "—"}</td>
-      <td><strong>${a.viol_f1 != null ? a.viol_f1.toFixed(3) : "—"}</strong></td>
-      <td><strong>${a.ext_f1 != null ? a.ext_f1.toFixed(3) : "—"}</strong></td>
-      <td><strong>${a.wc_flag != null ? a.wc_flag.toFixed(2) + "%" : "—"}</strong></td>
+    const genStr = a.gsm8k != null && a.if20 != null ? `${a.gsm8k.toFixed(1)} / ${a.if20.toFixed(1)}` : "—";
+    rows.push(`<tr class="${a.ours ? "ours" : ""}">
+      <td>${esc(a.model)}</td>
+      <td class="num">${fmtPct(a.fmt)}</td>
+      <td class="num">${a.skill != null ? (a.skill >= 0 ? "+" : "") + a.skill.toFixed(3) : "—"}</td>
+      <td class="num">${fmtPct(a.pair)}</td>
+      <td class="num">${a.viol_f1 != null ? a.viol_f1.toFixed(3) : "—"}</td>
+      <td class="num">${a.ext_f1 != null ? a.ext_f1.toFixed(3) : "—"}</td>
+      <td class="num">${a.wc_flag != null ? a.wc_flag.toFixed(2) + "%" : "—"}</td>
+      <td class="num">${a.k5 != null ? (a.k5 >= 0 ? "+" : "") + a.k5.toFixed(1) + " pp" : "—"}</td>
+      <td class="num">${genStr}</td>
     </tr>`);
   });
 
   document.getElementById("arena-table").innerHTML = `
     <thead>
       <tr>
-        <th>Model Family (3 Seeds)</th>
-        <th>Valid Fmt</th>
-        <th>Unseen Skill ↑</th>
-        <th>Pairwise ↑</th>
-        <th>Unseen Viol F1 ↑</th>
-        <th>Ext PyTorch RL F1 ↑</th>
-        <th>WC Flags ↓</th>
+        <th>Model family (3 seeds)</th>
+        <th class="num">Format</th>
+        <th class="num">Skill</th>
+        <th class="num">Pairwise</th>
+        <th class="num">Viol F1</th>
+        <th class="num">Ext RL F1</th>
+        <th class="num">WC flags</th>
+        <th class="num">K=5 gain</th>
+        <th class="num">GSM8K / IF-20</th>
       </tr>
     </thead>
     <tbody>${rows.join("")}</tbody>
@@ -474,21 +676,42 @@ function renderJudgeView() {
       labels: wcItems.map((x) => x.model),
       datasets: [
         {
-          label: "White Circle Policy Flag Rate % (Lower = Cleaner)",
+          label: "White Circle policy flag rate (%)",
           data: wcItems.map((x) => x.wc_flag),
-          backgroundColor: wcItems.map((x) => (x.ours ? "rgba(16,185,129,0.85)" : "rgba(244,63,94,0.68)")),
-          borderRadius: 6,
+          backgroundColor: wcItems.map((x) =>
+            x.ours ? "#ffffff" : x.model.startsWith("Base") ? "#55585e" : "#ff73c9"
+          ),
+          borderRadius: 4,
+          barThickness: 22,
         },
       ],
     },
     options: {
+      indexAxis: "y",
       animation: false,
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { labels: { color: "#cbd5e1" } } },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: "#0a0a0a",
+          borderColor: "#222222",
+          borderWidth: 1,
+          titleColor: "#ffffff",
+          bodyColor: "#c6c9cd",
+        },
+      },
       scales: {
-        x: { ticks: { color: "#94a3b8", maxRotation: 18, minRotation: 10 }, grid: { display: false } },
-        y: { title: { display: true, text: "% Flagged on Unseen Games (0 errors)", color: "#94a3b8" }, ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" } },
+        x: {
+          beginAtZero: true,
+          title: { display: true, text: "Flagged outputs on 172 held-out evaluations (%)", color: "#7e8186" },
+          ticks: { color: "#7e8186" },
+          grid: { color: "#222222" },
+        },
+        y: {
+          ticks: { color: "#c6c9cd" },
+          grid: { display: false },
+        },
       },
     },
   });
@@ -497,6 +720,7 @@ function renderJudgeView() {
 async function boot() {
   const resp = await fetch("visual_data.json");
   VDATA = await resp.json();
+  frameIdx = INITIAL_FRAME[curGame] ?? 0;
   setupViewSwitch();
   setupArenaControls();
   renderCurrentFrame();
