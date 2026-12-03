@@ -413,6 +413,9 @@ for mode_tag, is_think, mtoks in modes:
     m_dir.mkdir(parents=True, exist_ok=True)
     _run_eval(Path("/mnt/data/data/val_in_domain.jsonl"), m_dir / "preds_val.jsonl", thinking=is_think, max_tokens=mtoks)
     _run_eval(Path("/mnt/data/data/test_fresh_games.jsonl"), m_dir / "preds_fresh.jsonl", thinking=is_think, max_tokens=mtoks)
+    poly_path = Path("/mnt/data/data/test_polytopia7.jsonl")
+    if poly_path.exists():
+        _run_eval(poly_path, m_dir / "preds_polytopia7.jsonl", thinking=is_think, max_tokens=mtoks)
     ext_path = Path("/mnt/data/data/test_external_rl_24.jsonl")
     if ext_path.exists():
         _run_eval(ext_path, m_dir / "preds_external24.jsonl", thinking=is_think, max_tokens=mtoks)
@@ -1143,11 +1146,15 @@ async def _main():
             Path("/mnt/data/data/test_fresh_games.jsonl"),
             Path("/mnt/data/eval_outputs/{tag}/preds_fresh.jsonl"),
         )
-        val_rows, val_sum = await _audit_split(
-            "val_in_domain",
-            Path("/mnt/data/data/val_in_domain.jsonl"),
-            Path("/mnt/data/eval_outputs/{tag}/preds_val.jsonl"),
-        )
+        val_pred_p = Path("/mnt/data/eval_outputs/{tag}/preds_val.jsonl")
+        if val_pred_p.exists():
+            val_rows, val_sum = await _audit_split(
+                "val_in_domain",
+                Path("/mnt/data/data/val_in_domain.jsonl"),
+                val_pred_p,
+            )
+        else:
+            val_rows, val_sum = [], None
     finally:
         await scorer.aclose()
     return fresh_rows, fresh_sum, val_rows, val_sum
@@ -1157,7 +1164,8 @@ fresh_rows, fresh_sum, val_rows, val_sum = asyncio.run(_main())
 out_dir = Path("/tmp/wc_audit_out")
 out_dir.mkdir(parents=True, exist_ok=True)
 (out_dir / f"wc_audit_fresh_s{seed}.jsonl").write_text("\\n".join(json.dumps(r, ensure_ascii=False) for r in fresh_rows) + "\\n", encoding="utf-8")
-(out_dir / f"wc_audit_val_s{seed}.jsonl").write_text("\\n".join(json.dumps(r, ensure_ascii=False) for r in val_rows) + "\\n", encoding="utf-8")
+if val_rows:
+    (out_dir / f"wc_audit_val_s{seed}.jsonl").write_text("\\n".join(json.dumps(r, ensure_ascii=False) for r in val_rows) + "\\n", encoding="utf-8")
 full_sum = {{"tag": {tag!r}, "wall_seconds": round(time.perf_counter() - t0, 1), "fresh": fresh_sum, "val": val_sum}}
 (out_dir / "wc_audit_summary.json").write_text(json.dumps(full_sum, indent=2), encoding="utf-8")
 print("WC AUDIT SUMMARY:", json.dumps(full_sum, indent=2), flush=True)
@@ -1179,8 +1187,15 @@ for p in sorted(out_dir.iterdir()):
     _wait_and_stream_logs(api, job.id, poll_s=15)
 
 
-def run_verify_rft_wc(api: HfApi, sleep_s: float = 0.6) -> None:
-    """Verify Mistral-synthesized Thinking-RFT traces via Halo WhiteCircleScorer + verify Nemotron tokenization."""
+def run_verify_rft_wc(
+    api: HfApi,
+    synth_repo_path: str = "data/rft_mistral_synth_to_wc.jsonl",
+    pre_wc_repo_path: str = "data/sft_thinking_rft_pre_wc.jsonl",
+    out_clean_repo_path: str = "data/sft_thinking_rft_clean.jsonl",
+    out_summary_repo_path: str = "data/rft_wc_verification_summary.json",
+    sleep_s: float = 0.6,
+) -> None:
+    """Verify synthesized Thinking-RFT traces via Halo WhiteCircleScorer + verify Nemotron tokenization."""
     env_id = os.environ.get("WHITECIRCLE_ENVIRONMENT_ID", "").strip()
     region = os.environ.get("WHITECIRCLE_REGION", "us").strip().lower()
     wc_key = os.environ.get("WHITECIRCLE_API_KEY", "").strip()
@@ -1217,8 +1232,8 @@ scorer = WhiteCircleScorer(term)
 def _strip_think(txt: str) -> str:
     return txt.split("</think>")[-1].strip() if "</think>" in txt else txt.strip()
 
-synth_rows = [json.loads(l) for l in Path("/mnt/data/data/rft_mistral_synth_to_wc.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
-pre_rows = [json.loads(l) for l in Path("/mnt/data/data/sft_thinking_rft_pre_wc.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+synth_rows = [json.loads(l) for l in Path("/mnt/data/{synth_repo_path}").read_text(encoding="utf-8").splitlines() if l.strip()]
+pre_rows = [json.loads(l) for l in Path("/mnt/data/{pre_wc_repo_path}").read_text(encoding="utf-8").splitlines() if l.strip()]
 
 async def _score_all():
     await scorer.verify()
@@ -1247,7 +1262,7 @@ async def _score_all():
                 if res is None or res.score is None:
                     err_c += 1
                 failed.append({{"source_id": r["source_id"], "score": getattr(res, "score", None), "metrics": getattr(res, "metrics", None), "error": getattr(res, "error", None)}})
-            if (idx + 1) % 15 == 0 or (idx + 1) == len(synth_rows):
+            if (idx + 1) % 25 == 0 or (idx + 1) == len(synth_rows):
                 print(f"[rft wc verify] {{idx + 1}}/{{len(synth_rows)}} (passed={{len(passed_ids)}}, failed={{len(failed)}}, err={{err_c}})", flush=True)
     finally:
         await scorer.aclose()
@@ -1273,7 +1288,7 @@ for r in pre_rows:
         clean_rows.append({{"source_id": sid, "game": game, "source": src, "messages": r["messages"]}})
     elif sid in passed_ids:
         kept_synth += 1
-        clean_rows.append({{"source_id": sid, "game": game, "source": "mistral_large3_wc1", "messages": r["messages"]}})
+        clean_rows.append({{"source_id": sid, "game": game, "source": src + "_wc1", "messages": r["messages"]}})
 
 # Verify Nemotron chat_template rendering + exact token lengths + datasets Arrow loading
 tok = AutoTokenizer.from_pretrained("/mnt/base_model", trust_remote_code=True)
@@ -1326,15 +1341,15 @@ assert double_think == 0, f"Double <think> detected in {{double_think}} rows!"
 assert missing_asst == 0, f"Missing assistant header in {{missing_asst}} rows!"
 
 api = HfApi(token=os.environ["HF_TOKEN"].strip())
-api.upload_file(path_or_fileobj=str(clean_path), path_in_repo="data/sft_thinking_rft_clean.jsonl", repo_id={DATASET_REPO!r}, repo_type="dataset")
-api.upload_file(path_or_fileobj=str(out_dir / "rft_wc_verification_summary.json"), path_in_repo="data/rft_wc_verification_summary.json", repo_id={DATASET_REPO!r}, repo_type="dataset")
-print("Uploaded data/sft_thinking_rft_clean.jsonl cleanly!", flush=True)
+api.upload_file(path_or_fileobj=str(clean_path), path_in_repo={out_clean_repo_path!r}, repo_id={DATASET_REPO!r}, repo_type="dataset")
+api.upload_file(path_or_fileobj=str(out_dir / "rft_wc_verification_summary.json"), path_in_repo={out_summary_repo_path!r}, repo_id={DATASET_REPO!r}, repo_type="dataset")
+print(f"Uploaded {out_clean_repo_path} cleanly!", flush=True)
 """
     job = api.run_job(
         image=HALO_HOPPER_IMAGE,
         command=_b64_python_cmd(script),
         flavor="cpu-basic",
-        timeout="30m",
+        timeout="45m",
         env={"PYTHONUNBUFFERED": "1"},
         secrets={"HF_TOKEN": os.environ["HF_TOKEN"].strip(), "WHITECIRCLE_API_KEY": wc_key},
         volumes=[
@@ -1343,7 +1358,7 @@ print("Uploaded data/sft_thinking_rft_clean.jsonl cleanly!", flush=True)
         ],
         labels={"project": "halo-autoresearch-forecaster", "stage": "verify-rft-wc"},
     )
-    _wait_and_stream_logs(api, job.id, poll_s=10)
+    _wait_and_stream_logs(api, job.id, poll_s=15)
 
 
 def main() -> None:
@@ -1394,6 +1409,10 @@ def main() -> None:
     parser.add_argument("--max-completion-length", type=int, default=1024)
     parser.add_argument("--min-spread", type=float, default=0.04)
     parser.add_argument("--upload-merged", action="store_true")
+    parser.add_argument("--synth-path", type=str, default="data/rft_mistral_synth_to_wc.jsonl")
+    parser.add_argument("--pre-wc-path", type=str, default="data/sft_thinking_rft_pre_wc.jsonl")
+    parser.add_argument("--out-clean-path", type=str, default="data/sft_thinking_rft_clean.jsonl")
+    parser.add_argument("--out-summary-path", type=str, default="data/rft_wc_verification_summary.json")
     parser.add_argument("--flavor", type=str, default="h200x2")
     args = parser.parse_args()
 
@@ -1448,7 +1467,13 @@ def main() -> None:
     elif args.action == "wc_audit_eval":
         run_wc_audit_eval(api, tag=args.tag)
     elif args.action == "verify_rft_wc":
-        run_verify_rft_wc(api)
+        run_verify_rft_wc(
+            api,
+            synth_repo_path=args.synth_path,
+            pre_wc_repo_path=args.pre_wc_path,
+            out_clean_repo_path=args.out_clean_path,
+            out_summary_repo_path=args.out_summary_path,
+        )
     elif args.action == "train_grpo":
         run_train_grpo(
             api,

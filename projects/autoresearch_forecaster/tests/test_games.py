@@ -98,6 +98,23 @@ def test_pokebattle_hides_unrevealed_opponent_bench_at_start() -> None:
         assert float(obs[:, ch, 1:, 1].abs().sum().item()) == 0.0, f"Channel {ch} leaked hidden opponent bench!"
 
 
+def test_polytopia_fog_of_war_and_economy_isolation() -> None:
+    """PolytopiaLiteGame must strictly hide enemy capital & units under initial 3x3 fog of war."""
+    env = build_game("polytopia7", batch_size=16, device="cpu")
+    obs = env.reset(seed=42)
+    assert obs.shape == (16, 13, 7, 7)
+    # Channel 1 = visible enemy cities, Channels 7..9 = visible enemy units -> must be 0 at start!
+    assert float(obs[:, 1].sum().item()) == 0.0, "Enemy capital leaked through Polytopia fog of war!"
+    assert float(obs[:, 7:10].sum().item()) == 0.0, "Enemy units leaked through Polytopia fog of war!"
+    # Channel 10 = fog mask: at least 35/49 cells must start fogged.
+    assert float(obs[:, 10].sum(dim=(1, 2)).min().item()) >= 35.0
+    # Channel 11 = my_stars / 20.0 == 4/20 = 0.2
+    assert torch.allclose(obs[:, 11], torch.full_like(obs[:, 11], 0.2))
+    # Export frame produces valid JSON-serializable dict for visual replay.
+    fr = env.export_frame(0)
+    assert fr["stars"] == [4, 4] and len(fr["terrain"]) == 7 and len(fr["terrain"][0]) == 7
+
+
 def test_evaluate_against_anchors_smoke() -> None:
     """Anchor evaluation harness returns clean bounded scores and zero illegal moves for legal policy."""
 
