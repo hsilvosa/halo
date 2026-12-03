@@ -811,15 +811,15 @@ with (out_dir / "grpo_v2_run_a_calibrated.jsonl").open("w", encoding="utf-8") as
                     if not k.endswith("/flagged"):
                         per_policy[k.split("/")[-1]] = per_policy.get(k.split("/")[-1], 0) + int(float(v) >= 0.5)
         if len(kept) >= 2:
-            if (max(ra) - min(ra)) >= {min_spread}:
+            sp_a = max(ra) - min(ra)
+            sp_b = max(rb) - min(rb)
+            if max(sp_a, sp_b) >= {min_spread}:
                 fa.write(json.dumps({{"prompt": wrow["prompt"], "completions": kept, "rewards": ra}}, ensure_ascii=False) + "\\n")
-                rows_a += 1
-            else:
-                dropped_noise_a += 1
-            if (max(rb) - min(rb)) >= {min_spread}:
                 fb.write(json.dumps({{"prompt": wrow["prompt"], "completions": kept, "rewards": rb}}, ensure_ascii=False) + "\\n")
+                rows_a += 1
                 rows_b += 1
             else:
+                dropped_noise_a += 1
                 dropped_noise_b += 1
 
 summary = {{
