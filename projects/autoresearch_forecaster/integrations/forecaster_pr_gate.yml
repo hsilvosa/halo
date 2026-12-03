@@ -29,10 +29,13 @@ jobs:
         continue-on-error: true
         env:
           FORECASTER_ENDPOINT: ${{ vars.FORECASTER_ENDPOINT || 'http://127.0.0.1:8000/v1' }}
+          FORECASTER_SAMPLES: ${{ vars.FORECASTER_SAMPLES || '1' }}
+          FORECASTER_API_KEY: ${{ secrets.FORECASTER_API_KEY }}
         run: |
           python -m projects.autoresearch_forecaster.cli audit \
             --git-range "origin/${{ github.base_ref }}..HEAD" \
             --endpoint "$FORECASTER_ENDPOINT" \
+            --samples "$FORECASTER_SAMPLES" \
             --threshold 0.50 \
             --markdown-out audit_verdict.md \
             --json-out audit_verdict.json

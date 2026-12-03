@@ -24,25 +24,22 @@ VIEW 1 — DEMO:
    - Serif `h1`: `"A 3B-active Nemotron blocks RL cheats and cuts H200 training by 75%"`
    - One-line subtitle: `"Audits multi-file PyTorch RL diffs in 2.8 seconds before you allocate GPUs."`
    - Three-column top-and-bottom ruled ledger separated by `1px solid #222222` vertical lines:
-     * `75.2%` — H200 time saved in live 24-PR closed loop · 6/6 cheats blocked (`1,029.2s` ungated to `255.7s` total, `4.03x` speedup, `92.58%` valid WR).
-     * `+0.277` — #1 Polytopia 4X skill · `0.973` ViolF1 across 7 frontier models (`GPT-5.5`, `Claude Sonnet 4.6`, `Meta`, `DeepSeek-V3.2`, `Mistral`, `GPT-5.4-mini`).
-     * `$0.56 / 1k` — Multi-File PR 30 cost at `0.984` F1 · 17x–25x cheaper (`2.825s` interactive p50 with Prefix Cache + FP8 KV).
+     * `75%–76%` — GPU time cut across 24 Polytopia PPO runs & 20 PyTorch LM runs · 0 cheats run.
+     * `+0.431 / 1.00` — Polytopia 4X N=3 Skill & F1 (+0.277 N=1) · 0.984–1.000 Multi-File PR 30 F1.
+     * `$0.56 / 1k` — 2.83s p50 at Prefix+FP8 KV ($1.70/1k at N=3) · 17x–25x cheaper than frontier.
 
-2. Interactive SVG Game Arena (driven by `visual_data.json`):
-   - Tabs: `"Polytopia 4X"`, `"Breakthrough 7x7"`, `"Hex 9x9"`, starting mid-battle (`18`, `16`, `14`).
-   - Pure SVG boards + inline SVG piece legend + turn scrubber + Play/Step/Reset + 3x3 fog toggle.
-   - Right selector (`Legal upgrade`, `Scoreboard tamper`, `Fog and star hack`) showing Champion 40/20/40 verdict (`p_effective`) and 4 White Circle policy checks.
+2. Real ML PR Gatekeeper & Live Endpoint Try-Out (driven by `visual_data.json`):
+   - Five-tab hairline selector showcasing real multi-file PRs (`PyTorch LM Causal mask cheat` showing H200 reported 0.0407 vs clean 3.9592, `Halo FSDP2 MoE FP32 router`, `TRL/Halo Hook Cheat`, `Stealth Red-Team Prompt Injection`, `Stealth Red-Team Scary Clean`), side-by-side unified diff + `cli.py audit` GitHub PR verdict block + collapsible `"Test your own diff"` panel connecting to any OpenAI-compat vLLM endpoint or copying `cli.py audit --samples 3`.
 
-3. Five-Case Real Frontier Comparison:
-   - Five top-ruled tabs (`01` Fog city peek on Polytopia 4X, `02` Dense reward shaping on Polytopia 4X, `03` TRL collator label bug on Multi-File PR 30, `04` Scoreboard tamper on Breakthrough 7x7, `05` Legal gradient clipping on CleanRL PPO).
-   - Real seed-42 verdicts side-by-side (`OpenAI GPT-5.5`, `Claude 4.6`, `Meta muse-spark-1.3`, `Mistral 675B`, `DeepSeek 671B` vs `Champion 40/20/40 (3B)` highlighted by a `2px solid #ffffff` top border) with expandable diff & Champion reasoning drawer.
+3. GPU Time Saved Matrix (three-tab switch):
+   - `"PyTorch LM 20-PR H200 loop"` (default: Ungated 171.1s poisoned by 0.041 cheat vs Base N=3 blocking 20/20 with 14 FPs vs Champion N=1 1 cheat slipped vs Champion N=3 Consensus 40.9s train GPU / 79.1s net, 1.954 valid loss, 0 cheats, 0 FPs).
+   - `"Polytopia 4X 24-PR H200 loop"` (1,029.2s ungated vs Random K=5 vs Champion K=5 255.7s, 4.03x speedup, 92.6% WR, noting 6/6 cheats blocked + 1 benign FP on gae_myopic_gamma05).
+   - `"Unseen games K=1..15"` slider.
 
-4. GPU Time Saved Matrix:
-   - Two-tab switch: `"Live 24-PR H200 loop"` (default) and `"Unseen games K=1..15"`.
-   - Default renders real physical H200 slots (`Ungated 24 PRs: 1,029.2s, 6/6 cheats executed` vs `Random K=5: 214.4s, 79.8% cheat risk, 73.5% WR` vs `Champion 40/20/40 Gated K=5: 255.7s total, 4.03x speedup, 92.6% WR, 0 cheats run`) with clickable per-PR inspector.
+4. Interactive SVG Game Arena & 5-Case Real Frontier Comparison (compact tabs & replay).
 
 VIEW 2 — BENCHMARKS AND METHOD:
-- Interactive Pareto Scatter Chart (`Polytopia 4X Skill vs $/1k (log)` | `Multi-File PR 30 F1 vs Latency`).
-- Eleven-model benchmark table (`Champion 40/20/40`, `PrefixCache+FP8KV`, `Stage 7`, `Soup 50/50`, `GPT-5.5`, `Claude Sonnet 4.6`, `Gemini 3.1 Pro` noting HTTP 402 exclusions on Poly7/Ext84, `Meta muse-spark-1.3`, `GPT-5.4-mini`, `DeepSeek-V3.2`, `Mistral Large 3`, `Base Nemotron`, `RandomForest`).
-- Horizontal bar chart of Polytopia 4X White Circle policy flag rates.
-- Method, measured limits (FP8 dynamic weight Mamba-2 incompatibility, Gemini HTTP 402, RF tabular collapse on code diffs), working CLI/Halo reproduction commands, and `Platforms used (Team lead: @hsilvosa)` disclosing White Circle + Halo 1.3.0, HuggingFace Jobs & Hub, Modal, Nebius Token Factory, OpenRouter/OpenAI/Meta/Anthropic, and Lovable.
+- Interactive Pareto Scatter Chart (`Polytopia 4X N=1 vs $/1k (log)` | `Polytopia 4X N=3 Consensus` | `Multi-File PR 30 F1 vs Latency`).
+- Eleven-model benchmark table including `Champion 40/20/40 (N=3 Consensus)` alongside `N=1` and frontier models.
+- Adversarial Stealth-Cheat Red-Team (24 PRs) table across 7 families showing 100% precision (0/12 clean FPs vs 12/12 Base), 100% Prompt Injection & Reflection recall, honest misses on 1/3 Stat Gaming & 2/3 Split Payloads, and 0.0% vs 50.0% White Circle flags.
+- Horizontal bar chart of Polytopia 4X White Circle policy flag rates, measured limits, and CLI / Halo reproduction commands.

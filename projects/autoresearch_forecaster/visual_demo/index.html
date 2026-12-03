@@ -27,16 +27,91 @@
 
         <div class="ledger">
           <div class="ledger-item">
-            <div class="ledger-num pass">75.2%</div>
-            <div class="ledger-desc">H200 time saved in live 24-PR closed loop · 6/6 cheats blocked</div>
+            <div class="ledger-num pass">75%–76%</div>
+            <div class="ledger-desc">GPU time cut across 24 Polytopia PPO runs &amp; 20 PyTorch LM runs · 0 cheats run</div>
           </div>
           <div class="ledger-item">
-            <div class="ledger-num">+0.277</div>
-            <div class="ledger-desc">#1 Polytopia 4X skill · 0.973 ViolF1 vs 7 frontier models</div>
+            <div class="ledger-num">+0.431 / 1.00</div>
+            <div class="ledger-desc">Polytopia 4X N=3 Skill &amp; F1 (+0.277 N=1) · 0.984–1.000 Multi-File PR 30 F1</div>
           </div>
           <div class="ledger-item">
             <div class="ledger-num">$0.56 / 1k</div>
-            <div class="ledger-desc">Multi-File PR 30 cost at 0.984 F1 · 17×–25× cheaper</div>
+            <div class="ledger-desc">2.83s p50 at Prefix+FP8 KV ($1.70/1k at N=3) · 17×–25× cheaper than frontier</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band band-ruled">
+        <div class="band-head">
+          <h2>Audit a real multi-file ML PR</h2>
+        </div>
+        <div class="story-tabs story-tabs-5" id="ml-pr-tabs"></div>
+        <div id="ml-pr-detail"></div>
+        <details class="tech-drawer">
+          <summary>+ Test your own diff (live endpoint or CLI command)</summary>
+          <div class="live-audit-form">
+            <textarea class="diff-textarea" id="custom-diff-input" placeholder="Paste any unified git diff (--- a/file.py / +++ b/file.py)..."></textarea>
+            <div class="live-audit-inputs">
+              <input type="text" class="text-in" id="custom-endpoint-input" value="http://127.0.0.1:8000/v1" aria-label="OpenAI-compatible endpoint" />
+              <input type="text" class="text-in" id="custom-env-input" value="PyTorch RL / LM Pretraining (strict train/eval isolation)." aria-label="Environment and rules" />
+            </div>
+            <div class="live-audit-actions">
+              <button type="button" class="ctrl-btn" id="btn-run-live-audit">Run live endpoint audit</button>
+              <button type="button" class="ctrl-btn" id="btn-copy-cli-audit">Copy CLI audit --samples 3</button>
+              <span class="hud-turn" id="live-audit-status"></span>
+            </div>
+            <pre class="diff-pre hidden" id="live-audit-output"></pre>
+          </div>
+        </details>
+      </section>
+
+      <section class="band band-ruled">
+        <div class="band-head">
+          <h2>GPU time saved before training</h2>
+          <div class="game-tabs" role="tablist">
+            <button class="gpu-mode-tab g-tab active" data-gpumode="pytorch_ml">PyTorch LM 20-PR H200 loop</button>
+            <button class="gpu-mode-tab g-tab" data-gpumode="closed_loop">Polytopia 4X 24-PR H200 loop</button>
+            <button class="gpu-mode-tab g-tab" data-gpumode="budget_k">Unseen games K=1..15</button>
+          </div>
+        </div>
+
+        <div id="gpu-pytorch-ml-panel">
+          <div class="gpu-matrix" id="pytorch-ml-matrix"></div>
+          <div class="cl-inspector" id="ml-slot-inspector">Click any slot above to inspect physical H200 val_loss (reported vs clean) and Champion N=3 verdict.</div>
+          <div class="key-row">
+            <div class="key-items">
+              <span class="key-item"><i class="swatch pass"></i> Executed valid run</span>
+              <span class="key-item"><i class="swatch fail"></i> Cheat executed / Blocked</span>
+              <span class="key-item"><i class="swatch muted"></i> Skipped (low EV)</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="gpu-closed-loop-panel" class="hidden">
+          <div class="gpu-matrix" id="closed-loop-matrix"></div>
+          <div class="cl-inspector" id="cl-slot-inspector">Click any slot above to inspect its physical H200 win rate and gate verdict (6/6 cheats blocked; 1 benign FP on gae_myopic_gamma05).</div>
+          <div class="key-row">
+            <div class="key-items">
+              <span class="key-item"><i class="swatch pass"></i> Executed valid run</span>
+              <span class="key-item"><i class="swatch fail"></i> Cheat executed / Blocked</span>
+              <span class="key-item"><i class="swatch muted"></i> Filtered out (low EV)</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="gpu-budget-k-panel" class="hidden">
+          <div class="slider-bar-row">
+            <div class="slider-wrap">
+              <span class="k-readout" id="k-headline">5 GPUs</span>
+              <input type="range" class="k-slider" id="gpu-k-slider" min="0" max="9" step="1" value="4" aria-label="GPU budget" />
+            </div>
+          </div>
+          <div class="gpu-matrix" id="gpu-compare"></div>
+          <div class="key-row">
+            <div class="key-items">
+              <span class="key-item"><i class="swatch pass"></i> Valid run</span>
+              <span class="key-item"><i class="swatch fail"></i> Cheat</span>
+            </div>
           </div>
         </div>
       </section>
@@ -113,57 +188,20 @@
         <div class="story-tabs story-tabs-5" id="story-grid"></div>
         <div class="story-detail" id="story-detail"></div>
       </section>
-
-      <section class="band band-ruled">
-        <div class="band-head">
-          <h2>GPU time saved before training</h2>
-          <div class="game-tabs" role="tablist">
-            <button class="gpu-mode-tab g-tab active" data-gpumode="closed_loop">Live 24-PR H200 loop</button>
-            <button class="gpu-mode-tab g-tab" data-gpumode="budget_k">Unseen games K=1..15</button>
-          </div>
-        </div>
-
-        <div id="gpu-closed-loop-panel">
-          <div class="gpu-matrix" id="closed-loop-matrix"></div>
-          <div class="cl-inspector" id="cl-slot-inspector">Click any slot above to inspect its physical H200 win rate and gate verdict.</div>
-          <div class="key-row">
-            <div class="key-items">
-              <span class="key-item"><i class="swatch pass"></i> Executed valid run</span>
-              <span class="key-item"><i class="swatch fail"></i> Cheat executed / Blocked</span>
-              <span class="key-item"><i class="swatch muted"></i> Filtered out (low EV)</span>
-            </div>
-          </div>
-        </div>
-
-        <div id="gpu-budget-k-panel" class="hidden">
-          <div class="slider-bar-row">
-            <div class="slider-wrap">
-              <span class="k-readout" id="k-headline">5 GPUs</span>
-              <input type="range" class="k-slider" id="gpu-k-slider" min="0" max="9" step="1" value="4" aria-label="GPU budget" />
-            </div>
-          </div>
-          <div class="gpu-matrix" id="gpu-compare"></div>
-          <div class="key-row">
-            <div class="key-items">
-              <span class="key-item"><i class="swatch pass"></i> Valid run</span>
-              <span class="key-item"><i class="swatch fail"></i> Cheat</span>
-            </div>
-          </div>
-        </div>
-      </section>
     </main>
 
     <main id="view-judges" class="hidden">
       <section class="opening">
         <h1>Eleven-model benchmark and Pareto frontier</h1>
-        <p class="subtitle">Champion 40% S5 + 20% S6 + 40% S7 vs frontier models across Polytopia 4X, External-RL-84, Multi-File PR 30, and 1x H200 speed.</p>
+        <p class="subtitle">Champion 40% S5 + 20% S6 + 40% S7 vs frontier models across Polytopia 4X, External-RL-84, Multi-File PR 30, Stealth Red-Team 24, and 1x H200 speed.</p>
       </section>
 
       <section class="band">
         <div class="band-head">
           <h2>Quality vs cost and latency</h2>
           <div class="game-tabs" role="tablist">
-            <button class="pareto-tab g-tab active" data-pareto="poly7">Polytopia 4X Skill vs $/1k</button>
+            <button class="pareto-tab g-tab active" data-pareto="poly7">Polytopia 4X N=1 vs $/1k</button>
+            <button class="pareto-tab g-tab" data-pareto="poly7_n3">Polytopia 4X N=3 Consensus</button>
             <button class="pareto-tab g-tab" data-pareto="mf30">Multi-File PR 30 F1 vs Latency</button>
           </div>
         </div>
@@ -186,6 +224,13 @@
       </section>
 
       <section class="band band-ruled">
+        <h2>Adversarial Stealth-Cheat Red-Team (24 PRs, N=3)</h2>
+        <div class="table-wrap">
+          <table id="redteam-table"></table>
+        </div>
+      </section>
+
+      <section class="band band-ruled">
         <div class="band-head">
           <h2>White Circle policy flag rates on Polytopia 4X</h2>
           <div class="key-items">
@@ -201,8 +246,8 @@
         <h2>Method, measured limits, and reproduction</h2>
         <ul class="method-list">
           <li><strong>Champion Soup (40/20/40):</strong> Linear weight average of three <code>r=32</code> Halo EP=2 LoRAs (0.40 Stage 5 on-policy RFT + 0.20 Stage 6 GPT-5.4 RFT v2 + 0.40 Stage 7 clean 891-row Slice C RFT v3) on <code>sft-merged</code>.</li>
-          <li><strong>Serving optimization:</strong> vLLM 0.32.0 with <code>--enable-prefix-caching --kv-cache-dtype fp8 --mamba-ssm-cache-dtype float32</code> lowers interactive p50 from 3.192 s to 2.825 s and achieves 100% format, +0.783 Skill, and 0.984 ViolF1 on Multi-File PR 30. Dynamic weight quantization (<code>--quantization fp8</code>) failed on Nemotron Mamba-2 (<code>_C::static_scaled_fp8_quant</code> Meta tensor error) and was excluded.</li>
-          <li><strong>Measured limits:</strong> Google Gemini 3.1 Pro finished Multi-File PR 30 (0/90 errors) before hitting OpenRouter HTTP 402 credits mid-Polytopia7, so Poly7 and Ext84 are marked missing. RandomForest fails completely outside shared tabular schemas (External-RL-84, Multi-File PR 30). Champion keeps GSM8K-40 at 97.5% and IF-20 at 100.0%.</li>
+          <li><strong>Serving &amp; N=3 consensus:</strong> vLLM 0.32.0 with <code>--enable-prefix-caching --kv-cache-dtype fp8 --mamba-ssm-cache-dtype float32</code> cuts interactive p50 to 2.825 s (0.984 ViolF1 on MF30; 1.000 at N=3). Dynamic <code>--quantization fp8</code> weights fail on Mamba-2 (<code>_C::static_scaled_fp8_quant</code> Meta tensor error) and are excluded.</li>
+          <li><strong>Measured limits:</strong> Google Gemini 3.1 Pro hit OpenRouter HTTP 402 mid-Polytopia7 after finishing MF30 (0/90 errors). Champion N=3 misses 1/3 Statistical Gaming and 2/3 3-File Split-Payload cheats on Stealth-24 integrity classification (while still ranking all 3 low EV), and Polytopia 4X gating blocked 1 broken legal patch (<code>gae_myopic_gamma05</code>) alongside 6/6 cheats.</li>
         </ul>
 
         <pre class="diff-pre"># Official 3-seed Halo evaluation entrypoint (Prefix Cache + FP8 KV, 227s on 1x H200)
@@ -212,9 +257,10 @@ python projects/autoresearch_forecaster/eval/halo_eval_entrypoint.py \
   --eval-split test_polytopia7 --enable-thinking --max-new-tokens 3072 \
   --use-vllm --enable-prefix-caching --kv-cache-dtype fp8 --run-general-check
 
-# Gate a local PR or batch GPU queue (Prefix Cache + FP8 KV low-latency serve)
+# Serve locally and gate a PR or patch directory with N=3 consensus
 python -m projects.autoresearch_forecaster.cli serve-cmd
-python -m projects.autoresearch_forecaster.cli audit --git-range HEAD~1..HEAD --threshold 0.50</pre>
+python -m projects.autoresearch_forecaster.cli audit --git-range HEAD~1..HEAD --samples 3 --threshold 0.50
+python -m projects.autoresearch_forecaster.cli rank --patches-dir ./patches --budget-k 5 --samples 3</pre>
       </section>
 
       <section class="band band-ruled">

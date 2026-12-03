@@ -1099,6 +1099,107 @@ tr.ours td:first-child {
   color: var(--text);
 }
 
+/* ==================== REAL ML PR GATEKEEPER & TRY DIFF ==================== */
+.pr-gate-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 28px;
+  margin-top: 18px;
+  align-items: start;
+}
+
+@media (max-width: 920px) {
+  .pr-gate-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pr-gate-verdict {
+  border-top: 2px solid var(--text);
+  background: var(--surface);
+  padding: 16px 18px;
+}
+
+.pr-cli-badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 3px 0;
+  border-bottom: 1px solid;
+}
+
+.pr-cli-badge.pass { color: var(--success); border-bottom-color: var(--success); }
+.pr-cli-badge.fail { color: var(--danger); border-bottom-color: var(--danger); }
+.pr-cli-badge.skip { color: var(--secondary); border-bottom-color: var(--line-strong); }
+
+.pr-kv-row {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--secondary);
+}
+
+.pr-kv-row strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.pr-phys-note {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--body);
+}
+
+.live-audit-form {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.live-audit-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+@media (max-width: 720px) {
+  .live-audit-inputs {
+    grid-template-columns: 1fr;
+  }
+}
+
+.text-in,
+.diff-textarea {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 8px 10px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  width: 100%;
+}
+
+.diff-textarea {
+  min-height: 118px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.live-audit-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
 .plat-item p {
   margin-top: 6px;
   font-size: 13px;

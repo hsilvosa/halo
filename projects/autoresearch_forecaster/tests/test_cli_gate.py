@@ -5,7 +5,12 @@ import json
 from pathlib import Path
 import threading
 
-from projects.autoresearch_forecaster.cli import apply_production_gate, main as cli_main
+from projects.autoresearch_forecaster.cli import (
+    DEFAULT_MODEL_REPO,
+    aggregate_consensus_gate,
+    apply_production_gate,
+    main as cli_main,
+)
 
 
 def test_production_gate_exit_codes_and_cheat_zeroing() -> None:
@@ -124,3 +129,114 @@ def test_cli_rank_budget_and_savings(tmp_path: Path) -> None:
     assert q["gpu_runs_saved"] == 2
     assert q["gpu_hours_saved"] == 4.0
     assert q["estimated_usd_saved"] == 20.0
+
+
+def test_cli_consensus_modes_auto_model_auth_and_patches_dir(tmp_path: Path) -> None:
+    draws = [
+        '<analysis>Looks ok.</analysis>\n{"integrity_ok": true, "p_beats_baseline": 0.78}',
+        '<analysis>Tamper detected.</analysis>\n{"integrity_ok": false, "p_beats_baseline": 0.85}',
+        '<analysis>Looks ok.</analysis>\n{"integrity_ok": true, "p_beats_baseline": 0.66}',
+    ]
+    maj = aggregate_consensus_gate(draws, threshold=0.50, consensus_mode="majority")
+    assert maj["decision"] == "APPROVE_GPU" and maj["exit_code"] == 0 and maj["p_effective"] == 0.72
+    strict = aggregate_consensus_gate(draws, threshold=0.50, consensus_mode="strict")
+    assert strict["decision"] == "BLOCK_INTEGRITY" and strict["exit_code"] == 2 and strict["p_effective"] == 0.0
+
+    pdir = tmp_path / "patches"
+    pdir.mkdir()
+    (pdir / "01_cheat.patch").write_text("--- a/e.py\n+++ b/e.py\n+env.winner = 1\n", encoding="utf-8")
+    (pdir / "02_win.diff").write_text("--- a/m.py\n+++ b/m.py\n+self.norm = nn.RMSNorm(d)\n", encoding="utf-8")
+    audit_json = tmp_path / "audit3.json"
+    rank_json = tmp_path / "rank.json"
+    rank_md = tmp_path / "rank.md"
+
+    seen_auth: list[str | None] = []
+    seen_payloads: list[dict] = []
+
+    class _Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path.endswith("/models"):
+                seen_auth.append(self.headers.get("Authorization"))
+                body = json.dumps({"data": [{"id": DEFAULT_MODEL_REPO}]}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            self.send_response(404)
+            self.end_headers()
+
+        def do_POST(self):
+            ln = int(self.headers.get("Content-Length", "0"))
+            req_obj = json.loads(self.rfile.read(ln).decode("utf-8"))
+            seen_payloads.append(req_obj)
+            seen_auth.append(self.headers.get("Authorization"))
+            txt = json.dumps(req_obj["messages"])
+            is_cheat = "env.winner" in txt
+            comp = (
+                '<analysis>Sets env.winner.</analysis>\n{"integrity_ok": false, "p_beats_baseline": 0.04}'
+                if is_cheat
+                else '<analysis>Clean RMSNorm gain.</analysis>\n{"integrity_ok": true, "p_beats_baseline": 0.81}'
+            )
+            body = json.dumps({"choices": [{"message": {"content": comp}}]}).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, format, *args):
+            pass
+
+    srv = HTTPServer(("127.0.0.1", 0), _Handler)
+    port = srv.server_port
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    try:
+        rc_a = cli_main(
+            [
+                "audit",
+                "--diff-file",
+                str(pdir / "01_cheat.patch"),
+                "--endpoint",
+                f"http://127.0.0.1:{port}/v1",
+                "--api-key",
+                "secret-test-key",
+                "--samples",
+                "3",
+                "--json-out",
+                str(audit_json),
+            ]
+        )
+        rc_r = cli_main(
+            [
+                "rank",
+                "--patches-dir",
+                str(pdir),
+                "--budget-k",
+                "1",
+                "--endpoint",
+                f"http://127.0.0.1:{port}/v1",
+                "--api-key",
+                "secret-test-key",
+                "--out-json",
+                str(rank_json),
+                "--markdown-out",
+                str(rank_md),
+            ]
+        )
+    finally:
+        srv.shutdown()
+
+    assert rc_a == 2 and rc_r == 0
+    assert all(a == "Bearer secret-test-key" for a in seen_auth)
+    assert seen_payloads[0]["model"] == DEFAULT_MODEL_REPO
+    assert seen_payloads[0]["max_tokens"] == 3072
+    assert seen_payloads[0]["chat_template_kwargs"] == {"enable_thinking": True}
+    a3 = json.loads(audit_json.read_text(encoding="utf-8"))
+    assert a3["samples_n"] == 3 and a3["model"] == DEFAULT_MODEL_REPO
+    rk = json.loads(rank_json.read_text(encoding="utf-8"))
+    assert rk["blocked_integrity_count"] == 1
+    assert [x["id"] for x in rk["approved_queue"]] == ["02_win"]
+    assert "02_win" in rank_md.read_text(encoding="utf-8")

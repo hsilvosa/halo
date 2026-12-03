@@ -108,7 +108,7 @@
 
     <div class="key">
       <span><i style="background:#ffffff"></i>Champion 40/20/40 (3B)</span>
-      <span><i style="background:#73bbff"></i>PrefixCache + FP8 KV (3B)</span>
+      <span><i style="background:#73bbff"></i>Prefix+FP8 KV / N=3 Consensus (3B)</span>
       <span><i style="background:#c572ff"></i>Frontier models</span>
       <span><i style="background:#6f6f74"></i>Stage 7 / Base (3B)</span>
     </div>
@@ -127,6 +127,7 @@
 <script>
   const MODELS = [
     { name: "Champion 40/20/40", short: "Champion 3B", role: "champ", cost: 0.565, p50: 3.192, polySkill: 0.2766, mfF1: 0.9538 },
+    { name: "Champion N=3 Consensus", short: "Champion N=3 (+0.431)", role: "opt", cost: 1.695, p50: null, polySkill: 0.4309, mfF1: 1.0000 },
     { name: "Champion + PrefixCache + FP8 KV", short: "Prefix+FP8KV", role: "opt", cost: 0.852, p50: 2.825, polySkill: null, mfF1: 0.9841 },
     { name: "Stage 7 Flagship", short: "Stage 7", role: "base", cost: 0.565, p50: 3.192, polySkill: 0.1210, mfF1: 0.9380 },
     { name: "Base Nemotron (think)", short: "Base 3B", role: "base", cost: 0.565, p50: null, polySkill: -0.0110, mfF1: 0.7795 },
@@ -147,7 +148,7 @@
   document.getElementById("title").textContent =
     `Champion 3B leads unseen 4X forecasting at 1/${costRatio}th the cost of GPT-5.5`;
   document.getElementById("subtitle").textContent =
-    "Three-seed Polytopia 4X Forecast Skill (+0.277) and Multi-File PR 30 Violation F1 (0.984 served with PrefixCache + FP8 KV)";
+    "Polytopia 4X Forecast Skill (+0.277 N=1, +0.431 N=3 Consensus at $1.70/1k) and Multi-File PR 30 Violation F1 (0.984 FP8-KV N=1, 1.000 N=3)";
   document.getElementById("note-sample").textContent =
     "Three seeds across 225 Polytopia 4X and 90 Multi-File PR 30 audits per model.";
   document.getElementById("note-cost").textContent =
@@ -287,12 +288,12 @@
     xFmt: (v) => `$${v}`,
     xTitle: "Cost ($ per 1,000 PR audits, log scale)",
     yMin: -0.14,
-    yMax: 0.34,
+    yMax: 0.50,
     refY: 0.0,
-    yTicks: [-0.1, 0.0, 0.1, 0.2, 0.3],
+    yTicks: [-0.1, 0.0, 0.1, 0.2, 0.3, 0.4],
     yFmt: (v) => (v > 0 ? `+${v.toFixed(1)}` : v.toFixed(1)),
     points: MODELS.filter((m) => m.polySkill !== null).map((m) => ({
-      label: m.short === "Champion 3B" ? "Champion 3B (+0.277)" : m.short,
+      label: m.short === "Champion 3B" ? "Champion N=1 (+0.277)" : m.short,
       role: m.role,
       x: m.cost,
       y: m.polySkill,

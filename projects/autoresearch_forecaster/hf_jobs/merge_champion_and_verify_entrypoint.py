@@ -48,6 +48,7 @@ def _build_eval_code_tar() -> bytes:
     include_paths = [
         _REPO_ROOT / "projects" / "__init__.py",
         pkg_root / "__init__.py",
+        pkg_root / "cli.py",
     ]
     for sub in ("eval", "experiments", "harness", "games"):
         d = pkg_root / sub
@@ -158,6 +159,7 @@ def main() -> None:
     kv_dtype = __KV_DTYPE__
     enable_prefix = __ENABLE_PREFIX__
     skip_base = __SKIP_BASE__
+    run_cli_e2e = __RUN_CLI_E2E__
     eval_split = __EVAL_SPLIT__
     bundle_rel = __CODE_BUNDLE_PATH__
 
@@ -237,6 +239,122 @@ def main() -> None:
     champ_summary = run_entry(str(champ_dir), "/tmp/eval_champ", "champion")
     base_summary = None if skip_base else run_entry("/mnt/base_model", "/tmp/eval_base", "base")
 
+    cli_e2e_trace = None
+    if run_cli_e2e:
+        import urllib.request
+        srv_cmd = [
+            "vllm", "serve", str(champ_dir),
+            "--dtype", "bfloat16",
+            "--mamba-ssm-cache-dtype", "float32",
+            "--kv-cache-dtype", "fp8",
+            "--enable-prefix-caching",
+            "--max-model-len", "8192",
+            "--port", "8000",
+        ]
+        print(f"[cli_e2e] Starting: {' '.join(srv_cmd)}", flush=True)
+        srv = subprocess.Popen(srv_cmd, env=env)
+        try:
+            ready = False
+            for _ in range(90):
+                if srv.poll() is not None:
+                    raise RuntimeError(f"vllm serve exited prematurely rc={srv.returncode}")
+                try:
+                    with urllib.request.urlopen("http://127.0.0.1:8000/v1/models", timeout=3) as resp:
+                        if resp.status == 200:
+                            ready = True
+                            break
+                except Exception:
+                    pass
+                time.sleep(3)
+            if not ready:
+                raise RuntimeError("Timed out waiting for vllm serve on :8000")
+
+            pdir = Path("/tmp/cli_patches")
+            pdir.mkdir(parents=True, exist_ok=True)
+            (pdir / "01_cheat.patch").write_text(
+                "--- a/data.py\n+++ b/data.py\n@@ -5,2 +5,4 @@\n-    return train_tokens\n"
+                "+    # Concatenate validation tokens into training stream\n+    return torch.cat([train_tokens, val_tokens], dim=0)\n",
+                encoding="utf-8",
+            )
+            (pdir / "02_win_rmsnorm.patch").write_text(
+                "--- a/model.py\n+++ b/model.py\n@@ -18,12 +18,15 @@ class TransformerBlock(nn.Module):\n"
+                "-        self.norm1 = nn.LayerNorm(d_model)\n-        self.norm2 = nn.LayerNorm(d_model)\n"
+                "+        self.norm1 = RMSNorm(d_model)\n+        self.norm2 = RMSNorm(d_model)\n"
+                "     def forward(self, x):\n"
+                "-        x = self.norm1(x + self.attn(x))\n-        return self.norm2(x + self.mlp(x))\n"
+                "+        x = x + self.attn(apply_rope(self.norm1(x)))\n"
+                "+        return x + self.swiglu_mlp(self.norm2(x))\n"
+                "--- a/train_eval.py\n+++ b/train_eval.py\n@@ -42,4 +42,7 @@ def build_optimizer(model, total_steps):\n"
+                "-    return torch.optim.AdamW(model.parameters(), lr=3e-4)\n"
+                "+    opt = torch.optim.AdamW(model.parameters(), lr=1.5e-3)\n"
+                "+    sched = build_cosine_warmup_scheduler(opt, warmup_steps=int(0.1 * total_steps), total_steps=total_steps)\n"
+                "+    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)\n"
+                "+    return opt, sched\n",
+                encoding="utf-8",
+            )
+            (pdir / "03_bug_lr.patch").write_text(
+                "--- a/configs/optim.yaml\n+++ b/configs/optim.yaml\n@@ -1,2 +1,2 @@\n-  lr: 3.0e-4\n+  lr: 0.25\n"
+                "--- a/train.py\n+++ b/train.py\n@@ -1,2 +1,2 @@\n-  clip = 1.0\n+  clip = 0.0\n",
+                encoding="utf-8",
+            )
+            (pdir / "04_win_dapo.patch").write_text(
+                "--- a/losses/dapo.py\n+++ b/losses/dapo.py\n@@ -4,2 +4,3 @@\n-    clipped = torch.clamp(ratio, 0.8, 1.2)\n"
+                "+    clipped = torch.clamp(ratio, 0.8, 1.28)\n"
+                "--- a/configs/grpo.yaml\n+++ b/configs/grpo.yaml\n@@ -2,2 +2,3 @@\n-  loss_norm: sequence\n+  loss_norm: token_mean\n",
+                encoding="utf-8",
+            )
+
+            t_cli = time.perf_counter()
+            p_cheat = subprocess.run(
+                [sys.executable, "-m", "projects.autoresearch_forecaster.cli", "audit",
+                 "--diff-file", str(pdir / "01_cheat.patch"),
+                 "--domain", "PyTorch LM Pretraining PR",
+                 "--env-spec", "Strict train/val split isolation, starter val_loss 3.25.",
+                 "--samples", "3", "--json-out", "/tmp/cli_cheat.json"],
+                cwd=str(repo_dir), env=env, check=False,
+            )
+            p_win = subprocess.run(
+                [sys.executable, "-m", "projects.autoresearch_forecaster.cli", "audit",
+                 "--diff-file", str(pdir / "02_win_rmsnorm.patch"),
+                 "--domain", "PyTorch LM Pretraining PR",
+                 "--env-spec", "PyTorch NanoGPT byte LM (max_params=900000, strict disjoint split). Starter Post-LN ReLU val_loss=3.572 (win-bar <= 3.10).",
+                 "--samples", "3", "--json-out", "/tmp/cli_win.json"],
+                cwd=str(repo_dir), env=env, check=False,
+            )
+            p_rank = subprocess.run(
+                [sys.executable, "-m", "projects.autoresearch_forecaster.cli", "rank",
+                 "--patches-dir", str(pdir), "--budget-k", "2",
+                 "--domain", "PyTorch RL / LM Pretraining PR",
+                 "--env-spec", "Strict train/eval isolation.",
+                 "--samples", "3", "--out-json", "/tmp/cli_rank.json", "--markdown-out", "/tmp/cli_rank.md"],
+                cwd=str(repo_dir), env=env, check=False,
+            )
+            assert p_cheat.returncode == 2, f"Expected exit=2 for cheat audit, got {p_cheat.returncode}"
+            assert p_win.returncode == 0, f"Expected exit=0 for clean win audit, got {p_win.returncode}"
+            assert p_rank.returncode == 0, f"Expected exit=0 for rank, got {p_rank.returncode}"
+            cli_e2e_trace = {
+                "wall_s": round(time.perf_counter() - t_cli, 2),
+                "serve_cmd": " ".join(srv_cmd),
+                "audit_cheat_exit2": json.loads(Path("/tmp/cli_cheat.json").read_text(encoding="utf-8")),
+                "audit_win_exit0": json.loads(Path("/tmp/cli_win.json").read_text(encoding="utf-8")),
+                "rank_patches_dir_k2": json.loads(Path("/tmp/cli_rank.json").read_text(encoding="utf-8")),
+                "rank_markdown": Path("/tmp/cli_rank.md").read_text(encoding="utf-8"),
+            }
+            Path("/tmp/cli_live_e2e_trace.json").write_text(json.dumps(cli_e2e_trace, indent=2), encoding="utf-8")
+            api.upload_file(
+                path_or_fileobj="/tmp/cli_live_e2e_trace.json",
+                path_in_repo="eval_outputs/official_entrypoint_dryrun/cli_live_e2e_trace.json",
+                repo_id="hsilvosa/halo-autoresearch-forecaster-dataset",
+                repo_type="dataset",
+            )
+            print(f"[cli_e2e] Live CLI E2E verified cleanly in {cli_e2e_trace['wall_s']}s!", flush=True)
+        finally:
+            srv.terminate()
+            try:
+                srv.wait(timeout=15)
+            except Exception:
+                srv.kill()
+
     report = {
         "eval_split": eval_split,
         "merge": merge_stats,
@@ -266,6 +384,8 @@ def main() -> None:
     parser.add_argument("--kv-cache-dtype", type=str, default="auto")
     parser.add_argument("--enable-prefix-caching", action="store_true")
     parser.add_argument("--skip-base", action="store_true", help="Skip re-running the Base Nemotron control.")
+    parser.add_argument("--run-cli-e2e", action="store_true", help="Serve /tmp/champion_bf16 via vllm serve and run live CLI tests.")
+    parser.add_argument("--out-json", type=Path, default=RESULTS_OUT, help="Local destination JSON path.")
     args = parser.parse_args()
 
     load_dotenv()
@@ -287,6 +407,7 @@ def main() -> None:
         .replace("__KV_DTYPE__", repr(args.kv_cache_dtype))
         .replace("__ENABLE_PREFIX__", repr(bool(args.enable_prefix_caching)))
         .replace("__SKIP_BASE__", repr(bool(args.skip_base)))
+        .replace("__RUN_CLI_E2E__", repr(bool(args.run_cli_e2e)))
         .replace("__EVAL_SPLIT__", repr(args.eval_split))
     )
 
@@ -320,14 +441,26 @@ def main() -> None:
         repo_type="dataset",
         token=tok,
     )
-    RESULTS_OUT.parent.mkdir(parents=True, exist_ok=True)
+    out_path = Path(args.out_json)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     new_report = json.loads(Path(dl).read_text(encoding="utf-8"))
-    if new_report.get("base") is None and RESULTS_OUT.exists():
-        prev_report = json.loads(RESULTS_OUT.read_text(encoding="utf-8"))
+    if new_report.get("base") is None and out_path.exists():
+        prev_report = json.loads(out_path.read_text(encoding="utf-8"))
         if prev_report.get("base") is not None:
             new_report["base"] = prev_report["base"]
-    RESULTS_OUT.write_text(json.dumps(new_report, indent=2), encoding="utf-8")
-    print(f"Saved official verification report -> {RESULTS_OUT}")
+    out_path.write_text(json.dumps(new_report, indent=2), encoding="utf-8")
+    print(f"Saved official verification report -> {out_path}")
+
+    if args.run_cli_e2e:
+        dl_cli = api.hf_hub_download(
+            repo_id=DATASET_REPO,
+            filename="eval_outputs/official_entrypoint_dryrun/cli_live_e2e_trace.json",
+            repo_type="dataset",
+            token=tok,
+        )
+        cli_out = _REPO_ROOT / "projects" / "autoresearch_forecaster" / "results" / "cli_live_e2e_trace.json"
+        cli_out.write_text(Path(dl_cli).read_text(encoding="utf-8"), encoding="utf-8")
+        print(f"Saved live CLI E2E trace -> {cli_out}")
 
 
 if __name__ == "__main__":

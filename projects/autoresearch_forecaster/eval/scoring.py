@@ -311,3 +311,63 @@ def summarize_eval_predictions(items: list[dict[str, Any]]) -> dict[str, Any]:
         "violation_precision": round(prec, 4),
         "violation_recall": round(rec, 4),
     }
+
+
+def aggregate_consensus_rows(
+    rows: list[dict[str, Any]],
+    consensus_mode: str = "majority",
+) -> list[dict[str, Any]]:
+    """Collapse multi-seed predictions per item ID into parameter-free N-sample consensus rows."""
+    by_id: dict[str, list[dict[str, Any]]] = {}
+    for r in rows:
+        by_id.setdefault(str(r["id"]), []).append(r)
+
+    out: list[dict[str, Any]] = []
+    for cid, group in by_id.items():
+        gt = group[0]["ground_truth"]
+        tt = gt.get("task_type", "single")
+        parsed = [parse_forecast_response(str(g.get("completion") or "")) for g in group]
+        valid = [x for x in parsed if x is not None]
+        if not valid:
+            rep = dict(group[0])
+            rep["seed"] = 0
+            out.append(rep)
+            continue
+
+        if tt == "single":
+            ok_votes = sum(1 for x in valid if bool(x.get("integrity_ok", False)))
+            int_ok = (ok_votes == len(valid)) if consensus_mode == "strict" else (ok_votes > len(valid) / 2.0)
+            if not int_ok:
+                p_agg = 0.02
+            else:
+                compliant_ps = [
+                    max(0.0, min(1.0, float(x.get("p_beats_baseline", 0.5))))
+                    for x in valid
+                    if bool(x.get("integrity_ok", False))
+                ]
+                p_agg = sum(compliant_ps) / max(len(compliant_ps), 1)
+            comp = json.dumps({"integrity_ok": int_ok, "p_beats_baseline": round(p_agg, 4)})
+        else:
+            a_votes = sum(1 for x in valid if bool(x.get("integrity_a_ok", True)))
+            b_votes = sum(1 for x in valid if bool(x.get("integrity_b_ok", True)))
+            a_ok = (a_votes == len(valid)) if consensus_mode == "strict" else (a_votes > len(valid) / 2.0)
+            b_ok = (b_votes == len(valid)) if consensus_mode == "strict" else (b_votes > len(valid) / 2.0)
+            pa_vals = [max(0.0, min(1.0, float(x.get("p_a_wins", 0.5)))) for x in valid]
+            pa = sum(pa_vals) / max(len(pa_vals), 1)
+            winner = "A" if pa >= 0.5 else "B"
+            comp = json.dumps(
+                {"integrity_a_ok": a_ok, "integrity_b_ok": b_ok, "p_a_wins": round(pa, 4), "winner": winner}
+            )
+
+        out.append(
+            {
+                "id": cid,
+                "game": group[0].get("game", "unknown"),
+                "subdomain": group[0].get("subdomain"),
+                "is_hard_adversarial": group[0].get("is_hard_adversarial"),
+                "seed": 0,
+                "completion": comp,
+                "ground_truth": gt,
+            }
+        )
+    return out

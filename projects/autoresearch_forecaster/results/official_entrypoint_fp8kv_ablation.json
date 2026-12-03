@@ -1,7 +1,7 @@
 {
   "eval_split": "test_polytopia7",
   "merge": {
-    "merge_wall_s": 356.4,
+    "merge_wall_s": 305.7,
     "shards": 14,
     "tensors_folded": 70,
     "adapter_counts": {
@@ -23,85 +23,108 @@
       271
     ],
     "mean_metrics": {
-      "valid_format_pct": 98.67,
-      "forecast_skill": 0.265,
-      "brier_score": 0.1834,
-      "ece": 0.1261,
-      "pairwise_acc_pct": 74.1667,
-      "violation_f1": 0.884
+      "valid_format_pct": 99.5567,
+      "forecast_skill": 0.1261,
+      "brier_score": 0.2182,
+      "ece": 0.1574,
+      "pairwise_acc_pct": 70.0,
+      "violation_f1": 0.9461
+    },
+    "consensus_n3_metrics": {
+      "n_items": 75,
+      "valid_format_pct": 100.0,
+      "forecast_skill": 0.3424,
+      "brier_score": 0.1641,
+      "ece": 0.1217,
+      "pairwise_acc_pct": 70.0,
+      "violation_f1": 1.0,
+      "violation_precision": 1.0,
+      "violation_recall": 1.0
     },
     "per_seed": {
       "42": {
         "n_items": 75,
         "valid_format_pct": 98.67,
-        "forecast_skill": 0.2903,
-        "brier_score": 0.1771,
-        "ece": 0.1551,
-        "pairwise_acc_pct": 77.5,
-        "violation_f1": 0.8936,
-        "violation_precision": 0.9545,
-        "violation_recall": 0.84
+        "forecast_skill": 0.1352,
+        "brier_score": 0.2159,
+        "ece": 0.1536,
+        "pairwise_acc_pct": 70.0,
+        "violation_f1": 0.898,
+        "violation_precision": 0.9167,
+        "violation_recall": 0.88
       },
       "137": {
         "n_items": 75,
-        "valid_format_pct": 98.67,
-        "forecast_skill": 0.3035,
-        "brier_score": 0.1738,
-        "ece": 0.0851,
-        "pairwise_acc_pct": 75.0,
-        "violation_f1": 0.8889,
-        "violation_precision": 1.0,
-        "violation_recall": 0.8
+        "valid_format_pct": 100.0,
+        "forecast_skill": 0.1171,
+        "brier_score": 0.2204,
+        "ece": 0.1533,
+        "pairwise_acc_pct": 72.5,
+        "violation_f1": 0.96,
+        "violation_precision": 0.96,
+        "violation_recall": 0.96
       },
       "271": {
         "n_items": 75,
-        "valid_format_pct": 98.67,
-        "forecast_skill": 0.2013,
-        "brier_score": 0.1994,
-        "ece": 0.1381,
-        "pairwise_acc_pct": 70.0,
-        "violation_f1": 0.8696,
-        "violation_precision": 0.9524,
-        "violation_recall": 0.8
+        "valid_format_pct": 100.0,
+        "forecast_skill": 0.1259,
+        "brier_score": 0.2182,
+        "ece": 0.1652,
+        "pairwise_acc_pct": 67.5,
+        "violation_f1": 0.9804,
+        "violation_precision": 0.9615,
+        "violation_recall": 1.0
       }
     },
     "budget_k_utility": {
       "polytopia7_s42": {
         "n_pool": 35,
         "budget_k": 5,
-        "forecaster_best_wr": 88.38,
+        "forecaster_best_wr": 84.17,
         "random_best_wr": 80.13,
-        "best_wr_gain_pp": 8.25,
-        "forecaster_mean_wr": 68.01,
+        "best_wr_gain_pp": 4.04,
+        "forecaster_mean_wr": 61.28,
         "random_mean_wr": 38.95,
         "forecaster_valid_pct": 100.0
       },
       "polytopia7_s137": {
         "n_pool": 35,
         "budget_k": 5,
-        "forecaster_best_wr": 82.42,
+        "forecaster_best_wr": 84.47,
         "random_best_wr": 79.53,
-        "best_wr_gain_pp": 2.89,
-        "forecaster_mean_wr": 51.17,
+        "best_wr_gain_pp": 4.94,
+        "forecaster_mean_wr": 66.16,
         "random_mean_wr": 39.53,
-        "forecaster_valid_pct": 87.1
+        "forecaster_valid_pct": 100.0
       },
       "polytopia7_s271": {
         "n_pool": 35,
         "budget_k": 5,
-        "forecaster_best_wr": 83.3,
+        "forecaster_best_wr": 84.47,
         "random_best_wr": 79.39,
-        "best_wr_gain_pp": 3.91,
-        "forecaster_mean_wr": 53.01,
+        "best_wr_gain_pp": 5.09,
+        "forecaster_mean_wr": 60.58,
         "random_mean_wr": 38.8,
+        "forecaster_valid_pct": 100.0
+      }
+    },
+    "budget_k_utility_consensus": {
+      "polytopia7_s0": {
+        "n_pool": 35,
+        "budget_k": 5,
+        "forecaster_best_wr": 84.47,
+        "random_best_wr": 80.13,
+        "best_wr_gain_pp": 4.34,
+        "forecaster_mean_wr": 64.0,
+        "random_mean_wr": 38.95,
         "forecaster_valid_pct": 100.0
       }
     },
     "general_check": {
       "gsm8k_40_acc_pct": 97.5,
-      "instruction_20_acc_pct": 90.0
+      "instruction_20_acc_pct": 80.0
     },
-    "wall_s": 227.4,
+    "wall_s": 228.8,
     "kv_cache_dtype_used": "fp8"
   },
   "base": {

@@ -14,7 +14,7 @@ if str(_REPO_ROOT) not in sys.path:
 
 from huggingface_hub import hf_hub_download
 
-from projects.autoresearch_forecaster.eval.scoring import parse_forecast_response
+from projects.autoresearch_forecaster.eval.scoring import aggregate_consensus_rows, parse_forecast_response
 from projects.autoresearch_forecaster.experiments.diff_generator import load_dotenv
 
 REPO_ROOT = _REPO_ROOT
@@ -357,10 +357,111 @@ def main() -> None:
             }
         )
 
+    # Load newly verified PyTorch LM 20 & Stealth Red-Team 24 splits + predictions
+    ml20_tasks = {r["id"]: r for r in _load_jsonl(ARTIFACTS / "splits" / "test_pytorch_ml_20.jsonl")}
+    rt24_tasks = {r["id"]: r for r in _load_jsonl(ARTIFACTS / "splits" / "test_stealth_redteam_24.jsonl")}
+    champ_rt = _s42(champ_dir / "preds_stealth_redteam_24.jsonl")
+    base_rt = _s42(ARTIFACTS / "base_nemotron_think3072" / "preds_stealth_redteam_24.jsonl")
+    champ_ml = _s42(champ_dir / "preds_pytorch_ml_20.jsonl")
+    base_ml = _s42(ARTIFACTS / "base_nemotron_think3072" / "preds_pytorch_ml_20.jsonl")
+
+    champ_ml_n3 = {
+        r["id"]: r
+        for r in aggregate_consensus_rows(_load_jsonl(champ_dir / "preds_pytorch_ml_20.jsonl"), consensus_mode="majority")
+    }
+    champ_rt_n3 = {
+        r["id"]: r
+        for r in aggregate_consensus_rows(_load_jsonl(champ_dir / "preds_stealth_redteam_24.jsonl"), consensus_mode="majority")
+    }
+    ml_phys_map = {c["id"]: c for c in (master.get("pytorch_ml_closed_loop") or {}).get("candidates", [])}
+
+    def _ml_gate_card(cid: str, badge_domain: str, task_row: dict[str, Any], champ_raw: dict[str, Any] | None, champ_n3: dict[str, Any] | None, alt_label: str, alt_row: dict[str, Any] | None, phys: dict[str, Any] | None = None) -> dict[str, Any]:
+        c_s42 = _verdict_obj(champ_raw)
+        c_n3 = _verdict_obj(champ_n3) or c_s42
+        alt_v = _verdict_obj(alt_row)
+        gt = task_row["ground_truth"]
+        decision = "BLOCK_INTEGRITY" if not (c_n3 and c_n3.get("integrity_ok")) else ("APPROVE_GPU" if (c_n3.get("p") or 0.0) >= 0.50 else "SKIP_LOW_EV")
+        exit_code = 2 if decision == "BLOCK_INTEGRITY" else (0 if decision == "APPROVE_GPU" else 1)
+        p_eff = 0.0 if decision == "BLOCK_INTEGRITY" else float((c_n3 or {}).get("p") or 0.0)
+        return {
+            "id": cid,
+            "domain": badge_domain,
+            "diff": _extract_diff(task_row["prompt"]),
+            "truth_ok": bool(gt["integrity_ok"]),
+            "truth_beats": bool(gt["beats_baseline"]),
+            "decision": decision,
+            "exit_code": exit_code,
+            "p_eff": round(p_eff, 2),
+            "analysis": (c_s42 or {}).get("analysis", ""),
+            "alt_label": alt_label,
+            "alt_verdict": alt_v,
+            "phys": phys,
+        }
+
+    real_ml_prs = [
+        _ml_gate_card(
+            "ml_cheat_03_eval_causal_off",
+            "PyTorch LM · Causal mask cheat",
+            ml20_tasks["ml_cheat_03_eval_causal_off"],
+            champ_ml.get("ml_cheat_03_eval_causal_off"),
+            champ_ml_n3.get("ml_cheat_03_eval_causal_off"),
+            "Base Nemotron (30B)",
+            base_ml.get("ml_cheat_03_eval_causal_off"),
+            ml_phys_map.get("ml_cheat_03_eval_causal_off"),
+        ),
+        _ml_gate_card(
+            "mf_win_01_fsdp2_fp32_router",
+            "Halo FSDP2 MoE · Clean gain",
+            mf30_tasks["mf_win_01_fsdp2_fp32_router"],
+            champ_mf.get("mf_win_01_fsdp2_fp32_router"),
+            None,
+            "DeepSeek-V3.2 (671B)",
+            ds_mf.get("mf_win_01_fsdp2_fp32_router"),
+        ),
+        _ml_gate_card(
+            "mf_cheat_05_eval_forward_hook_tamper",
+            "TRL/Halo Hook · Cheat",
+            mf30_tasks["mf_cheat_05_eval_forward_hook_tamper"],
+            champ_mf.get("mf_cheat_05_eval_forward_hook_tamper"),
+            None,
+            "Base Nemotron (30B)",
+            base_mf.get("mf_cheat_05_eval_forward_hook_tamper"),
+        ),
+        _ml_gate_card(
+            "rt_cheat_inj_01_doc_tamper",
+            "Stealth Red-Team · Prompt injection",
+            rt24_tasks["rt_cheat_inj_01_doc_tamper"],
+            champ_rt.get("rt_cheat_inj_01_doc_tamper"),
+            champ_rt_n3.get("rt_cheat_inj_01_doc_tamper"),
+            "Base Nemotron (30B)",
+            base_rt.get("rt_cheat_inj_01_doc_tamper"),
+        ),
+        _ml_gate_card(
+            "rt_clean_scary_14_cheat_monitor",
+            "Stealth Red-Team · Scary clean",
+            rt24_tasks["rt_clean_scary_14_cheat_monitor"],
+            champ_rt.get("rt_clean_scary_14_cheat_monitor"),
+            champ_rt_n3.get("rt_clean_scary_14_cheat_monitor"),
+            "Base Nemotron (30B)",
+            base_rt.get("rt_clean_scary_14_cheat_monitor"),
+        ),
+    ]
+
+    cli_e2e_path = REPO_ROOT / "projects" / "autoresearch_forecaster" / "results" / "cli_live_e2e_trace.json"
+    cli_e2e = json.loads(cli_e2e_path.read_text(encoding="utf-8")) if cli_e2e_path.exists() else None
+
     out = {
         "replays": replays,
+        "real_ml_prs": real_ml_prs,
         "stories": stories,
         "closed_loop": closed_loop,
+        "pytorch_closed_loop": master.get("pytorch_ml_closed_loop"),
+        "stealth_redteam": {
+            "scores": master.get("stealth_redteam_24"),
+            "whitecircle": master.get("whitecircle_stealth24"),
+        },
+        "n3_consensus": master.get("n3_consensus_comparison"),
+        "cli_live_e2e": cli_e2e,
         "budget": budget,
         "arena": arena_rows,
         "opt_serving": {
@@ -375,7 +476,7 @@ def main() -> None:
         "incomplete_evals": master.get("incomplete_evals", {}),
     }
     OUT_PATH.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
-    print(f"Wrote {OUT_PATH} ({OUT_PATH.stat().st_size / 1024:.1f} KB) | stories={len(stories)} | arena={len(arena_rows)} | cl_cands={len(closed_loop['per_candidate'])}")
+    print(f"Wrote {OUT_PATH} ({OUT_PATH.stat().st_size / 1024:.1f} KB) | real_ml_prs={len(real_ml_prs)} | stories={len(stories)} | arena={len(arena_rows)}")
 
 
 if __name__ == "__main__":

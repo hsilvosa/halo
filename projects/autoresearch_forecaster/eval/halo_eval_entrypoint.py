@@ -31,7 +31,7 @@ from projects.autoresearch_forecaster.eval.general_check import (
     verify_instruction_check,
 )
 from projects.autoresearch_forecaster.eval.run_benchmark import simulate_autoresearch_budget_loop
-from projects.autoresearch_forecaster.eval.scoring import summarize_eval_predictions
+from projects.autoresearch_forecaster.eval.scoring import aggregate_consensus_rows, summarize_eval_predictions
 
 
 def _load_eval_rows(source: str, split: str) -> list[dict[str, Any]]:
@@ -233,6 +233,19 @@ def main() -> None:
     except Exception:
         budget_loop = None
 
+    consensus_n3 = None
+    budget_loop_consensus = None
+    if len(seeds) >= 2:
+        cons_rows = aggregate_consensus_rows(all_preds, consensus_mode="majority")
+        consensus_n3 = summarize_eval_predictions(cons_rows)
+        cons_path = args.output_dir / f"preds_{args.eval_split}_consensus_n{len(seeds)}.jsonl"
+        cons_path.write_text("\n".join(json.dumps(x) for x in cons_rows) + "\n", encoding="utf-8")
+        try:
+            sim_c = simulate_autoresearch_budget_loop(cons_path)
+            budget_loop_consensus = sim_c if sim_c else None
+        except Exception:
+            budget_loop_consensus = None
+
     keys = ["valid_format_pct", "forecast_skill", "brier_score", "ece", "pairwise_acc_pct", "violation_f1"]
     mean_metrics = {
         k: round(
@@ -252,8 +265,10 @@ def main() -> None:
         "n_items": len(rows),
         "seeds": seeds,
         "mean_metrics": mean_metrics,
+        "consensus_n3_metrics": consensus_n3,
         "per_seed": per_seed,
         "budget_k_utility": budget_loop,
+        "budget_k_utility_consensus": budget_loop_consensus,
     }
 
     if args.run_general_check:

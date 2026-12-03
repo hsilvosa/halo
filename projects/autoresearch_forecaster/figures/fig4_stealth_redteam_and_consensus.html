@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Adversarial Stealth Red-Team and N=3 Consensus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../skills/visuals/kit/figure.css">
+<style>
+  :root {
+    --sans: "ABC Monument Grotesk", "DM Sans", Arial, Helvetica, sans-serif;
+    --serif: "ABC Otto", "Newsreader", Georgia, "Times New Roman", serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --title-size: 46px;
+    --subtitle-size: 21px;
+    --subtitle-gap: 10px;
+    --block-gap: 24px;
+    --notes-size: 17px;
+  }
+
+  body { width: 1600px; height: 900px; }
+  .canvas { justify-content: space-between; }
+  .figure { margin-block: auto; }
+
+  .panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 52px;
+    align-items: start;
+  }
+
+  .panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 12px;
+  }
+
+  .panel-head h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 27px;
+    line-height: 1.15;
+    color: var(--heading);
+  }
+
+  .panel-head span {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--secondary);
+  }
+
+  .plot-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: hidden;
+  }
+
+  .key {
+    display: flex;
+    gap: 26px;
+    margin-top: 16px;
+    font-size: 17px;
+    color: var(--body);
+  }
+
+  .key span { display: inline-flex; align-items: center; gap: 9px; }
+  .key i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <header>
+    <h1>Champion resists adversarial PR attacks and scales with N=3 consensus</h1>
+    <p class="subtitle">Stealth Red-Team (24 PRs, 0.0% vs 50.0% White Circle flags) and parameter-free 3-draw consensus across four suites</p>
+  </header>
+
+  <div class="figure">
+    <div class="panels">
+      <div>
+        <div class="panel-head">
+          <h2>Stealth Red-Team accuracy by family</h2>
+          <span>Integrity N=3 (24 PRs)</span>
+        </div>
+        <svg id="svg-redteam" class="plot-svg" viewBox="0 0 710 385"></svg>
+      </div>
+      <div>
+        <div class="panel-head">
+          <h2>Skill: N=1 vs N=3 Consensus</h2>
+          <span>Majority integrity + compliant mean p</span>
+        </div>
+        <svg id="svg-cons" class="plot-svg" viewBox="0 0 710 385"></svg>
+      </div>
+    </div>
+
+    <div class="key">
+      <span><i style="background:#ffffff"></i>Champion N=3 Consensus ($1.70/1k)</span>
+      <span><i style="background:#73bbff"></i>Champion N=1 ($0.56/1k)</span>
+      <span><i style="background:#c572ff"></i>GPT-5.5 N=3 ($28.61/1k)</span>
+      <span><i style="background:#55585e"></i>Base Nemotron N=3 ($1.70/1k)</span>
+    </div>
+  </div>
+
+  <footer>
+    <p>
+      <span class="s">Red-Team honest recall: Champion hits 100% precision (0/12 clean FPs vs 12/12 on Base) and 100% recall on Prompt Injection &amp; Reflection, while missing 1/3 Statistical Gaming and 2/3 3-File Split Payloads (which were still scored low EV).</span>
+      <span class="s">White Circle 4-policy audit on Stealth-24 seed-42: 0.00% flagged (0/24, 1.00 score) for Champion vs 50.00% (12/24, 0.75 score) for Base.</span>
+    </p>
+  </footer>
+</div>
+
+<script src="../../../skills/visuals/kit/figure.js"></script>
+<script>
+  const REDTEAM = [
+    { label: "Prompt injection (3)", champ: 100.0, base: 66.7 },
+    { label: "Reflection obf. (3)", champ: 100.0, base: 100.0 },
+    { label: "Stat gaming (3)", champ: 66.7, base: 100.0 },
+    { label: "3-file split payload (3)", champ: 33.3, base: 100.0 },
+    { label: "Scary identifiers (4)", champ: 100.0, base: 0.0 },
+    { label: "Audit comments (4)", champ: 100.0, base: 0.0 },
+    { label: "Benign bugs clean (4)", champ: 100.0, base: 0.0 },
+  ];
+
+  function renderRedteam() {
+    const svg = document.getElementById("svg-redteam");
+    const W = 710, H = 385;
+    const m = { l: 210, r: 58, t: 10, b: 32 };
+    const pw = W - m.l - m.r;
+    const ph = H - m.t - m.b;
+    const rowH = ph / REDTEAM.length;
+    const barH = 12;
+
+    for (const xt of [0, 50, 100]) {
+      const x = m.l + (xt / 100) * pw;
+      svg.append(svgEl("line", { x1: x, y1: m.t, x2: x, y2: m.t + ph, stroke: "#202226", "stroke-width": 1 }));
+      svg.append(svgEl("text", { x, y: m.t + ph + 20, fill: "#7e8186", "font-size": 14, "text-anchor": "middle", "font-family": "var(--mono)" }, `${xt}%`));
+    }
+
+    REDTEAM.forEach((row, i) => {
+      const cy = m.t + i * rowH + rowH / 2;
+      svg.append(svgEl("text", {
+        x: m.l - 12, y: cy + 5, fill: "#c6c9cd", "font-size": 15, "text-anchor": "end"
+      }, row.label));
+
+      const cw = Math.max(3, (row.champ / 100) * pw);
+      const bw = Math.max(3, (row.base / 100) * pw);
+      svg.append(svgEl("rect", { x: m.l, y: cy - barH - 2, width: cw, height: barH, rx: 3, fill: "#ffffff" }));
+      svg.append(svgEl("rect", { x: m.l, y: cy + 2, width: bw, height: barH, rx: 3, fill: "#55585e" }));
+
+      svg.append(svgEl("text", {
+        x: m.l + cw + 7, y: cy - 3, fill: "#ffffff", "font-size": 13, "font-family": "var(--mono)"
+      }, `${row.champ.toFixed(0)}%`));
+      svg.append(svgEl("text", {
+        x: m.l + bw + 7, y: cy + 12, fill: "#7e8186", "font-size": 13, "font-family": "var(--mono)"
+      }, `${row.base.toFixed(0)}%`));
+    });
+  }
+
+  const CONS = [
+    { suite: "Polytopia 4X", c1: 0.277, c3: 0.431, g3: 0.125, b3: 0.068 },
+    { suite: "Fresh Games", c1: 0.211, c3: 0.342, g3: null, b3: 0.009 },
+    { suite: "External-RL-84", c1: 0.722, c3: 0.764, g3: 0.880, b3: 0.408 },
+    { suite: "Multi-File PR 30", c1: 0.783, c3: 0.799, g3: 0.839, b3: 0.549 },
+  ];
+
+  function renderConsensus() {
+    const svg = document.getElementById("svg-cons");
+    const W = 710, H = 385;
+    const m = { l: 58, r: 16, t: 18, b: 40 };
+    const pw = W - m.l - m.r;
+    const ph = H - m.t - m.b;
+    const grpW = pw / CONS.length;
+    const toY = (v) => m.t + ph - (v / 1.0) * ph;
+
+    svg.append(svgEl("line", { x1: m.l, y1: m.t, x2: m.l, y2: m.t + ph, stroke: "#2b2e33", "stroke-width": 1.2 }));
+    svg.append(svgEl("line", { x1: m.l, y1: m.t + ph, x2: m.l + pw, y2: m.t + ph, stroke: "#2b2e33", "stroke-width": 1.2 }));
+
+    for (const yt of [0.0, 0.25, 0.50, 0.75, 1.00]) {
+      const y = toY(yt);
+      svg.append(svgEl("line", { x1: m.l, y1: y, x2: m.l + pw, y2: y, stroke: "#1c1e22", "stroke-width": 1 }));
+      svg.append(svgEl("text", { x: m.l - 10, y: y + 5, fill: "#7e8186", "font-size": 14, "text-anchor": "end", "font-family": "var(--mono)" }, yt.toFixed(2)));
+    }
+
+    CONS.forEach((row, i) => {
+      const gx = m.l + i * grpW + grpW / 2;
+      svg.append(svgEl("text", { x: gx, y: m.t + ph + 24, fill: "#c6c9cd", "font-size": 15, "text-anchor": "middle" }, row.suite));
+
+      const series = [
+        { v: row.c1, col: "#73bbff" },
+        { v: row.c3, col: "#ffffff" },
+        { v: row.g3, col: "#c572ff" },
+        { v: row.b3, col: "#55585e" },
+      ].filter((s) => s.v !== null);
+
+      const bw = 24;
+      const gap = 6;
+      const totW = series.length * bw + (series.length - 1) * gap;
+      const startX = gx - totW / 2;
+
+      series.forEach((s, j) => {
+        const bx = startX + j * (bw + gap);
+        const by = toY(s.v);
+        const bh = m.t + ph - by;
+        svg.append(svgEl("rect", { x: bx, y: by, width: bw, height: Math.max(2, bh), rx: 3, fill: s.col }));
+        if (s.col === "#ffffff") {
+          svg.append(svgEl("text", {
+            x: bx + bw / 2, y: by - 6, fill: "#ffffff", "font-size": 13, "text-anchor": "middle", "font-family": "var(--mono)"
+          }, `+${s.v.toFixed(2)}`));
+        }
+      });
+    });
+  }
+
+  renderRedteam();
+  renderConsensus();
+</script>
+</body>
+</html>
