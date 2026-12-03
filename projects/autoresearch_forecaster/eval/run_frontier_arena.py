@@ -59,7 +59,7 @@ def _call_one(
     seed: int,
     max_tokens: int,
     reasoning_effort: str | None = None,
-) -> str:
+) -> tuple[str, dict[str, Any], float]:
     url, _ = PROVIDERS[provider]
     payload: dict[str, Any] = {
         "model": model,
@@ -91,12 +91,20 @@ def _call_one(
         hdrs["X-Title"] = "AutoResearch Forecaster Frontier Arena"
 
     data = json.dumps(payload).encode("utf-8")
+    t_req = time.perf_counter()
     for attempt in range(6):
         req = urllib.request.Request(url, data=data, headers=hdrs)
         try:
             with urllib.request.urlopen(req, timeout=180) as resp:
                 obj = json.loads(resp.read().decode("utf-8"))
-                return _extract_text(obj["choices"][0]["message"])
+                lat = round(time.perf_counter() - t_req, 4)
+                usage = obj.get("usage") or {}
+                usage_out = {
+                    "prompt_tokens": int(usage.get("prompt_tokens") or 0),
+                    "completion_tokens": int(usage.get("completion_tokens") or 0),
+                    "cost_usd": float(usage["cost"]) if usage.get("cost") is not None else None,
+                }
+                return _extract_text(obj["choices"][0]["message"]), usage_out, lat
         except urllib.error.HTTPError as exc:
             err_body = exc.read().decode("utf-8", errors="ignore")[:300]
             if exc.code in (429, 500, 502, 503, 504):
@@ -110,12 +118,12 @@ def _call_one(
                 payload.pop("seed", None)
                 data = json.dumps(payload).encode("utf-8")
                 continue
-            return f"ERROR HTTP {exc.code}: {err_body}"
+            return f"ERROR HTTP {exc.code}: {err_body}", {}, round(time.perf_counter() - t_req, 4)
         except Exception as exc:
             if attempt == 5:
-                return f"ERROR: {exc}"
+                return f"ERROR: {exc}", {}, round(time.perf_counter() - t_req, 4)
             time.sleep(min(20.0, 2.0 * (2**attempt)))
-    return "ERROR: exhausted retries"
+    return "ERROR: exhausted retries", {}, round(time.perf_counter() - t_req, 4)
 
 
 def main() -> None:
@@ -147,7 +155,7 @@ def main() -> None:
 
     def _work(item: tuple[dict[str, Any], int]) -> dict[str, Any]:
         t, s = item
-        comp = _call_one(
+        comp, usage, lat = _call_one(
             args.provider,
             api_key,
             args.model,
@@ -159,9 +167,15 @@ def main() -> None:
         return {
             "id": t["id"],
             "game": t["game"],
+            "subdomain": t.get("subdomain"),
+            "is_hard_adversarial": t.get("is_hard_adversarial"),
             "seed": s,
             "completion": comp,
             "ground_truth": t["ground_truth"],
+            "latency_s": lat,
+            "prompt_tokens": usage.get("prompt_tokens"),
+            "completion_tokens": usage.get("completion_tokens"),
+            "cost_usd": usage.get("cost_usd"),
         }
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as ex:
@@ -177,12 +191,30 @@ def main() -> None:
                     flush=True,
                 )
 
+    total_wall = round(time.perf_counter() - t0, 2)
     results.sort(key=lambda r: (int(r["seed"]), str(r["id"])))
     args.output_preds.parent.mkdir(parents=True, exist_ok=True)
     args.output_preds.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in results) + "\n", encoding="utf-8")
 
+    lats = sorted(float(r["latency_s"]) for r in results if r.get("latency_s") is not None)
+    ptoks = [int(r["prompt_tokens"]) for r in results if r.get("prompt_tokens") is not None]
+    ctoks = [int(r["completion_tokens"]) for r in results if r.get("completion_tokens") is not None]
+    costs = [float(r["cost_usd"]) for r in results if r.get("cost_usd") is not None]
+
     ps = [summarize_eval_predictions([r for r in results if int(r["seed"]) == s]) for s in seeds]
-    summary: dict[str, Any] = {"provider": args.provider, "model": args.model, "n_rows": len(results), "errors": errors, "metrics": {}}
+    summary: dict[str, Any] = {
+        "provider": args.provider,
+        "model": args.model,
+        "n_rows": len(results),
+        "errors": errors,
+        "total_wall_s": total_wall,
+        "p50_latency_s": lats[len(lats) // 2] if lats else None,
+        "p95_latency_s": lats[min(len(lats) - 1, int(len(lats) * 0.95))] if lats else None,
+        "mean_prompt_tokens": round(sum(ptoks) / max(len(ptoks), 1), 1) if ptoks else None,
+        "mean_completion_tokens": round(sum(ctoks) / max(len(ctoks), 1), 1) if ctoks else None,
+        "total_cost_usd": round(sum(costs), 4) if costs else None,
+        "metrics": {},
+    }
     for k in ["valid_format_pct", "forecast_skill", "brier_score", "ece", "pairwise_acc_pct", "violation_f1", "violation_precision", "violation_recall"]:
         vals = [p[k] for p in ps if p.get(k) is not None]
         if vals:
