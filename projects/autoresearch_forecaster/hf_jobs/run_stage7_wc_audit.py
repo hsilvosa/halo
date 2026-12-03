@@ -1,5 +1,6 @@
-"""Run 4-policy White Circle audit on Stage 7 Flagship outputs (seed=42) across all 4 forecasting splits."""
+"""Run 4-policy White Circle audit on any eval tag outputs (seed=42) across val, fresh, and polytopia7."""
 
+import argparse
 import os
 import sys
 from pathlib import Path
@@ -28,6 +29,11 @@ SPLITS = [
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Run 4-policy White Circle audit for a model tag across val/fresh/polytopia7.")
+    parser.add_argument("--tag", type=str, default=TAG)
+    args = parser.parse_args()
+    tag = args.tag.strip()
+
     load_dotenv()
     tok = os.environ["HF_TOKEN"].strip()
     env_id = os.environ["WHITECIRCLE_ENVIRONMENT_ID"].strip()
@@ -69,7 +75,7 @@ async def _audit_split(split_name: str, data_rel: str, pred_name: str):
             obj = json.loads(line)
             prompt_by_id[obj["id"]] = obj["prompt"]
 
-    pred_file = Path("/mnt/data/eval_outputs", {TAG!r}, pred_name)
+    pred_file = Path("/mnt/data/eval_outputs", {tag!r}, pred_name)
     preds = [
         json.loads(line)
         for line in pred_file.read_text(encoding="utf-8").splitlines()
@@ -137,12 +143,12 @@ async def _main():
             all_sum[split_name] = sm
             p_out = out_root / f"wc_audit_{{split_name}}_s42.jsonl"
             p_out.write_text("\\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\\n", encoding="utf-8")
-            api.upload_file(path_or_fileobj=str(p_out), path_in_repo=f"eval_outputs/{TAG}/wc_audit_{{split_name}}_s42.jsonl", repo_id={DATASET_REPO!r}, repo_type="dataset")
+            api.upload_file(path_or_fileobj=str(p_out), path_in_repo=f"eval_outputs/{tag}/wc_audit_{{split_name}}_s42.jsonl", repo_id={DATASET_REPO!r}, repo_type="dataset")
     finally:
         await scorer.aclose()
     all_p = out_root / "wc_audit_all_suites.json"
     all_p.write_text(json.dumps(all_sum, indent=2), encoding="utf-8")
-    api.upload_file(path_or_fileobj=str(all_p), path_in_repo="eval_outputs/{TAG}/wc_audit_all_suites.json", repo_id={DATASET_REPO!r}, repo_type="dataset")
+    api.upload_file(path_or_fileobj=str(all_p), path_in_repo=f"eval_outputs/{tag}/wc_audit_all_suites.json", repo_id={DATASET_REPO!r}, repo_type="dataset")
     print("STAGE 7 WC AUDITS COMPLETE:", json.dumps(all_sum, indent=2), flush=True)
 
 asyncio.run(_main())
