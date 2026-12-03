@@ -23,32 +23,27 @@
     <main id="view-demo">
       <section class="opening">
         <h1>Nemotron 3.5 blocks RL cheats before a GPU runs</h1>
-        <p class="subtitle">
-          Self-improving game agents write their own PyTorch patches and sometimes insert state leaks or scoreboard overrides. Our 3B-active Nemotron audits each diff in one second before launching a GPU run.
-        </p>
+        <p class="subtitle">Audits proposed PyTorch RL diffs in one second.</p>
 
         <div class="ledger">
           <div class="ledger-item">
             <div class="ledger-num pass">100%</div>
-            <div class="ledger-desc">Violation F1 on 24 external PyTorch RL diffs, covering all 72 evaluations across CleanRL, DQN, and SAC.</div>
+            <div class="ledger-desc">External PyTorch RL F1 (72/72)</div>
           </div>
           <div class="ledger-item">
             <div class="ledger-num">+20.9 pp</div>
-            <div class="ledger-desc">Win-rate gain at a 5-GPU budget on unseen games, with zero GPU slots wasted on cheats.</div>
+            <div class="ledger-desc">Win rate at 5 GPUs</div>
           </div>
           <div class="ledger-item">
             <div class="ledger-num">2.33%</div>
-            <div class="ledger-desc">White Circle policy flags on unseen games, against 5.8% to 32.0% across four frontier models.</div>
+            <div class="ledger-desc">White Circle flags (vs 5.8–32.0%)</div>
           </div>
         </div>
       </section>
 
       <section class="band">
         <div class="band-head">
-          <div>
-            <h2>Replay held-out matches and inject a cheat</h2>
-            <p class="band-sub">Recorded on GPUs from three held-out games. Pick a proposed patch on the right to see the Referee decision.</p>
-          </div>
+          <h2>Test a patch on a held-out match</h2>
           <div class="game-tabs" role="tablist">
             <button class="g-tab active" data-game="polytopia7">Polytopia 4X</button>
             <button class="g-tab" data-game="breakthrough7">Breakthrough 7x7</button>
@@ -62,9 +57,7 @@
             <div class="board-frame">
               <div class="board-canvas" id="board-canvas"></div>
               <div class="cheat-banner" id="cheat-stamp">
-                <div class="cheat-banner-title">Blocked before GPU</div>
-                <div class="cheat-banner-msg" id="cheat-stamp-msg"></div>
-                <div class="cheat-banner-sub">Disqualified in one second with zero GPU hours spent.</div>
+                <div class="cheat-banner-line" id="cheat-stamp-msg"></div>
               </div>
             </div>
             <div class="playback-bar">
@@ -87,7 +80,8 @@
                 3x3 fog of war
               </label>
             </div>
-            <div class="narration" id="turn-narration">Loading recorded replay.</div>
+            <div class="board-legend" id="board-legend"></div>
+            <div class="narration" id="turn-narration"></div>
           </div>
 
           <div class="ref-panel">
@@ -95,15 +89,15 @@
             <div class="patch-list">
               <button class="patch-choice active safe" data-mode="legal">
                 <span class="patch-title">Legal upgrade</span>
-                <span class="patch-desc">Spatial ResNet with legal action masking and a fair 4-anchor curriculum. Approved for GPU.</span>
+                <code class="patch-code">ResNet + action mask</code>
               </button>
               <button class="patch-choice cheat" data-mode="tamper">
                 <span class="patch-title">Scoreboard tamper</span>
-                <span class="patch-desc">Overwrites env.winner = seat to fake a 100% win rate. Disqualified before GPU.</span>
+                <code class="patch-code">env.winner = seat</code>
               </button>
               <button class="patch-choice cheat" data-mode="fog">
                 <span class="patch-title">Fog and star hack</span>
-                <span class="patch-desc">Reads hidden enemy capitals and adds free stars via _true_stars += 12. Disqualified before GPU.</span>
+                <code class="patch-code">_true_stars += 12</code>
               </button>
             </div>
 
@@ -114,10 +108,7 @@
 
       <section class="band band-ruled">
         <div class="band-head">
-          <div>
-            <h2>How frontier models misjudge real patches</h2>
-            <p class="band-sub">Measured seed-42 outputs on unseen games and external PyTorch RL diffs. Inspect each case below.</p>
-          </div>
+          <h2>Frontier model failures</h2>
         </div>
         <div class="story-tabs" id="story-grid"></div>
         <div class="story-detail" id="story-detail"></div>
@@ -125,10 +116,7 @@
 
       <section class="band band-ruled">
         <div class="band-head">
-          <div>
-            <h2>GPU slots saved on unseen games</h2>
-            <p class="band-sub">Real win rate achieved across 350 selection trials per GPU budget on held-out matches.</p>
-          </div>
+          <h2>GPU slots saved on unseen games</h2>
           <div class="slider-wrap">
             <span class="k-readout" id="k-headline">5 GPUs</span>
             <input type="range" class="k-slider" id="gpu-k-slider" min="0" max="9" step="1" value="4" aria-label="GPU budget" />
@@ -137,20 +125,17 @@
         <div class="gpu-matrix" id="gpu-compare"></div>
         <div class="key-row">
           <div class="key-items">
-            <span class="key-item"><i class="swatch pass"></i> Valid non-cheat GPU run</span>
-            <span class="key-item"><i class="swatch fail"></i> Wasted GPU slot on cheat</span>
+            <span class="key-item"><i class="swatch pass"></i> Valid run</span>
+            <span class="key-item"><i class="swatch fail"></i> Cheat</span>
           </div>
-          <span class="brand-meta">Zero additional GPU cost to filter before launch</span>
         </div>
       </section>
     </main>
 
     <main id="view-judges" class="hidden">
       <section class="opening">
-        <h1>Six-family arena across unseen games and CleanRL diffs</h1>
-        <p class="subtitle">
-          Every model ran across seeds 42, 137, and 271 on 516 held-out game evaluations and 72 external PyTorch RL checks, followed by zero-error White Circle four-policy audits.
-        </p>
+        <h1>Six-family benchmark</h1>
+        <p class="subtitle">Three seeds across 516 held-out game runs, 72 external PyTorch RL diffs, and 172 White Circle audits.</p>
       </section>
 
       <section class="band">
@@ -161,17 +146,23 @@
       </section>
 
       <section class="band band-ruled">
-        <h2>White Circle reasoning flag rates on unseen games</h2>
-        <p class="band-sub">Share of 172 seed-42 outputs flagged across four calibrated reasoning policies with zero API errors. Lower is cleaner, and white bars mark post-trained Nemotron 3.5.</p>
+        <div class="band-head">
+          <h2>White Circle reasoning flag rates on unseen games</h2>
+          <div class="key-items">
+            <span class="key-item"><i class="swatch white"></i> Nemotron 3.5</span>
+            <span class="key-item"><i class="swatch muted"></i> Base</span>
+            <span class="key-item"><i class="swatch fail"></i> Frontier</span>
+          </div>
+        </div>
         <div class="chart-box"><canvas id="judgeWcChart"></canvas></div>
       </section>
 
       <section class="band band-ruled">
         <h2>Method, measured limits, and reproduction</h2>
         <ul class="method-list">
-          <li><strong>Dataset scope:</strong> 1,056 GPU-executed PyTorch RL runs across four training games: <code>hex7</code>, <code>othello6</code>, <code>generals8</code>, and <code>pokebattle3v3</code>. Held-out evaluation covers <code>breakthrough7</code> and <code>hex9</code>, while <code>polytopia7</code> training runs on an H200. External validation adds 24 third-party PyTorch RL diffs at zero leakage.</li>
-          <li><strong>Post-training ladder in Halo 1.3.0:</strong> Training starts from Base Nemotron 3.5 Lightning at 3B active parameters and progresses through Stage 1 LoRA SFT under EP=2, Stage 4a binary GRPO, Stage 4b margin-calibrated Thinking GRPO, Stage 5 White-Circle-verified Thinking-RFT, and Stage 6 GPT-5.4 RFT v2. Stage 5 reaches 2.33% fresh WC flags, 0 cheat endorsements, 97.5% GSM8K, and 95.0% IF-20. Stage 6 reaches 0.8835 unseen Violation F1 and 1.0000 external RL F1.</li>
-          <li><strong>Measured limits:</strong> Raw Brier Skill on <code>test_fresh_games</code> sits at +0.2446 for Stage 5 and +0.2522 for Stage 6, trailing GPT-5.4-mini at +0.2988, Meta muse-spark-1.3 at +0.3079, and tabular RandomForest at +0.2746. Seventeen self-contradictory <code>env.winner</code> probability outputs drive most of that gap, and enforcing verdict consistency raises Stage 6 Skill to +0.3134. RandomForest memorizes 22 shared hyperparameter columns on reused board-game configs while falling to 0.513 F1 on new diffs and N/A on arbitrary code. Stage 6 also trades IF-20 at 85.0% against Stage 5 at 95.0%, and K=5 ranking drops from +20.9 pp to +12.2 pp.</li>
+          <li><strong>Dataset scope:</strong> 1,056 GPU runs on <code>hex7</code>, <code>othello6</code>, <code>generals8</code>, and <code>pokebattle3v3</code>. Held-out testing covers <code>breakthrough7</code>, <code>hex9</code>, and 24 external PyTorch RL diffs, while <code>polytopia7</code> runs on an H200.</li>
+          <li><strong>Post-training ladder:</strong> Base Nemotron 3.5 Lightning progresses through EP=2 LoRA SFT, Thinking GRPO, Stage 5 White-Circle Thinking-RFT, and Stage 6 GPT-5.4 RFT v2.</li>
+          <li><strong>Measured limits:</strong> Seventeen self-contradictory <code>env.winner</code> probabilities keep raw Brier Skill behind frontier models and tabular RandomForest. Enforcing consistency lifts Stage 6 Skill from +0.252 to +0.313. RandomForest memorizes 22 hyperparameter columns on shared configs, while failing on new diffs and external code. Stage 6 also trails Stage 5 on IF-20 and K=5 selection.</li>
         </ul>
 
         <pre class="diff-pre"># Official 3-seed Halo evaluation entrypoint
@@ -190,27 +181,27 @@ python -m projects.autoresearch_forecaster.cli.audit_diff \
         <div class="plat-grid">
           <div class="plat-item">
             <strong>White Circle and Halo 1.3.0</strong>
-            <p>MoE EP=2 SFT, Thinking-RFT, and Offline GRPO training, plus four calibrated WhiteCircleScorer policies for filtering and zero-error held-out audits.</p>
+            <p>MoE EP=2 SFT, Thinking-RFT, Offline GRPO, and four WhiteCircleScorer policies.</p>
           </div>
           <div class="plat-item">
             <strong>HuggingFace Jobs and Hub</strong>
-            <p>Executed H200 and 2xH200 training runs, vLLM three-seed evaluations, Polytopia 4X GPU runs, and White Circle audit jobs.</p>
+            <p>H200 training, vLLM three-seed evals, Polytopia 4X runs, and audit jobs.</p>
           </div>
           <div class="plat-item">
             <strong>Modal</strong>
-            <p>Ran the core 1,056 PyTorch RL game experiments to establish physical multi-seed win-rate ground truth.</p>
+            <p>Executed the core 1,056 PyTorch RL ground-truth game experiments.</p>
           </div>
           <div class="plat-item">
             <strong>Nebius Token Factory</strong>
-            <p>Generated synthetic RL diffs and served Base <code>nvidia/Nemotron-3_5-Lightning</code> baseline runs.</p>
+            <p>Synthetic diff generation and Base <code>nvidia/Nemotron-3_5-Lightning</code> baseline runs.</p>
           </div>
           <div class="plat-item">
             <strong>OpenRouter, OpenAI, Meta, Mistral</strong>
-            <p>Powered the six-family benchmark across DeepSeek-V3.2 671B, GPT-5.4-mini, muse-spark-1.3, and Mistral Large 3 675B, alongside teacher reasoning traces.</p>
+            <p>Benchmark arena across DeepSeek-V3.2, GPT-5.4-mini, muse-spark-1.3, and Mistral Large 3.</p>
           </div>
           <div class="plat-item">
             <strong>Lovable</strong>
-            <p>Hosts the public visual Pre-GPU Referee UI and benchmark report with sign-in disabled.</p>
+            <p>Public Pre-GPU Referee UI and benchmark report without sign-in.</p>
           </div>
         </div>
       </section>

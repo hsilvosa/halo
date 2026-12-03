@@ -1,6 +1,6 @@
 Build a minimal, editorial-grade research web app called "Pre-GPU Referee — Nemotron 3.5 Lightning (3B active)" for the White Circle Halo Competition (ft-nemotron track, Team lead: @hsilvosa).
 
-AESTHETIC & DESIGN SYSTEM (STRICT ANTI-AI-SLOP RULES):
+AESTHETIC & DESIGN SYSTEM (STRICT ANTI-AI-SLOP & ZERO-REPETITION RULES):
 Follow the White Circle / Halo research figure specification (`skills/visuals`):
 - Colors ONLY from this token set:
   * Canvas background: `#000000` (pure black)
@@ -9,9 +9,13 @@ Follow the White Circle / Halo research figure specification (`skills/visuals`):
   * Semantic-only status colors: `#8ce99a` (green = valid / pass / approved), `#ff73c9` (pink = cheat / violation / rejected)
   * Categorical board/series colors: `#73bbff` (Legal AI / Blue side), `#c572ff` (Anchor opponent / Violet side), `#7287ff`
 - Typography:
-  * Headings (`h1`, `h2`, `h3`): `"Newsreader"` (or `"ABC Otto"`), weight 400 (NEVER bold headings), sentence case, tight tracking (`-0.025em` on `h1`).
-  * Body & UI: `"DM Sans"` (or `"ABC Monument Grotesk"`), weights 400 and 500 only.
+  * Headings (`h1`, `h2`, `h3`): `"Newsreader"`, weight 400 (NEVER bold headings), sentence case, tight tracking (`-0.025em` on `h1`).
+  * Body & UI: `"DM Sans"`, weights 400 and 500 only.
   * Metrics, counters, diffs: `"IBM Plex Mono"`, with `font-variant-numeric: tabular-nums`.
+- ZERO REPETITION RULE:
+  * State every fact ONCE. Never repeat the same explanation in a subtitle, button description, board banner, and verdict paragraph simultaneously.
+  * Omit section subtitles (`band-sub`) whenever the heading and interactive controls are already self-explanatory.
+  * Use concise inline SVG legends (`Warrior`, `Archer`, `Knight`, `Capital`, `Village`, `Mountain`) instead of multi-sentence prose.
 - EXPLICITLY BANNED (do not include anywhere):
   * NO dark navy/slate gradients (`#070b14`, `#0f172a`, `#38bdf8`, neon cyan/emerald gradient hero text)
   * NO yellow or red colors
