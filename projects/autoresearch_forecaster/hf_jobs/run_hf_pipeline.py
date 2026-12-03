@@ -797,12 +797,13 @@ with (out_dir / "grpo_v2_run_a_calibrated.jsonl").open("w", encoding="utf-8") as
                 continue
             msg = comp_msgs[0] if comp_msgs else {{}}
             final_txt = msg.get("content", "")
-            full_txt = (("<think>\\n" + msg["reasoning_content"] + "</think>\\n" + final_txt) if "reasoning_content" in msg else final_txt)
+            full_txt = (("<think>\\n" + msg["reasoning_content"] + "</think>" + final_txt) if "reasoning_content" in msg and msg["reasoning_content"] is not None else final_txt)
             sa_d = score_calibrated_grpo_v2(full_txt, gt, whitecircle_score=None, require_closed_think=True)
             sb_d = score_calibrated_grpo_v2(full_txt, gt, whitecircle_score=float(wc_r), require_closed_think=True)
             if sa_d["consistency_penalty"] > 0:
                 contradictions_caught += 1
-            kept.append(comp_msgs)
+            # Emit uniform 2-key {{role, content}} schema so datasets/Arrow never mismatches nested struct fields in Halo offline GRPO.
+            kept.append([{{"role": "assistant", "content": full_txt}}])
             ra.append(sa_d["reward"])
             rb.append(sb_d["reward"])
             if sa_d["valid_format"]:
