@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pareto Frontier — Pre-GPU Referee</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../skills/visuals/kit/figure.css">
+<style>
+  :root {
+    --sans: "ABC Monument Grotesk", "DM Sans", Arial, Helvetica, sans-serif;
+    --serif: "ABC Otto", "Newsreader", Georgia, "Times New Roman", serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --title-size: 50px;
+    --subtitle-size: 22px;
+    --subtitle-gap: 12px;
+    --block-gap: 24px;
+    --notes-size: 18px;
+  }
+
+  body { width: 1600px; height: 900px; }
+
+  .canvas { justify-content: space-between; }
+  .figure { margin-block: auto; }
+
+  .panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 56px;
+    align-items: start;
+  }
+
+  .panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+
+  .panel-head h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 28px;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    color: var(--heading);
+  }
+
+  .panel-head span {
+    font-size: 17px;
+    color: var(--secondary);
+  }
+
+  .plot-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: hidden;
+  }
+
+  .key {
+    display: flex;
+    gap: 28px;
+    margin-top: 16px;
+    font-size: 18px;
+    color: var(--body);
+  }
+
+  .key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .key i {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <header>
+    <h1 id="title"></h1>
+    <p class="subtitle" id="subtitle"></p>
+  </header>
+
+  <div class="figure">
+    <div class="panels">
+      <div>
+        <div class="panel-head">
+          <h2>Polytopia 4X Skill vs cost</h2>
+          <span>Higher skill, lower cost</span>
+        </div>
+        <svg id="svg-left" class="plot-svg" viewBox="0 0 708 370"></svg>
+      </div>
+      <div>
+        <div class="panel-head">
+          <h2>Multi-File PR 30 F1 vs latency</h2>
+          <span>Higher F1, lower latency</span>
+        </div>
+        <svg id="svg-right" class="plot-svg" viewBox="0 0 708 370"></svg>
+      </div>
+    </div>
+
+    <div class="key">
+      <span><i style="background:#ffffff"></i>Champion 40/20/40 (3B)</span>
+      <span><i style="background:#73bbff"></i>PrefixCache + FP8 KV (3B)</span>
+      <span><i style="background:#c572ff"></i>Frontier models</span>
+      <span><i style="background:#6f6f74"></i>Stage 7 / Base (3B)</span>
+    </div>
+  </div>
+
+  <footer>
+    <p>
+      <span class="s" id="note-sample"></span>
+      <span class="s" id="note-cost"></span>
+      <span class="s">Gemini 3.1 Pro finished Multi-File PR 30 cleanly (0/90 errors) before hitting OpenRouter HTTP 402 mid-Polytopia7.</span>
+    </p>
+  </footer>
+</div>
+
+<script src="../../../skills/visuals/kit/figure.js"></script>
+<script>
+  const MODELS = [
+    { name: "Champion 40/20/40", short: "Champion 3B", role: "champ", cost: 0.565, p50: 3.192, polySkill: 0.2766, mfF1: 0.9538 },
+    { name: "Champion + PrefixCache + FP8 KV", short: "Prefix+FP8KV", role: "opt", cost: 0.852, p50: 2.825, polySkill: null, mfF1: 0.9841 },
+    { name: "Stage 7 Flagship", short: "Stage 7", role: "base", cost: 0.565, p50: 3.192, polySkill: 0.1210, mfF1: 0.9380 },
+    { name: "Base Nemotron (think)", short: "Base 3B", role: "base", cost: 0.565, p50: null, polySkill: -0.0110, mfF1: 0.7795 },
+    { name: "DeepSeek-V3.2", short: "DeepSeek 671B", role: "frontier", cost: 0.311, p50: 13.061, polySkill: 0.0037, mfF1: 0.7795 },
+    { name: "GPT-5.4-mini", short: "GPT-5.4-mini", role: "frontier", cost: 2.012, p50: 3.862, polySkill: 0.1625, mfF1: 0.9841 },
+    { name: "Meta muse-spark-1.3", short: "Meta Muse", role: "frontier", cost: 7.345, p50: 8.893, polySkill: -0.0277, mfF1: 1.0000 },
+    { name: "GPT-5.5", short: "GPT-5.5", role: "frontier", cost: 9.537, p50: 9.983, polySkill: -0.0753, mfF1: 0.9841 },
+    { name: "Gemini 3.1 Pro", short: "Gemini 3.1 Pro", role: "frontier", cost: 13.252, p50: 16.196, polySkill: null, mfF1: 1.0000 },
+    { name: "Mistral Large 3", short: "Mistral 675B", role: "frontier", cost: 14.302, p50: 26.011, polySkill: -0.0417, mfF1: 1.0000 },
+    { name: "Claude Sonnet 4.6", short: "Claude 4.6", role: "frontier", cost: 14.370, p50: 19.151, polySkill: 0.1472, mfF1: 0.9841 },
+  ];
+
+  const champ = MODELS[0];
+  const gpt55 = MODELS.find((m) => m.short === "GPT-5.5");
+  const claude = MODELS.find((m) => m.short === "Claude 4.6");
+  const costRatio = Math.round(gpt55.cost / champ.cost);
+
+  document.getElementById("title").textContent =
+    `Champion 3B leads unseen 4X forecasting at 1/${costRatio}th the cost of GPT-5.5`;
+  document.getElementById("subtitle").textContent =
+    "Three-seed Polytopia 4X Forecast Skill (+0.277) and Multi-File PR 30 Violation F1 (0.984 served with PrefixCache + FP8 KV)";
+  document.getElementById("note-sample").textContent =
+    "Three seeds across 225 Polytopia 4X and 90 Multi-File PR 30 audits per model.";
+  document.getElementById("note-cost").textContent =
+    `Measured on 1x H200 ($5/hr): Champion $${champ.cost.toFixed(2)}/1k vs GPT-5.5 $${gpt55.cost.toFixed(2)} and Claude 4.6 $${claude.cost.toFixed(2)}.`;
+
+  const ROLE_COLOR = { champ: "#ffffff", opt: "#73bbff", frontier: "#c572ff", base: "#6f6f74" };
+
+  function overlapBox(a, b, pad = 6) {
+    return !(a.r + pad < b.l || a.l - pad > b.r || a.b + pad < b.t || a.t - pad > b.b);
+  }
+
+  function renderScatter(svgId, cfg) {
+    const svg = document.getElementById(svgId);
+    const W = 708, H = 370;
+    const m = { l: 68, r: 22, t: 18, b: 54 };
+    const pw = W - m.l - m.r;
+    const ph = H - m.t - m.b;
+
+    const toX = cfg.xLog
+      ? (v) => m.l + ((Math.log10(v) - Math.log10(cfg.xMin)) / (Math.log10(cfg.xMax) - Math.log10(cfg.xMin))) * pw
+      : (v) => m.l + ((v - cfg.xMin) / (cfg.xMax - cfg.xMin)) * pw;
+    const toY = (v) => m.t + ph - ((v - cfg.yMin) / (cfg.yMax - cfg.yMin)) * ph;
+
+    // Give extra headroom above top refY (1.0) in right panel so top-row labels sit cleanly above it
+    svg.append(svgEl("line", { x1: m.l, y1: m.t, x2: m.l, y2: m.t + ph, stroke: "#2b2e33", "stroke-width": 1.2 }));
+    svg.append(svgEl("line", { x1: m.l, y1: m.t + ph, x2: m.l + pw, y2: m.t + ph, stroke: "#2b2e33", "stroke-width": 1.2 }));
+
+    const refYs = [];
+    if (cfg.refY !== undefined) {
+      const ry = toY(cfg.refY);
+      refYs.push(ry);
+      svg.append(svgEl("line", { x1: m.l, y1: ry, x2: m.l + pw, y2: ry, stroke: "#26282c", "stroke-width": 1, "stroke-dasharray": "4 4" }));
+    }
+
+    for (const xt of cfg.xTicks) {
+      const x = toX(xt);
+      svg.append(svgEl("line", { x1: x, y1: m.t + ph, x2: x, y2: m.t + ph + 6, stroke: "#55585e", "stroke-width": 1 }));
+      svg.append(svgEl("text", {
+        x, y: m.t + ph + 24,
+        fill: "#7e8186", "font-size": 15, "text-anchor": "middle", "font-family": "var(--mono)"
+      }, cfg.xFmt(xt)));
+    }
+    for (const yt of cfg.yTicks) {
+      const y = toY(yt);
+      svg.append(svgEl("line", { x1: m.l - 6, y1: y, x2: m.l, y2: y, stroke: "#55585e", "stroke-width": 1 }));
+      svg.append(svgEl("text", {
+        x: m.l - 12, y: y + 5,
+        fill: "#7e8186", "font-size": 15, "text-anchor": "end", "font-family": "var(--mono)"
+      }, cfg.yFmt(yt)));
+    }
+
+    svg.append(svgEl("text", {
+      x: m.l + pw / 2, y: H - 4,
+      fill: "#7e8186", "font-size": 16, "text-anchor": "middle"
+    }, cfg.xTitle));
+
+    const pts = cfg.points.map((p) => ({
+      ...p,
+      cx: toX(p.x),
+      cy: toY(p.y),
+      r: p.role === "champ" || p.role === "opt" ? 8 : 6,
+      color: ROLE_COLOR[p.role],
+    }));
+
+    for (const p of pts) {
+      svg.append(svgEl("circle", { cx: p.cx, cy: p.cy, r: p.r, fill: p.color }));
+    }
+
+    const placedLabels = [];
+    const dotBoxes = pts.map((p) => ({ l: p.cx - p.r - 4, r: p.cx + p.r + 4, t: p.cy - p.r - 4, b: p.cy + p.r + 4 }));
+    const ordered = [...pts].sort((a, b) => (a.role === "champ" ? -2 : a.role === "opt" ? -1 : 0) - (b.role === "champ" ? -2 : b.role === "opt" ? -1 : 0));
+
+    for (const p of ordered) {
+      const textNode = svgEl("text", {
+        x: p.cx, y: p.cy,
+        fill: p.role === "champ" ? "#ffffff" : p.role === "opt" ? "#73bbff" : "#c6c9cd",
+        "font-size": p.role === "champ" ? 17 : 15,
+        "font-weight": p.role === "champ" ? 500 : 400,
+      }, p.label);
+      svg.append(textNode);
+      const bb = textNode.getBBox();
+      const tw = bb.width;
+      const th = bb.height;
+
+      const cands = [
+        [p.r + 10, 5, "start"],
+        [-p.r - 10, 5, "end"],
+        [0, -p.r - 12, "middle"],
+        [p.r + 8, -p.r - 12, "start"],
+        [-p.r - 8, -p.r - 12, "end"],
+        [0, p.r + th + 6, "middle"],
+        [p.r + 12, -16, "start"],
+        [-p.r - 12, -16, "end"],
+        [p.r + 12, th + 12, "start"],
+        [-p.r - 12, th + 12, "end"],
+        [p.r + 12, -30, "start"],
+        [0, -p.r - 28, "middle"],
+        [-p.r - 12, th + 26, "end"],
+        [-p.r - 12, -30, "end"],
+        [p.r + 12, th + 26, "start"],
+      ];
+
+      let best = null;
+      for (const [dx, dy, anchor] of cands) {
+        const tx = p.cx + dx;
+        const ty = p.cy + dy;
+        const l = anchor === "start" ? tx : anchor === "end" ? tx - tw : tx - tw / 2;
+        const r = l + tw;
+        const t = ty - th * 0.85;
+        const b = ty + th * 0.2;
+        const box = { l, r, t, b };
+
+        if (l < m.l + 4 || r > m.l + pw - 2 || t < 2 || b > m.t + ph - 6) continue;
+        if (dotBoxes.some((db) => overlapBox(box, db, 4))) continue;
+        if (placedLabels.some((lb) => overlapBox(box, lb, 6))) continue;
+        if (refYs.some((ry) => ry >= t - 2 && ry <= b + 2)) continue;
+
+        best = { tx, ty, anchor, box };
+        break;
+      }
+      if (best) {
+        textNode.setAttribute("x", best.tx.toFixed(1));
+        textNode.setAttribute("y", best.ty.toFixed(1));
+        textNode.setAttribute("text-anchor", best.anchor);
+        placedLabels.push(best.box);
+      } else {
+        textNode.remove();
+      }
+    }
+  }
+
+  renderScatter("svg-left", {
+    xLog: true,
+    xMin: 0.2,
+    xMax: 28,
+    xTicks: [0.3, 1, 3, 10],
+    xFmt: (v) => `$${v}`,
+    xTitle: "Cost ($ per 1,000 PR audits, log scale)",
+    yMin: -0.14,
+    yMax: 0.34,
+    refY: 0.0,
+    yTicks: [-0.1, 0.0, 0.1, 0.2, 0.3],
+    yFmt: (v) => (v > 0 ? `+${v.toFixed(1)}` : v.toFixed(1)),
+    points: MODELS.filter((m) => m.polySkill !== null).map((m) => ({
+      label: m.short === "Champion 3B" ? "Champion 3B (+0.277)" : m.short,
+      role: m.role,
+      x: m.cost,
+      y: m.polySkill,
+    })),
+  });
+
+  renderScatter("svg-right", {
+    xLog: false,
+    xMin: 0,
+    xMax: 30,
+    xTicks: [0, 5, 10, 15, 20, 25, 30],
+    xFmt: (v) => `${v}s`,
+    xTitle: "Interactive batch-1 p50 latency (seconds)",
+    yMin: 0.72,
+    yMax: 1.07,
+    refY: 1.0,
+    yTicks: [0.75, 0.80, 0.85, 0.90, 0.95, 1.00],
+    yFmt: (v) => v.toFixed(2),
+    points: MODELS.filter((m) => m.p50 !== null).map((m) => ({
+      label: m.short === "Prefix+FP8KV" ? "Prefix+FP8KV (2.83s)" : m.short,
+      role: m.role,
+      x: m.p50,
+      y: m.mfF1,
+    })),
+  });
+</script>
+</body>
+</html>

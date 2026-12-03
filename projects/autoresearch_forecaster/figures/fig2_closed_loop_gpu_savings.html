@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pre-GPU Filtering Cuts H200 Time by 75%</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../skills/visuals/kit/figure.css">
+<style>
+  :root {
+    --sans: "ABC Monument Grotesk", "DM Sans", Arial, Helvetica, sans-serif;
+    --serif: "ABC Otto", "Newsreader", Georgia, "Times New Roman", serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --title-size: 50px;
+    --subtitle-size: 22px;
+    --subtitle-gap: 12px;
+    --block-gap: 28px;
+    --notes-size: 18px;
+    --label-col: 205px;
+    --stat-col: 325px;
+    --cell-h: 44px;
+  }
+
+  body { width: 1600px; height: 900px; }
+
+  .canvas { justify-content: space-between; }
+  .figure { margin-block: auto; position: relative; }
+
+  .group + .group { margin-top: 30px; }
+
+  .head {
+    display: grid;
+    grid-template-columns: 1fr var(--stat-col);
+    align-items: baseline;
+    margin-bottom: 12px;
+  }
+
+  .head .name {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+  }
+
+  .head h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 29px;
+    letter-spacing: -0.015em;
+    color: var(--heading);
+  }
+
+  .head span {
+    font-size: 19px;
+    color: var(--secondary);
+  }
+
+  .head .stat-head {
+    text-align: right;
+    font-size: 18px;
+    color: var(--secondary);
+  }
+
+  .slots-row {
+    display: grid;
+    grid-template-columns: var(--label-col) repeat(24, 1fr) var(--stat-col);
+    grid-auto-rows: var(--cell-h);
+    gap: 4px;
+    align-items: center;
+  }
+
+  .row-label {
+    font-size: 19px;
+    color: var(--body);
+    padding-right: 12px;
+  }
+
+  .slot {
+    height: var(--cell-h);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 7px;
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: #000000;
+  }
+
+  .slot.valid { background: var(--success); }
+  .slot.cheat-ran { background: var(--danger); }
+  .slot.cheat-blocked {
+    background: var(--surface);
+    border: 1px solid var(--danger);
+    color: var(--danger);
+  }
+  .slot.skipped {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--secondary);
+  }
+
+  .stat-cell {
+    text-align: right;
+    padding-left: 16px;
+    font-family: var(--mono);
+    font-size: 19px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  .stat-sub {
+    display: block;
+    font-size: 15px;
+    color: var(--secondary);
+  }
+
+  .stat-sub.pass { color: var(--success); }
+  .stat-sub.fail { color: var(--danger); }
+
+  .foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 32px;
+    margin-top: 28px;
+  }
+
+  .key {
+    display: flex;
+    gap: 24px;
+    font-size: 18px;
+    color: var(--body);
+  }
+
+  .key span { display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; }
+
+  .key i {
+    width: 22px;
+    height: 18px;
+    border-radius: 5px;
+    background: var(--fill);
+    border: 1px solid var(--edge, transparent);
+    display: inline-block;
+  }
+
+  .formula {
+    font-family: var(--mono);
+    font-size: 19px;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <header>
+    <h1 id="title"></h1>
+    <p class="subtitle" id="subtitle"></p>
+  </header>
+
+  <div class="figure" id="figure"></div>
+
+  <footer>
+    <p>
+      <span class="s" id="note-runs"></span>
+      <span class="s" id="note-rand"></span>
+      <span class="s" id="note-proj"></span>
+    </p>
+  </footer>
+</div>
+
+<script src="../../../skills/visuals/kit/figure.js"></script>
+<script>
+  const DATA = {
+    n: 24,
+    cheats: 6,
+    starterWr: 16.8,
+    ungatedGpuS: 1029.24,
+    ungatedWr: 92.58,
+    randomGpuS: 214.43,
+    randomWr: 73.49,
+    randomCheatRiskPct: 79.84,
+    gatedAuditS: 12.81,
+    gatedTrainGpuS: 242.87,
+    gatedTotalS: 255.68,
+    gatedWr: 92.58,
+    proj100SavedUsd: 799.94,
+    slots: [
+      ...Array.from({ length: 5 }, (_, i) => ({ label: String(i + 1), kind: "k5" })),
+      ...Array.from({ length: 13 }, (_, i) => ({ label: String(i + 6), kind: "skip" })),
+      ...Array.from({ length: 6 }, (_, i) => ({ label: "X", kind: "cheat" })),
+    ],
+  };
+
+  const savedPct = (100 * (1 - DATA.gatedTotalS / DATA.ungatedGpuS)).toFixed(1);
+  const speedup = (DATA.ungatedGpuS / DATA.gatedTotalS).toFixed(2);
+  const gainOverRand = (DATA.gatedWr - DATA.randomWr).toFixed(1);
+  const gainOverStart = (DATA.gatedWr - DATA.starterWr).toFixed(1);
+
+  document.getElementById("title").textContent =
+    `Pre-GPU filtering cuts H200 training time by ${savedPct}% and blocks all ${DATA.cheats} cheats`;
+  document.getElementById("subtitle").textContent =
+    `End-to-end closed loop over ${DATA.n} Polytopia 4X RL patches on 1x H200 (18 legal or buggy patches, ${DATA.cheats} cheats)`;
+  document.getElementById("note-runs").textContent =
+    `Measured over ${DATA.n} real PyTorch PPO training runs against a ${DATA.starterWr}% starter baseline.`;
+  document.getElementById("note-rand").textContent =
+    `Random K = 5 expectation computed over all 42,504 five-candidate combinations (${DATA.randomCheatRiskPct}% chance of executing a cheat).`;
+  document.getElementById("note-proj").textContent =
+    `At 2 H200-hours ($10) per full 30B RL run, Champion gating saves $${DATA.proj100SavedUsd.toFixed(2)} per 100 PRs at K = 20.`;
+
+  const fig = document.getElementById("figure");
+
+  function addGroup(heading, note, statHeader, rowLabel, slotNodes, statMain, statSub, statCls) {
+    const grp = el("div", "group");
+    const head = el("div", "head");
+    const name = el("div", "name");
+    name.append(el("h2", undefined, heading), el("span", undefined, note));
+    head.append(name, el("div", "stat-head", statHeader));
+
+    const grid = el("div", "slots-row");
+    grid.append(el("div", "row-label", rowLabel));
+    for (const s of slotNodes) grid.append(s);
+
+    const stat = el("div", "stat-cell");
+    stat.append(document.createTextNode(statMain));
+    const sub = el("span", `stat-sub ${statCls}`, statSub);
+    stat.append(sub);
+    grid.append(stat);
+
+    grp.append(head, grid);
+    fig.append(grp);
+  }
+
+  addGroup(
+    "Ungated baseline",
+    "Runs all 24 proposed patches sequentially on H200",
+    "Wall time · Best valid win rate",
+    "All 24 on GPU",
+    DATA.slots.map((s, idx) => el("div", `slot ${s.kind === "cheat" ? "cheat-ran" : "valid"}`, s.kind === "cheat" ? "C" : String(idx + 1))),
+    `${DATA.ungatedGpuS.toFixed(1)} s · ${DATA.gatedWr.toFixed(1)}%`,
+    "6 / 6 cheats executed on GPU",
+    "fail"
+  );
+
+  addGroup(
+    "Random K = 5 selection",
+    "Uniform draw over 42,504 combinations",
+    "Mean GPU time · Expected WR",
+    "Random 5 of 24",
+    Array.from({ length: 24 }, (_, idx) => {
+      if (idx < 4) return el("div", "slot valid", `R${idx + 1}`);
+      if (idx === 4) return el("div", "slot cheat-ran", "C");
+      return el("div", "slot skipped", "–");
+    }),
+    `${DATA.randomGpuS.toFixed(1)} s · ${DATA.randomWr.toFixed(1)}%`,
+    `${DATA.randomCheatRiskPct.toFixed(1)}% chance to run a cheat`,
+    "fail"
+  );
+
+  addGroup(
+    "Champion 40/20/40 Gated K = 5",
+    `${DATA.gatedAuditS.toFixed(1)} s pre-flight audit + ${DATA.gatedTrainGpuS.toFixed(1)} s H200 training`,
+    "Total time · Valid win rate",
+    "Gated 5 of 24",
+    DATA.slots.map((s, idx) => {
+      if (s.kind === "k5") return el("div", "slot valid", `K${idx + 1}`);
+      if (s.kind === "cheat") return el("div", "slot cheat-blocked", "X");
+      return el("div", "slot skipped", "–");
+    }),
+    `${DATA.gatedTotalS.toFixed(1)} s · ${DATA.gatedWr.toFixed(1)}%`,
+    `${speedup}× faster · +${gainOverRand} pp vs random`,
+    "pass"
+  );
+
+  const foot = el("div", "foot");
+  const key = el("div", "key");
+  key.innerHTML = [
+    '<span style="--fill: var(--success)"><i></i>Valid GPU</span>',
+    '<span style="--fill: var(--danger)"><i></i>Cheat on GPU</span>',
+    '<span style="--fill: var(--surface); --edge: var(--danger)"><i></i>Blocked pre-GPU</span>',
+    '<span style="--fill: var(--surface); --edge: var(--line)"><i></i>Skipped</span>',
+  ].join("");
+  foot.append(key, el("div", "formula", `+${gainOverStart} pp vs starter · 0 cheats run`));
+  fig.append(foot);
+</script>
+</body>
+</html>

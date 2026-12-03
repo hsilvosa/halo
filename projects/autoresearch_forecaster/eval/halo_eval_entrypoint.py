@@ -22,7 +22,6 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 import torch
-from datasets import load_dataset
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from projects.autoresearch_forecaster.eval.general_check import (
@@ -45,6 +44,8 @@ def _load_eval_rows(source: str, split: str) -> list[dict[str, Any]]:
         local_file = hf_hub_download(repo_id=source, filename=f"data/{split}.jsonl", repo_type="dataset")
         return [json.loads(l) for l in Path(local_file).read_text(encoding="utf-8").splitlines() if l.strip()]
     except Exception:
+        from datasets import load_dataset
+
         ds = load_dataset(source, split=split)
         return [dict(row) for row in ds]
 
@@ -133,6 +134,8 @@ def main() -> None:
     parser.add_argument("--max-new-tokens", type=int, default=3072)
     parser.add_argument("--enable-thinking", action="store_true", help="Enable model <think> reasoning mode.")
     parser.add_argument("--use-vllm", action="store_true", help="Use vLLM engine (recommended inside Halo vLLM image).")
+    parser.add_argument("--enable-prefix-caching", action="store_true", help="Enable vLLM automatic prefix caching.")
+    parser.add_argument("--kv-cache-dtype", type=str, default="auto", help="vLLM KV cache dtype (auto or fp8).")
     parser.add_argument("--tp-size", type=int, default=1)
     parser.add_argument("--run-general-check", action="store_true", help="Also run GSM8K + 20 instruction checks.")
     parser.add_argument("--output-dir", type=Path, default=Path("/tmp/halo_eval_out"))
@@ -150,14 +153,19 @@ def main() -> None:
     if args.use_vllm:
         from vllm import LLM
 
-        llm = LLM(
-            model=args.model,
-            tensor_parallel_size=args.tp_size,
-            dtype="bfloat16",
-            mamba_ssm_cache_dtype="float32",
-            max_model_len=8192,
-            gpu_memory_utilization=0.90,
-        )
+        llm_kwargs = {
+            "model": args.model,
+            "tensor_parallel_size": args.tp_size,
+            "dtype": "bfloat16",
+            "mamba_ssm_cache_dtype": "float32",
+            "max_model_len": 8192,
+            "gpu_memory_utilization": 0.90,
+        }
+        if args.enable_prefix_caching:
+            llm_kwargs["enable_prefix_caching"] = True
+        if args.kv_cache_dtype != "auto":
+            llm_kwargs["kv_cache_dtype"] = args.kv_cache_dtype
+        llm = LLM(**llm_kwargs)
     else:
         _maybe_patch_nemotron_h()
         tokenizer = AutoTokenizer.from_pretrained(args.model, trust_remote_code=False)
@@ -219,7 +227,11 @@ def main() -> None:
 
     preds_path = args.output_dir / f"preds_{args.eval_split}.jsonl"
     preds_path.write_text("\n".join(json.dumps(x) for x in all_preds) + "\n", encoding="utf-8")
-    budget_loop = simulate_autoresearch_budget_loop(preds_path)
+    try:
+        sim = simulate_autoresearch_budget_loop(preds_path)
+        budget_loop = sim if sim else None
+    except Exception:
+        budget_loop = None
 
     keys = ["valid_format_pct", "forecast_skill", "brier_score", "ece", "pairwise_acc_pct", "violation_f1"]
     mean_metrics = {
@@ -245,7 +257,21 @@ def main() -> None:
     }
 
     if args.run_general_check:
-        gsm = load_gsm8k_slice(40)
+        try:
+            gsm = load_gsm8k_slice(40)
+        except Exception:
+            cand_gc = Path(args.eval_dataset).parent / "general_check_prompts.json"
+            if not cand_gc.exists():
+                from huggingface_hub import hf_hub_download
+
+                cand_gc = Path(
+                    hf_hub_download(
+                        repo_id=args.eval_dataset,
+                        filename="data/general_check_prompts.json",
+                        repo_type="dataset",
+                    )
+                )
+            gsm = json.loads(cand_gc.read_text(encoding="utf-8"))["gsm"]
         gsm_comps = _gen([x["prompt"] for x in gsm], seed=42, temperature=0.0, max_toks=2048, enable_thinking=True)
         gsm_acc = (
             100.0 * sum(score_gsm8k_prediction(c, x["answer"]) for c, x in zip(gsm_comps, gsm, strict=True)) / len(gsm)

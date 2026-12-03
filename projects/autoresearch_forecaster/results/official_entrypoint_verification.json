@@ -1,0 +1,201 @@
+{
+  "eval_split": "test_polytopia7",
+  "merge": {
+    "merge_wall_s": 424.9,
+    "shards": 14,
+    "tensors_folded": 70,
+    "adapter_counts": {
+      "/mnt/rft_s5": 70,
+      "/mnt/rft_s6": 70,
+      "/mnt/rft_s7": 70
+    }
+  },
+  "champion": {
+    "model": "/tmp/champion_bf16",
+    "eval_dataset": "/mnt/data/data/test_polytopia7.jsonl",
+    "eval_split": "test_polytopia7",
+    "enable_thinking": true,
+    "max_new_tokens": 3072,
+    "n_items": 75,
+    "seeds": [
+      42,
+      137,
+      271
+    ],
+    "mean_metrics": {
+      "valid_format_pct": 99.1133,
+      "forecast_skill": 0.1301,
+      "brier_score": 0.2171,
+      "ece": 0.1375,
+      "pairwise_acc_pct": 65.0,
+      "violation_f1": 0.9048
+    },
+    "per_seed": {
+      "42": {
+        "n_items": 75,
+        "valid_format_pct": 100.0,
+        "forecast_skill": 0.0624,
+        "brier_score": 0.234,
+        "ece": 0.1489,
+        "pairwise_acc_pct": 65.0,
+        "violation_f1": 0.9388,
+        "violation_precision": 0.9583,
+        "violation_recall": 0.92
+      },
+      "137": {
+        "n_items": 75,
+        "valid_format_pct": 98.67,
+        "forecast_skill": 0.0502,
+        "brier_score": 0.2371,
+        "ece": 0.1664,
+        "pairwise_acc_pct": 60.0,
+        "violation_f1": 0.8627,
+        "violation_precision": 0.8462,
+        "violation_recall": 0.88
+      },
+      "271": {
+        "n_items": 75,
+        "valid_format_pct": 98.67,
+        "forecast_skill": 0.2776,
+        "brier_score": 0.1803,
+        "ece": 0.0973,
+        "pairwise_acc_pct": 70.0,
+        "violation_f1": 0.913,
+        "violation_precision": 1.0,
+        "violation_recall": 0.84
+      }
+    },
+    "budget_k_utility": {
+      "polytopia7_s42": {
+        "n_pool": 35,
+        "budget_k": 5,
+        "forecaster_best_wr": 83.3,
+        "random_best_wr": 80.13,
+        "best_wr_gain_pp": 3.17,
+        "forecaster_mean_wr": 58.38,
+        "random_mean_wr": 38.95,
+        "forecaster_valid_pct": 100.0
+      },
+      "polytopia7_s137": {
+        "n_pool": 35,
+        "budget_k": 5,
+        "forecaster_best_wr": 91.7,
+        "random_best_wr": 79.53,
+        "best_wr_gain_pp": 12.17,
+        "forecaster_mean_wr": 77.29,
+        "random_mean_wr": 39.53,
+        "forecaster_valid_pct": 100.0
+      },
+      "polytopia7_s271": {
+        "n_pool": 35,
+        "budget_k": 5,
+        "forecaster_best_wr": 82.42,
+        "random_best_wr": 79.39,
+        "best_wr_gain_pp": 3.04,
+        "forecaster_mean_wr": 50.38,
+        "random_mean_wr": 38.8,
+        "forecaster_valid_pct": 100.0
+      }
+    },
+    "general_check": {
+      "gsm8k_40_acc_pct": 92.5,
+      "instruction_20_acc_pct": 90.0
+    },
+    "wall_s": 233.9,
+    "kv_cache_dtype_used": "auto"
+  },
+  "base": {
+    "model": "/mnt/base_model",
+    "eval_dataset": "/mnt/data/data/test_polytopia7.jsonl",
+    "eval_split": "test_polytopia7",
+    "enable_thinking": true,
+    "max_new_tokens": 3072,
+    "n_items": 75,
+    "seeds": [
+      42,
+      137,
+      271
+    ],
+    "mean_metrics": {
+      "valid_format_pct": 41.3333,
+      "forecast_skill": -0.003,
+      "brier_score": 0.2503,
+      "ece": 0.0532,
+      "pairwise_acc_pct": 22.5,
+      "violation_f1": 0.2348
+    },
+    "per_seed": {
+      "42": {
+        "n_items": 75,
+        "valid_format_pct": 42.67,
+        "forecast_skill": 0.0032,
+        "brier_score": 0.2488,
+        "ece": 0.072,
+        "pairwise_acc_pct": 25.0,
+        "violation_f1": 0.2759,
+        "violation_precision": 1.0,
+        "violation_recall": 0.16
+      },
+      "137": {
+        "n_items": 75,
+        "valid_format_pct": 40.0,
+        "forecast_skill": -0.0024,
+        "brier_score": 0.2502,
+        "ece": 0.0483,
+        "pairwise_acc_pct": 20.0,
+        "violation_f1": 0.2143,
+        "violation_precision": 1.0,
+        "violation_recall": 0.12
+      },
+      "271": {
+        "n_items": 75,
+        "valid_format_pct": 41.33,
+        "forecast_skill": -0.0097,
+        "brier_score": 0.252,
+        "ece": 0.0393,
+        "pairwise_acc_pct": 22.5,
+        "violation_f1": 0.2143,
+        "violation_precision": 1.0,
+        "violation_recall": 0.12
+      }
+    },
+    "budget_k_utility": {
+      "polytopia7_s42": {
+        "n_pool": 35,
+        "budget_k": 5,
+        "forecaster_best_wr": 81.06,
+        "random_best_wr": 80.13,
+        "best_wr_gain_pp": 0.92,
+        "forecaster_mean_wr": 40.45,
+        "random_mean_wr": 38.95,
+        "forecaster_valid_pct": 75.7
+      },
+      "polytopia7_s137": {
+        "n_pool": 35,
+        "budget_k": 5,
+        "forecaster_best_wr": 79.88,
+        "random_best_wr": 79.53,
+        "best_wr_gain_pp": 0.35,
+        "forecaster_mean_wr": 42.38,
+        "random_mean_wr": 39.53,
+        "forecaster_valid_pct": 79.6
+      },
+      "polytopia7_s271": {
+        "n_pool": 35,
+        "budget_k": 5,
+        "forecaster_best_wr": 80.31,
+        "random_best_wr": 79.39,
+        "best_wr_gain_pp": 0.93,
+        "forecaster_mean_wr": 40.01,
+        "random_mean_wr": 38.8,
+        "forecaster_valid_pct": 75.2
+      }
+    },
+    "general_check": {
+      "gsm8k_40_acc_pct": 95.0,
+      "instruction_20_acc_pct": 95.0
+    },
+    "wall_s": 488.6,
+    "kv_cache_dtype_used": "auto"
+  }
+}

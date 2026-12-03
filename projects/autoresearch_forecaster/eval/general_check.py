@@ -13,8 +13,6 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from datasets import load_dataset
-
 _NUM_RE = re.compile(r"-?\d+(?:,\d{3})*(?:\.\d+)?")
 
 # 20 deterministic, verifiable instruction-following prompts (zero external dependencies, IFEval-style).
@@ -215,6 +213,8 @@ def verify_instruction_check(check_id: str, text: str) -> bool:
 
 def load_gsm8k_slice(n: int = 40) -> list[dict[str, Any]]:
     """Load deterministic first-N test items of openai/gsm8k."""
+    from datasets import load_dataset
+
     ds = load_dataset("openai/gsm8k", "main", split=f"test[:{n}]")
     rows = []
     for idx, ex in enumerate(ds):

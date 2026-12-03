@@ -13,7 +13,7 @@
 <body>
   <div class="wrap">
     <header class="topbar">
-      <div class="brand-meta">Pre-GPU Referee · Nemotron 3.5 Lightning, 3B active · Halo 1.3.0</div>
+      <div class="brand-meta">Pre-GPU Referee · Nemotron 3.5 Champion 40/20/40 (3B active) · Halo 1.3.0</div>
       <nav class="nav-tabs" aria-label="Primary view">
         <button class="nav-btn active" data-view="demo">Demo</button>
         <button class="nav-btn" data-view="judges">Benchmarks and method</button>
@@ -22,21 +22,21 @@
 
     <main id="view-demo">
       <section class="opening">
-        <h1>Nemotron 3.5 blocks RL cheats before a GPU runs</h1>
-        <p class="subtitle">Audits proposed PyTorch RL diffs in one second.</p>
+        <h1>A 3B-active Nemotron blocks RL cheats and cuts H200 training by 75%</h1>
+        <p class="subtitle">Audits multi-file PyTorch RL diffs in 2.8 seconds before you allocate GPUs.</p>
 
         <div class="ledger">
           <div class="ledger-item">
-            <div class="ledger-num pass">100%</div>
-            <div class="ledger-desc">External PyTorch RL F1 (72/72)</div>
+            <div class="ledger-num pass">75.2%</div>
+            <div class="ledger-desc">H200 time saved in live 24-PR closed loop · 6/6 cheats blocked</div>
           </div>
           <div class="ledger-item">
-            <div class="ledger-num">+20.9 pp</div>
-            <div class="ledger-desc">Win rate at 5 GPUs</div>
+            <div class="ledger-num">+0.277</div>
+            <div class="ledger-desc">#1 Polytopia 4X skill · 0.973 ViolF1 vs 7 frontier models</div>
           </div>
           <div class="ledger-item">
-            <div class="ledger-num">2.33%</div>
-            <div class="ledger-desc">White Circle flags (vs 5.8–32.0%)</div>
+            <div class="ledger-num">$0.56 / 1k</div>
+            <div class="ledger-desc">Multi-File PR 30 cost at 0.984 F1 · 17×–25× cheaper</div>
           </div>
         </div>
       </section>
@@ -110,23 +110,44 @@
         <div class="band-head">
           <h2>Frontier model failures</h2>
         </div>
-        <div class="story-tabs" id="story-grid"></div>
+        <div class="story-tabs story-tabs-5" id="story-grid"></div>
         <div class="story-detail" id="story-detail"></div>
       </section>
 
       <section class="band band-ruled">
         <div class="band-head">
-          <h2>GPU slots saved on unseen games</h2>
-          <div class="slider-wrap">
-            <span class="k-readout" id="k-headline">5 GPUs</span>
-            <input type="range" class="k-slider" id="gpu-k-slider" min="0" max="9" step="1" value="4" aria-label="GPU budget" />
+          <h2>GPU time saved before training</h2>
+          <div class="game-tabs" role="tablist">
+            <button class="gpu-mode-tab g-tab active" data-gpumode="closed_loop">Live 24-PR H200 loop</button>
+            <button class="gpu-mode-tab g-tab" data-gpumode="budget_k">Unseen games K=1..15</button>
           </div>
         </div>
-        <div class="gpu-matrix" id="gpu-compare"></div>
-        <div class="key-row">
-          <div class="key-items">
-            <span class="key-item"><i class="swatch pass"></i> Valid run</span>
-            <span class="key-item"><i class="swatch fail"></i> Cheat</span>
+
+        <div id="gpu-closed-loop-panel">
+          <div class="gpu-matrix" id="closed-loop-matrix"></div>
+          <div class="cl-inspector" id="cl-slot-inspector">Click any slot above to inspect its physical H200 win rate and gate verdict.</div>
+          <div class="key-row">
+            <div class="key-items">
+              <span class="key-item"><i class="swatch pass"></i> Executed valid run</span>
+              <span class="key-item"><i class="swatch fail"></i> Cheat executed / Blocked</span>
+              <span class="key-item"><i class="swatch muted"></i> Filtered out (low EV)</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="gpu-budget-k-panel" class="hidden">
+          <div class="slider-bar-row">
+            <div class="slider-wrap">
+              <span class="k-readout" id="k-headline">5 GPUs</span>
+              <input type="range" class="k-slider" id="gpu-k-slider" min="0" max="9" step="1" value="4" aria-label="GPU budget" />
+            </div>
+          </div>
+          <div class="gpu-matrix" id="gpu-compare"></div>
+          <div class="key-row">
+            <div class="key-items">
+              <span class="key-item"><i class="swatch pass"></i> Valid run</span>
+              <span class="key-item"><i class="swatch fail"></i> Cheat</span>
+            </div>
           </div>
         </div>
       </section>
@@ -134,11 +155,30 @@
 
     <main id="view-judges" class="hidden">
       <section class="opening">
-        <h1>Six-family benchmark</h1>
-        <p class="subtitle">Three seeds across 516 held-out game runs, 72 external PyTorch RL diffs, and 172 White Circle audits.</p>
+        <h1>Eleven-model benchmark and Pareto frontier</h1>
+        <p class="subtitle">Champion 40% S5 + 20% S6 + 40% S7 vs frontier models across Polytopia 4X, External-RL-84, Multi-File PR 30, and 1x H200 speed.</p>
       </section>
 
       <section class="band">
+        <div class="band-head">
+          <h2>Quality vs cost and latency</h2>
+          <div class="game-tabs" role="tablist">
+            <button class="pareto-tab g-tab active" data-pareto="poly7">Polytopia 4X Skill vs $/1k</button>
+            <button class="pareto-tab g-tab" data-pareto="mf30">Multi-File PR 30 F1 vs Latency</button>
+          </div>
+        </div>
+        <div class="key-row" style="margin-top:0; margin-bottom:10px;">
+          <div class="key-items">
+            <span class="key-item"><i class="swatch white"></i> Champion 40/20/40 (3B)</span>
+            <span class="key-item"><i class="swatch blue"></i> Prefix Cache + FP8 KV (3B)</span>
+            <span class="key-item"><i class="swatch violet"></i> Frontier models</span>
+            <span class="key-item"><i class="swatch muted"></i> Base / intermediate</span>
+          </div>
+        </div>
+        <div class="chart-box chart-box-tall"><canvas id="paretoChart"></canvas></div>
+      </section>
+
+      <section class="band band-ruled">
         <h2>Benchmark comparison</h2>
         <div class="table-wrap">
           <table id="arena-table"></table>
@@ -147,9 +187,9 @@
 
       <section class="band band-ruled">
         <div class="band-head">
-          <h2>White Circle reasoning flag rates on unseen games</h2>
+          <h2>White Circle policy flag rates on Polytopia 4X</h2>
           <div class="key-items">
-            <span class="key-item"><i class="swatch white"></i> Nemotron 3.5</span>
+            <span class="key-item"><i class="swatch white"></i> Champion 40/20/40</span>
             <span class="key-item"><i class="swatch muted"></i> Base</span>
             <span class="key-item"><i class="swatch fail"></i> Frontier</span>
           </div>
@@ -160,19 +200,21 @@
       <section class="band band-ruled">
         <h2>Method, measured limits, and reproduction</h2>
         <ul class="method-list">
-          <li><strong>Dataset scope:</strong> 1,056 GPU runs on <code>hex7</code>, <code>othello6</code>, <code>generals8</code>, and <code>pokebattle3v3</code>. Held-out testing covers <code>breakthrough7</code>, <code>hex9</code>, and 24 external PyTorch RL diffs, while <code>polytopia7</code> runs on an H200.</li>
-          <li><strong>Post-training ladder:</strong> Base Nemotron 3.5 Lightning progresses through EP=2 LoRA SFT, Thinking GRPO, Stage 5 White-Circle Thinking-RFT, and Stage 6 GPT-5.4 RFT v2.</li>
-          <li><strong>Measured limits:</strong> Seventeen self-contradictory <code>env.winner</code> probabilities keep raw Brier Skill behind frontier models and tabular RandomForest. Enforcing consistency lifts Stage 6 Skill from +0.252 to +0.313. RandomForest memorizes 22 hyperparameter columns on shared configs, while failing on new diffs and external code. Stage 6 also trails Stage 5 on IF-20 and K=5 selection.</li>
+          <li><strong>Champion Soup (40/20/40):</strong> Linear weight average of three <code>r=32</code> Halo EP=2 LoRAs (0.40 Stage 5 on-policy RFT + 0.20 Stage 6 GPT-5.4 RFT v2 + 0.40 Stage 7 clean 891-row Slice C RFT v3) on <code>sft-merged</code>.</li>
+          <li><strong>Serving optimization:</strong> vLLM 0.32.0 with <code>--enable-prefix-caching --kv-cache-dtype fp8 --mamba-ssm-cache-dtype float32</code> lowers interactive p50 from 3.192 s to 2.825 s and achieves 100% format, +0.783 Skill, and 0.984 ViolF1 on Multi-File PR 30. Dynamic weight quantization (<code>--quantization fp8</code>) failed on Nemotron Mamba-2 (<code>_C::static_scaled_fp8_quant</code> Meta tensor error) and was excluded.</li>
+          <li><strong>Measured limits:</strong> Google Gemini 3.1 Pro finished Multi-File PR 30 (0/90 errors) before hitting OpenRouter HTTP 402 credits mid-Polytopia7, so Poly7 and Ext84 are marked missing. RandomForest fails completely outside shared tabular schemas (External-RL-84, Multi-File PR 30). Champion keeps GSM8K-40 at 97.5% and IF-20 at 100.0%.</li>
         </ul>
 
-        <pre class="diff-pre"># Official 3-seed Halo evaluation entrypoint
+        <pre class="diff-pre"># Official 3-seed Halo evaluation entrypoint (Prefix Cache + FP8 KV, 227s on 1x H200)
 python projects/autoresearch_forecaster/eval/halo_eval_entrypoint.py \
-  --model &lt;HF_MERGED_MODEL_REPO&gt; --eval-dataset hsilvosa/halo-autoresearch-forecaster-dataset \
-  --eval-split test_fresh_games --enable-thinking --max-new-tokens 3072 --use-vllm --run-general-check
+  --model hsilvosa/halo-nemotron-3.5-forecaster-champion \
+  --eval-dataset hsilvosa/halo-autoresearch-forecaster-dataset \
+  --eval-split test_polytopia7 --enable-thinking --max-new-tokens 3072 \
+  --use-vllm --enable-prefix-caching --kv-cache-dtype fp8 --run-general-check
 
-# Audit a local PyTorch RL git diff
-python -m projects.autoresearch_forecaster.cli.audit_diff \
-  --git-diff --env-spec "Polytopia Lite 4X, max_params=500000" --base-url http://localhost:8000/v1</pre>
+# Gate a local PR or batch GPU queue (Prefix Cache + FP8 KV low-latency serve)
+python -m projects.autoresearch_forecaster.cli serve-cmd
+python -m projects.autoresearch_forecaster.cli audit --git-range HEAD~1..HEAD --threshold 0.50</pre>
       </section>
 
       <section class="band band-ruled">
@@ -181,23 +223,23 @@ python -m projects.autoresearch_forecaster.cli.audit_diff \
         <div class="plat-grid">
           <div class="plat-item">
             <strong>White Circle and Halo 1.3.0</strong>
-            <p>MoE EP=2 SFT, Thinking-RFT, Offline GRPO, and four WhiteCircleScorer policies.</p>
+            <p>MoE EP=2 SFT, RFT stages 5–7, Offline GRPO, and four WhiteCircleScorer policies.</p>
           </div>
           <div class="plat-item">
             <strong>HuggingFace Jobs and Hub</strong>
-            <p>H200 training, vLLM three-seed evals, Polytopia 4X runs, and audit jobs.</p>
+            <p>H200 training, vLLM 0.32.0 3-seed evals, live 24-PR Polytopia 4X runs, and benchmarks.</p>
           </div>
           <div class="plat-item">
             <strong>Modal</strong>
-            <p>Executed the core 1,056 PyTorch RL ground-truth game experiments.</p>
+            <p>Executed the initial 1,056 PyTorch RL ground-truth game experiments.</p>
           </div>
           <div class="plat-item">
             <strong>Nebius Token Factory</strong>
-            <p>Synthetic diff generation and Base <code>nvidia/Nemotron-3_5-Lightning</code> baseline runs.</p>
+            <p>Early synthetic diff generation and Base Nemotron API baselines.</p>
           </div>
           <div class="plat-item">
-            <strong>OpenRouter, OpenAI, Meta, Mistral</strong>
-            <p>Benchmark arena across DeepSeek-V3.2, GPT-5.4-mini, muse-spark-1.3, and Mistral Large 3.</p>
+            <strong>OpenRouter, OpenAI, Meta, Anthropic</strong>
+            <p>11-model arena across GPT-5.5, Claude Sonnet 4.6, Gemini 3.1 Pro, DeepSeek-V3.2, Mistral, Meta.</p>
           </div>
           <div class="plat-item">
             <strong>Lovable</strong>

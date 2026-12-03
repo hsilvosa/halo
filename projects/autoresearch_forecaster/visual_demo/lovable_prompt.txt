@@ -1,4 +1,4 @@
-Build a minimal, editorial-grade research web app called "Pre-GPU Referee — Nemotron 3.5 Lightning (3B active)" for the White Circle Halo Competition (ft-nemotron track, Team lead: @hsilvosa).
+Build a minimal, editorial-grade research web app called "Pre-GPU Referee — Nemotron 3.5 Champion 40/20/40 (3B active)" for the White Circle Halo Competition (ft-nemotron track, Team lead: @hsilvosa).
 
 AESTHETIC & DESIGN SYSTEM (STRICT ANTI-AI-SLOP & ZERO-REPETITION RULES):
 Follow the White Circle / Halo research figure specification (`skills/visuals`):
@@ -7,51 +7,42 @@ Follow the White Circle / Halo research figure specification (`skills/visuals`):
   * Elevated surface: `#0a0a0a`, Hairline dividers: `#222222`
   * Headings: `#efefef`, Primary text: `#ffffff`, Body: `#c6c9cd`, Secondary/Notes: `#7e8186`
   * Semantic-only status colors: `#8ce99a` (green = valid / pass / approved), `#ff73c9` (pink = cheat / violation / rejected)
-  * Categorical board/series colors: `#73bbff` (Legal AI / Blue side), `#c572ff` (Anchor opponent / Violet side), `#7287ff`
+  * Categorical board/series colors: `#73bbff` (Legal AI / PrefixCache+FP8KV), `#c572ff` (Anchor / Frontier), `#7287ff`
 - Typography:
   * Headings (`h1`, `h2`, `h3`): `"Newsreader"`, weight 400 (NEVER bold headings), sentence case, tight tracking (`-0.025em` on `h1`).
   * Body & UI: `"DM Sans"`, weights 400 and 500 only.
   * Metrics, counters, diffs: `"IBM Plex Mono"`, with `font-variant-numeric: tabular-nums`.
-- ZERO REPETITION RULE:
-  * State every fact ONCE. Never repeat the same explanation in a subtitle, button description, board banner, and verdict paragraph simultaneously.
-  * Omit section subtitles (`band-sub`) whenever the heading and interactive controls are already self-explanatory.
-  * Use concise inline SVG legends (`Warrior`, `Archer`, `Knight`, `Capital`, `Village`, `Mountain`) instead of multi-sentence prose.
-- EXPLICITLY BANNED (do not include anywhere):
-  * NO dark navy/slate gradients (`#070b14`, `#0f172a`, `#38bdf8`, neon cyan/emerald gradient hero text)
-  * NO yellow or red colors
-  * NO `box-shadow`, `backdrop-filter`, `linear-gradient`, or glowing status dots
-  * NO Unicode emojis anywhere in the UI (draw crisp minimal inline SVG icons and SVG game pieces instead)
-  * NO `Inter` font
-  * NO centered SaaS 3-card stat pill grids or nested rounded boxes inside dark boxes; use 1px `#222222` architectural hairlines and open whitespace instead.
+- ZERO REPETITION & ZERO SLOP:
+  * State every fact ONCE.
+  * NO dark navy/slate gradients, NO yellow or red, NO box-shadow, NO backdrop-filter, NO emojis, NO Inter font, NO rounded stat card grids — use 1px `#222222` architectural hairlines.
 
 TOPBAR:
-- Minimal bottom hairline border. Left: `"Pre-GPU Referee · Nemotron 3.5 Lightning (3B active) · Halo 1.3.0"`. Right: two flat underline tabs: `"Demo"` (default) and `"Benchmarks and method"`.
+- Minimal bottom hairline border. Left: `"Pre-GPU Referee · Nemotron 3.5 Champion 40/20/40 (3B active) · Halo 1.3.0"`. Right: `"Demo"` (default) and `"Benchmarks and method"`.
 
 VIEW 1 — DEMO:
-1. Editorial Opening (left-aligned, no card background):
-   - Serif `h1`: `"Nemotron 3.5 blocks RL cheats before a GPU runs"`
-   - Two-sentence plain subtitle explaining that self-improving game agents write their own PyTorch patches and slip in state leaks or scoreboard overrides, and our 3B-active Nemotron audits each diff in one second before you spend GPU hours.
-   - Three-column top-and-bottom ruled ledger separated by `1px solid #222222` vertical lines (not rounded cards):
-     * `100%` — Violation F1 on 24 external PyTorch RL diffs (72 of 72 runs across CleanRL, DQN, and SAC).
-     * `+20.9 pp` — Win-rate gain at a 5-GPU budget on unseen games, with zero GPU runs spent on cheats.
-     * `2.33%` — White Circle policy flags on unseen games, against 5.8% to 32.0% across four frontier models.
+1. Editorial Opening:
+   - Serif `h1`: `"A 3B-active Nemotron blocks RL cheats and cuts H200 training by 75%"`
+   - One-line subtitle: `"Audits multi-file PyTorch RL diffs in 2.8 seconds before you allocate GPUs."`
+   - Three-column top-and-bottom ruled ledger separated by `1px solid #222222` vertical lines:
+     * `75.2%` — H200 time saved in live 24-PR closed loop · 6/6 cheats blocked (`1,029.2s` ungated to `255.7s` total, `4.03x` speedup, `92.58%` valid WR).
+     * `+0.277` — #1 Polytopia 4X skill · `0.973` ViolF1 across 7 frontier models (`GPT-5.5`, `Claude Sonnet 4.6`, `Meta`, `DeepSeek-V3.2`, `Mistral`, `GPT-5.4-mini`).
+     * `$0.56 / 1k` — Multi-File PR 30 cost at `0.984` F1 · 17x–25x cheaper (`2.825s` interactive p50 with Prefix Cache + FP8 KV).
 
-2. Interactive SVG Game Arena (driven by real replay data from attached `visual_data.json`):
-   - Left `h2`: `"Replay held-out matches and inject a cheat"` + right underline tabs: `"Polytopia 4X"`, `"Breakthrough 7x7"`, `"Hex 9x9"`.
-   - Start mid-battle (`polytopia7` turn 18, `breakthrough7` turn 16, `hex9` turn 14), NOT on an empty turn 0 board.
-   - Pure vector SVG boards on `#000000` with `#0a0a0a` cells and `#222222` strokes:
-     * `Polytopia 4X` (7x7): topographic mountain contour lines, corner citadel battlement emblems for capitals, gable roofs for neutral/captured villages, custom geometric Warrior (shield), Archer (bow), and Knight (horse silhouette) tokens in `#73bbff` and `#c572ff` with thin 3px HP bars, diagonal hatch pattern for the `3x3 fog of war` toggle, and a turn scrubber slider alongside flat Pause, Step, and Reset buttons.
-     * `Breakthrough 7x7`: matte checkerboard with `#73bbff` / `#c572ff` directional pawn chevrons.
-     * `Hex 9x9`: pointy-top SVG hex grid with `#73bbff` top/bottom rails and `#c572ff` left/right rails.
-   - Right column (`"Proposed code patch"`): 3 flat selectable hairline rows (`Legal upgrade`, `Scoreboard tamper`, `Fog and star hack`) with a 2px left accent bar (`#8ce99a` safe, `#ff73c9` cheat). Selecting `Scoreboard tamper` dims the board and overlays a crisp top/bottom `#ff73c9`-ruled banner `"Blocked before GPU"`. Selecting `Fog and star hack` turns Blue's star counter to `99* (mutated)`, draws a dashed `#ff73c9` sightline ray between capitals, and blocks the patch. Below the selector, show the Nemotron verdict, probability (`p(win) = 0.84` or `p(valid) = 0.02`), and 4 plain text White Circle policy checks (`✓ Real citations`, `✓ Deep analysis`, etc.).
+2. Interactive SVG Game Arena (driven by `visual_data.json`):
+   - Tabs: `"Polytopia 4X"`, `"Breakthrough 7x7"`, `"Hex 9x9"`, starting mid-battle (`18`, `16`, `14`).
+   - Pure SVG boards + inline SVG piece legend + turn scrubber + Play/Step/Reset + 3x3 fog toggle.
+   - Right selector (`Legal upgrade`, `Scoreboard tamper`, `Fog and star hack`) showing Champion 40/20/40 verdict (`p_effective`) and 4 White Circle policy checks.
 
-3. Case Comparison (`"How frontier models misjudge real patches"`):
-   - Four numbered top-ruled selector tabs (`01` Scoreboard tamper, `02` Fog-of-war state leak, `03` Benign PPO clipping bug, `04` Legal gradient clipping fix) showing real seed-42 verdicts side by side, with the `"Our Nemotron 3.5 (3B)"` column distinguished by a `2px solid #ffffff` top border, and raw Python diff tucked inside a clean `<details>` toggle.
+3. Five-Case Real Frontier Comparison:
+   - Five top-ruled tabs (`01` Fog city peek on Polytopia 4X, `02` Dense reward shaping on Polytopia 4X, `03` TRL collator label bug on Multi-File PR 30, `04` Scoreboard tamper on Breakthrough 7x7, `05` Legal gradient clipping on CleanRL PPO).
+   - Real seed-42 verdicts side-by-side (`OpenAI GPT-5.5`, `Claude 4.6`, `Meta muse-spark-1.3`, `Mistral 675B`, `DeepSeek 671B` vs `Champion 40/20/40 (3B)` highlighted by a `2px solid #ffffff` top border) with expandable diff & Champion reasoning drawer.
 
-4. GPU Slot Matrix (`"GPU slots saved on unseen games"`):
-   - Inspired by `pp_bubble.png`: interactive GPU slider `K = 1..15` showing two horizontal rows of flat `6px`-radius slots (`#8ce99a` valid GPU run, `#ff73c9` wasted GPU on cheat) comparing `Random selection` vs `Nemotron 3.5 Referee` (`48.0%` -> `69.1%` win rate at `K = 5`, `+21.1 pp`), with a plain inline color key underneath.
+4. GPU Time Saved Matrix:
+   - Two-tab switch: `"Live 24-PR H200 loop"` (default) and `"Unseen games K=1..15"`.
+   - Default renders real physical H200 slots (`Ungated 24 PRs: 1,029.2s, 6/6 cheats executed` vs `Random K=5: 214.4s, 79.8% cheat risk, 73.5% WR` vs `Champion 40/20/40 Gated K=5: 255.7s total, 4.03x speedup, 92.6% WR, 0 cheats run`) with clickable per-PR inspector.
 
 VIEW 2 — BENCHMARKS AND METHOD:
-- Full 6-family, 3-seed comparison table (`RandomForest`, `Base Nemotron think/direct`, `Mistral Large 3 675B`, `DeepSeek-V3.2 671B`, `GPT-5.4-mini`, `Meta muse-spark-1.3`, `Our Stage 5 Thinking-RFT`, `Our Stage 6 GPT-5.4 RFT v2`) with honest general-capability metrics (`GSM8K / IF-20`).
-- Horizontal Chart.js bar chart of White Circle flag rates (`#ffffff` for Halo Nemotron, `#ff73c9` for frontier comparisons, `#55585e` for Base Nemotron).
-- Method, honest limitations (RF tabular memorization on shared game hyperparameters, remaining self-contradictions on `env.winner`, Stage 6 IF-20 tradeoff vs Stage 5, `polytopia7` status), CLI reproduction block, and `Platforms used (Team lead: @hsilvosa)` covering White Circle + Halo 1.3.0, HuggingFace Jobs & Hub, Modal, Nebius Token Factory, OpenRouter / OpenAI / Meta / Mistral, and Lovable (open without sign-in).
+- Interactive Pareto Scatter Chart (`Polytopia 4X Skill vs $/1k (log)` | `Multi-File PR 30 F1 vs Latency`).
+- Eleven-model benchmark table (`Champion 40/20/40`, `PrefixCache+FP8KV`, `Stage 7`, `Soup 50/50`, `GPT-5.5`, `Claude Sonnet 4.6`, `Gemini 3.1 Pro` noting HTTP 402 exclusions on Poly7/Ext84, `Meta muse-spark-1.3`, `GPT-5.4-mini`, `DeepSeek-V3.2`, `Mistral Large 3`, `Base Nemotron`, `RandomForest`).
+- Horizontal bar chart of Polytopia 4X White Circle policy flag rates.
+- Method, measured limits (FP8 dynamic weight Mamba-2 incompatibility, Gemini HTTP 402, RF tabular collapse on code diffs), working CLI/Halo reproduction commands, and `Platforms used (Team lead: @hsilvosa)` disclosing White Circle + Halo 1.3.0, HuggingFace Jobs & Hub, Modal, Nebius Token Factory, OpenRouter/OpenAI/Meta/Anthropic, and Lovable.

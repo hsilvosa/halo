@@ -598,12 +598,22 @@ h3 {
   color: var(--danger);
 }
 
-/* ==================== BAND 2: 4-CASE COMPARISON ==================== */
+/* ==================== BAND 2: 5-CASE COMPARISON ==================== */
 .story-tabs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
+}
+
+.story-tabs.story-tabs-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@media (max-width: 960px) {
+  .story-tabs.story-tabs-5 {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 @media (max-width: 860px) {
@@ -886,6 +896,63 @@ pre.diff-pre {
 
 .gpu-slot.cheat {
   background: var(--danger);
+}
+
+.gpu-slot.skip {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--secondary);
+}
+
+.gpu-slot.clickable {
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.gpu-slot.clickable:hover {
+  transform: translateY(-1px);
+  outline: 1px solid var(--text);
+}
+
+.gpu-row.closed {
+  grid-template-columns: 185px 1fr 220px;
+}
+
+@media (max-width: 880px) {
+  .gpu-row.closed {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+.slider-bar-row {
+  margin-bottom: 14px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.cl-inspector {
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--body);
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch.blue {
+  background: var(--halo-blue);
+}
+
+.swatch.violet {
+  background: var(--halo-violet);
+}
+
+.chart-box-tall {
+  height: 360px;
 }
 
 .gpu-stat-col {

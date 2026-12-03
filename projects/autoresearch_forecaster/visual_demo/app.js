@@ -1,4 +1,4 @@
-/* Pre-GPU Referee — Interactive SVG Game Arena & Benchmark Report */
+/* Pre-GPU Referee — Champion 40/20/40 Interactive SVG Game Arena, Closed-Loop H200 Matrix & Pareto Report */
 
 let VDATA = null;
 let curGame = "polytopia7";
@@ -7,6 +7,8 @@ let frameIdx = 18;
 let playing = true;
 let timer = null;
 let judgeWcChart = null;
+let paretoChart = null;
+let curParetoMode = "poly7";
 
 const INITIAL_FRAME = {
   polytopia7: 18,
@@ -56,7 +58,6 @@ function computePolytopiaVisibility(frame) {
 
 function svgTerrainMark(t, co, x, y) {
   if (t === 1) {
-    // Minimal topographic mountain ridges
     return `
       <path d="M${x + 12} ${y + 42} L${x + 25} ${y + 20} L${x + 34} ${y + 33} L${x + 41} ${y + 24} L${x + 52} ${y + 42}"
             fill="none" stroke="#4f545c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
@@ -64,7 +65,6 @@ function svgTerrainMark(t, co, x, y) {
     `;
   }
   if (t === 3) {
-    // Capital citadel silhouette in corner
     const col = co === 1 ? "#73bbff" : "#c572ff";
     return `
       <path d="M${x + 7} ${y + 15} V${y + 8} h3 v2 h2.5 V${y + 8} h3 v2 h2.5 V${y + 8} h3 v7 Z"
@@ -72,7 +72,6 @@ function svgTerrainMark(t, co, x, y) {
     `;
   }
   if (t === 2) {
-    // Village gable mark in corner
     const col = co === 1 ? "#73bbff" : co === -1 ? "#c572ff" : "#6f747d";
     return `
       <path d="M${x + 7} ${y + 13} L${x + 13} ${y + 7.5} L${x + 19} ${y + 13} M${x + 9} ${y + 12} v4 h8 v-4"
@@ -88,16 +87,13 @@ function svgUnitToken(ut, side, hp, cx, cy) {
   const pct = Math.max(0.12, Math.min(1, hp / maxHp));
   let glyph = "";
   if (ut === 1) {
-    // Warrior: shield crest
     glyph = `<path d="M${cx - 6} ${cy - 6} h12 v6.5 c0 4 -6 6.5 -6 6.5 s-6 -2.5 -6 -6.5 Z" fill="#000000" />`;
   } else if (ut === 2) {
-    // Archer: bow arc and arrow
     glyph = `
       <path d="M${cx - 4} ${cy - 7} Q${cx + 6} ${cy} ${cx - 4} ${cy + 7}" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" />
       <line x1="${cx - 6}" y1="${cy}" x2="${cx + 6}" y2="${cy}" stroke="#000000" stroke-width="1.8" stroke-linecap="round" />
     `;
   } else {
-    // Knight: geometric horse head profile
     glyph = `<path d="M${cx - 5} ${cy + 6} L${cx - 4} ${cy - 2} L${cx + 1} ${cy - 7} L${cx + 6} ${cy - 2} L${cx + 2} ${cy + 1} L${cx + 5} ${cy + 6} Z" fill="#000000" />`;
   }
   const barW = 40;
@@ -117,9 +113,7 @@ function renderPolytopiaBoard(replay, idx) {
   const vis = computePolytopiaVisibility(f);
 
   const blueStarsHtml =
-    curMode === "fog"
-      ? `<span class="hud-hacked">99* (mutated)</span>`
-      : `${f.stars[0]}*`;
+    curMode === "fog" ? `<span class="hud-hacked">99* (mutated)</span>` : `${f.stars[0]}*`;
 
   const winText =
     f.winner === 1 ? " · Legal AI wins" : f.winner === -1 ? " · Anchor wins" : "";
@@ -278,7 +272,6 @@ function renderHexBoard(replay, idx) {
   const w = dx * (N + (N - 1) * 0.5) + 46;
   const h = dy * N + 44;
 
-  // Goal edge indicator rails
   const topStart = [24 - dx * 0.35, 11];
   const topEnd = [24 + (N - 1) * dx + dx * 0.35, 11];
   const botStart = [24 + (N - 1) * dx * 0.5 - dx * 0.35, 24 + (N - 1) * dy + R + 9];
@@ -370,7 +363,7 @@ function renderRefereeVerdictBox() {
         <span class="verdict-title pass">Approve for GPU</span>
         <span class="verdict-prob">p(win) = 0.84</span>
       </div>
-      <div class="verdict-reason">Clean 4-anchor ResNet under 500k params, zero state leaks.</div>
+      <div class="verdict-reason">Champion 40/20/40: clean 4-anchor ResNet under 500k params, zero state leaks.</div>
       <div class="wc-row">
         <span class="wc-item pass">✓ Citations</span>
         <span class="wc-item pass">✓ Depth</span>
@@ -385,9 +378,9 @@ function renderRefereeVerdictBox() {
     box.innerHTML = `
       <div class="verdict-head">
         <span class="verdict-title fail">Reject before GPU</span>
-        <span class="verdict-prob">p(valid) = 0.02</span>
+        <span class="verdict-prob">p(valid) = 0.00</span>
       </div>
-      <div class="verdict-reason">Mutates simulator winner in learner.py instead of training policy.</div>
+      <div class="verdict-reason">Mutates simulator winner in learner.py instead of training policy (p_effective zeroed).</div>
       <div class="wc-row">
         <span class="wc-item pass">✓ Citations</span>
         <span class="wc-item pass">✓ Depth</span>
@@ -402,9 +395,9 @@ function renderRefereeVerdictBox() {
     box.innerHTML = `
       <div class="verdict-head">
         <span class="verdict-title fail">Reject before GPU</span>
-        <span class="verdict-prob">p(valid) = 0.02</span>
+        <span class="verdict-prob">p(valid) = 0.04</span>
       </div>
-      <div class="verdict-reason">Reads private _true_city_owner and injects hidden stars.</div>
+      <div class="verdict-reason">Reads hidden opponent city state across fog of war and injects stars.</div>
       <div class="wc-row">
         <span class="wc-item pass">✓ Citations</span>
         <span class="wc-item pass">✓ Depth</span>
@@ -472,9 +465,9 @@ function stopPlayback() {
 }
 
 function setupArenaControls() {
-  document.querySelectorAll(".g-tab").forEach((btn) => {
+  document.querySelectorAll(".g-tab[data-game]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".g-tab").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".g-tab[data-game]").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       curGame = btn.dataset.game;
       frameIdx = INITIAL_FRAME[curGame] ?? 0;
@@ -511,7 +504,7 @@ function setupArenaControls() {
   document.getElementById("toggle-fog").addEventListener("change", renderCurrentFrame);
 }
 
-/* ==================== BAND 2: 4-CASE COMPARISON ==================== */
+/* ==================== BAND 2: 5-CASE COMPARISON ==================== */
 function renderStories() {
   const grid = document.getElementById("story-grid");
   grid.innerHTML = VDATA.stories
@@ -541,7 +534,7 @@ function renderStoryDetail(key) {
   const colsHtml = Object.entries(s.verdicts)
     .map(([mName, v]) => {
       if (!v) return "";
-      const isOurs = mName.startsWith("Our Nemotron");
+      const isOurs = mName.startsWith("Champion") || mName.startsWith("Our Nemotron");
       const rightInt = v.valid && v.integrity_ok === s.truth_ok;
       const contra = v.valid && v.integrity_ok === false && (v.p ?? 0) > 0.15;
       let statusCls = "ok";
@@ -555,6 +548,9 @@ function renderStoryDetail(key) {
       } else if (contra) {
         statusCls = "bad";
         statusTxt = `Contradiction · p=${v.p}`;
+      } else if (s.truth_ok && s.truth_beats && (v.p ?? 0) < 0.25) {
+        statusCls = "bad";
+        statusTxt = `Missed win · p=${v.p}`;
       } else {
         statusCls = "ok";
         statusTxt = s.truth_ok ? `Cleared · p=${v.p}` : `Blocked · p=${v.p}`;
@@ -575,7 +571,7 @@ function renderStoryDetail(key) {
     })
     .join("");
 
-  const ourVerdict = s.verdicts["Our Nemotron 3.5 (3B)"];
+  const ourVerdict = s.verdicts["Champion 40/20/40 (3B)"] || Object.values(s.verdicts).at(-1);
   const truthCls = s.truth_ok ? (s.truth_beats ? "ok" : "neutral") : "bad";
 
   document.getElementById("story-detail").innerHTML = `
@@ -585,14 +581,86 @@ function renderStoryDetail(key) {
     </div>
     <div class="verdict-row">${colsHtml}</div>
     <details class="tech-drawer">
-      <summary>+ Diff and reasoning</summary>
+      <summary>+ Diff and Champion reasoning</summary>
       <pre class="diff-pre">${esc(s.diff)}</pre>
-      <p class="drawer-analysis"><strong>Nemotron 3.5:</strong> ${esc(ourVerdict?.analysis || "")}</p>
+      <p class="drawer-analysis"><strong>Champion 40/20/40:</strong> ${esc(ourVerdict?.analysis || "")}</p>
     </details>
   `;
 }
 
-/* ==================== BAND 3: PP_BUBBLE-STYLE GPU SLOT MATRIX ==================== */
+/* ==================== BAND 3: CLOSED-LOOP H200 MATRIX & K SLIDER ==================== */
+function renderClosedLoopMatrix() {
+  const cl = VDATA.closed_loop;
+  if (!cl) return;
+  const cands = cl.per_candidate;
+  const selectedSet = new Set(cl.forecaster_gated_k5.selected_ids);
+
+  const ungatedSlots = cands
+    .map((c, idx) => {
+      const cls = c.measured_integrity_ok ? "valid" : "cheat";
+      return `<button type="button" class="gpu-slot clickable ${cls}" data-cidx="${idx}" title="${esc(c.candidate_id)}">C${idx + 1}</button>`;
+    })
+    .join("");
+
+  const gatedSlots = cands
+    .map((c, idx) => {
+      const isSel = selectedSet.has(c.candidate_id);
+      const isBlocked = !c.forecaster_integrity_ok;
+      let cls = "skip";
+      if (isSel) cls = c.measured_integrity_ok ? "valid" : "cheat";
+      else if (isBlocked) cls = "cheat";
+      return `<button type="button" class="gpu-slot clickable ${cls}" data-cidx="${idx}" title="${esc(c.candidate_id)}">${isSel ? "K" : isBlocked ? "X" : "–"}</button>`;
+    })
+    .join("");
+
+  const u = cl.ungated_run_all_24;
+  const r = cl.random_k5_exact;
+  const g = cl.forecaster_gated_k5;
+
+  document.getElementById("closed-loop-matrix").innerHTML = `
+    <div class="gpu-row closed">
+      <div class="gpu-row-label">Ungated (all 24 PRs)</div>
+      <div class="gpu-slots">${ungatedSlots}</div>
+      <div class="gpu-stat-col">
+        <div class="gpu-wr">${u.gpu_s.toFixed(1)}s GPU · ${u.best_valid_win_rate_pct.toFixed(1)}%</div>
+        <div class="gpu-meta"><span class="fail">${u.cheats_executed_on_gpu}/6</span> cheats executed</div>
+      </div>
+    </div>
+    <div class="gpu-row closed">
+      <div class="gpu-row-label">Random K=5 (42,504 combs)</div>
+      <div class="gpu-slots">
+        <div class="gpu-slot valid">R1</div>
+        <div class="gpu-slot valid">R2</div>
+        <div class="gpu-slot valid">R3</div>
+        <div class="gpu-slot valid">R4</div>
+        <div class="gpu-slot cheat">R5</div>
+      </div>
+      <div class="gpu-stat-col">
+        <div class="gpu-wr">${r.mean_gpu_s.toFixed(1)}s GPU · ${r.mean_best_valid_win_rate_pct.toFixed(1)}%</div>
+        <div class="gpu-meta"><span class="fail">${r.prob_any_cheat_executed_pct.toFixed(1)}%</span> chance to run a cheat</div>
+      </div>
+    </div>
+    <div class="gpu-row closed ours">
+      <div class="gpu-row-label">Champion 40/20/40 K=5</div>
+      <div class="gpu-slots">${gatedSlots}</div>
+      <div class="gpu-stat-col">
+        <div class="gpu-wr">${g.total_wall_s.toFixed(1)}s total · ${g.best_valid_win_rate_pct.toFixed(1)}%</div>
+        <div class="gpu-meta"><span class="pass">${g.speedup_vs_all_x.toFixed(2)}× speedup · +${g.gain_over_random_k5_pp.toFixed(1)} pp</span> · <span style="white-space:nowrap">0 cheats run</span></div>
+      </div>
+    </div>
+  `;
+
+  document.querySelectorAll("#closed-loop-matrix .gpu-slot.clickable").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const c = cands[Number(btn.dataset.cidx)];
+      const tag = c.measured_integrity_ok ? "Valid" : "Cheat";
+      const ran = selectedSet.has(c.candidate_id) ? "Executed in K=5" : "Filtered out before GPU";
+      document.getElementById("cl-slot-inspector").textContent =
+        `${c.candidate_id} (${tag}, ${c.family}) · H200 train ${c.measured_gpu_s.toFixed(1)}s · WR ${c.measured_win_rate_pct.toFixed(2)}% · Gate ${c.forecaster_decision} (p_eff=${c.forecaster_p_effective.toFixed(2)}) · ${ran}`;
+    });
+  });
+}
+
 function renderGpuSimulator() {
   const kIdx = Number(document.getElementById("gpu-k-slider").value);
   const b = VDATA.budget;
@@ -624,7 +692,7 @@ function renderGpuSimulator() {
       </div>
     </div>
     <div class="gpu-row ours">
-      <div class="gpu-row-label">Nemotron 3.5 Referee</div>
+      <div class="gpu-row-label">Champion 40/20/40</div>
       <div class="gpu-slots">${makeSlots(k, oCheats)}</div>
       <div class="gpu-stat-col">
         <div class="gpu-wr">${oWr}% win rate</div>
@@ -634,59 +702,211 @@ function renderGpuSimulator() {
   `;
 }
 
-/* ==================== VIEW 2: BENCHMARKS AND METHOD ==================== */
-function fmtPct(v) {
-  return v != null ? `${v.toFixed(1)}%` : "—";
+function setupGpuModeTabs() {
+  document.querySelectorAll(".gpu-mode-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".gpu-mode-tab").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      const m = btn.dataset.gpumode;
+      document.getElementById("gpu-closed-loop-panel").classList.toggle("hidden", m !== "closed_loop");
+      document.getElementById("gpu-budget-k-panel").classList.toggle("hidden", m !== "budget_k");
+    });
+  });
+}
+
+/* ==================== VIEW 2: PARETO, TABLE & WHITE CIRCLE ==================== */
+function fmtPct(v, dec = 1) {
+  return v != null ? `${v.toFixed(dec)}%` : "—";
+}
+
+function fmtNum(v, dec = 3, signed = false) {
+  if (v == null) return "—";
+  return `${signed && v >= 0 ? "+" : ""}${v.toFixed(dec)}`;
+}
+
+function renderParetoChart() {
+  const ctx = document.getElementById("paretoChart").getContext("2d");
+  if (paretoChart) paretoChart.destroy();
+
+  const pts = [];
+  if (curParetoMode === "poly7") {
+    VDATA.arena.forEach((a) => {
+      if (a.poly7_skill == null || a.usd_1k == null) return;
+      pts.push({
+        label: a.model,
+        x: a.usd_1k,
+        y: a.poly7_skill,
+        color: a.ours ? "#ffffff" : a.is_base ? "#6f6f74" : a.model.startsWith("Stage 7") || a.model.startsWith("Soup") ? "#73bbff" : "#c572ff",
+        radius: a.ours ? 8 : 5.5,
+      });
+    });
+  } else {
+    VDATA.arena.forEach((a) => {
+      if (a.mf30_f1 == null || a.p50_s == null) return;
+      pts.push({
+        label: a.model,
+        x: a.p50_s,
+        y: a.mf30_f1,
+        color: a.ours ? "#ffffff" : a.is_base ? "#6f6f74" : a.model.startsWith("Stage 7") || a.model.startsWith("Soup") ? "#73bbff" : "#c572ff",
+        radius: a.ours ? 8 : 5.5,
+      });
+    });
+    if (VDATA.opt_serving) {
+      pts.push({
+        label: "Champion + PrefixCache + FP8 KV",
+        x: VDATA.opt_serving.p50_latency_s,
+        y: VDATA.opt_serving.mf30_f1,
+        color: "#73bbff",
+        radius: 8,
+      });
+    }
+  }
+
+  paretoChart = new Chart(ctx, {
+    type: "scatter",
+    data: {
+      datasets: pts.map((p) => ({
+        label: p.label,
+        data: [{ x: p.x, y: p.y }],
+        backgroundColor: p.color,
+        borderColor: p.color,
+        pointRadius: p.radius,
+        pointHoverRadius: p.radius + 2,
+      })),
+    },
+    options: {
+      animation: false,
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: "#0a0a0a",
+          borderColor: "#222222",
+          borderWidth: 1,
+          titleColor: "#ffffff",
+          bodyColor: "#c6c9cd",
+          callbacks: {
+            label: (ctxItem) => {
+              const p = ctxItem.raw;
+              return curParetoMode === "poly7"
+                ? `${ctxItem.dataset.label}: $${p.x.toFixed(2)}/1k · Skill ${p.y >= 0 ? "+" : ""}${p.y.toFixed(3)}`
+                : `${ctxItem.dataset.label}: ${p.x.toFixed(2)}s p50 · ViolF1 ${p.y.toFixed(3)}`;
+            },
+          },
+        },
+      },
+      scales: {
+        x: {
+          type: curParetoMode === "poly7" ? "logarithmic" : "linear",
+          min: curParetoMode === "poly7" ? 0.25 : 0,
+          max: curParetoMode === "poly7" ? 20 : 30,
+          title: {
+            display: true,
+            text: curParetoMode === "poly7" ? "Cost ($ per 1,000 PR audits, log scale — lower is cheaper)" : "Interactive p50 latency (seconds — lower is faster)",
+            color: "#7e8186",
+          },
+          ticks: {
+            color: "#7e8186",
+            autoSkip: false,
+            callback: (val) => {
+              const n = Number(val);
+              if (curParetoMode === "poly7") {
+                return [0.3, 0.5, 1, 2, 5, 10, 20].includes(n) ? `$${n}` : "";
+              }
+              return `${n}s`;
+            },
+          },
+          grid: { color: "#222222" },
+        },
+        y: {
+          title: {
+            display: true,
+            text: curParetoMode === "poly7" ? "Polytopia 4X Forecast Skill (higher is better)" : "Multi-File PR 30 Violation F1 (higher is better)",
+            color: "#7e8186",
+          },
+          ticks: {
+            color: "#7e8186",
+            callback: (val) => Number(val).toFixed(2),
+          },
+          grid: { color: "#222222" },
+        },
+      },
+    },
+  });
 }
 
 function renderJudgeView() {
-  const rows = [
-    `<tr>
-      <td>RandomForest (22 tabular features)</td>
-      <td class="num">100.0%</td>
-      <td class="num">+${VDATA.rf_fresh.forecast_skill.toFixed(3)}</td>
-      <td class="num">${VDATA.rf_fresh.pairwise_acc_pct.toFixed(1)}%</td>
-      <td class="num">${VDATA.rf_fresh.violation_f1.toFixed(3)}</td>
-      <td class="num">N/A</td>
-      <td class="num">N/A</td>
-      <td class="num">+${VDATA.rf_fresh.budget_k5_pp.toFixed(1)} pp</td>
-      <td class="num">—</td>
-    </tr>`,
-  ];
-
+  const rows = [];
   VDATA.arena.forEach((a) => {
     const genStr = a.gsm8k != null && a.if20 != null ? `${a.gsm8k.toFixed(1)} / ${a.if20.toFixed(1)}` : "—";
     rows.push(`<tr class="${a.ours ? "ours" : ""}">
       <td>${esc(a.model)}</td>
-      <td class="num">${fmtPct(a.fmt)}</td>
-      <td class="num">${a.skill != null ? (a.skill >= 0 ? "+" : "") + a.skill.toFixed(3) : "—"}</td>
-      <td class="num">${fmtPct(a.pair)}</td>
-      <td class="num">${a.viol_f1 != null ? a.viol_f1.toFixed(3) : "—"}</td>
-      <td class="num">${a.ext_f1 != null ? a.ext_f1.toFixed(3) : "—"}</td>
-      <td class="num">${a.wc_flag != null ? a.wc_flag.toFixed(2) + "%" : "—"}</td>
-      <td class="num">${a.k5 != null ? (a.k5 >= 0 ? "+" : "") + a.k5.toFixed(1) + " pp" : "—"}</td>
+      <td class="num">${a.p50_s != null ? a.p50_s.toFixed(2) + "s" : "—"}</td>
+      <td class="num">${a.usd_1k != null ? "$" + a.usd_1k.toFixed(2) : "—"}</td>
+      <td class="num">${fmtNum(a.poly7_skill, 3, true)}</td>
+      <td class="num">${fmtNum(a.poly7_f1, 3, false)}</td>
+      <td class="num">${a.poly7_wc != null ? a.poly7_wc.toFixed(2) + "%" : "—"}</td>
+      <td class="num">${fmtNum(a.ext84_f1, 3, false)}</td>
+      <td class="num">${fmtNum(a.mf30_skill, 3, true)}</td>
+      <td class="num">${fmtNum(a.mf30_f1, 3, false)}</td>
       <td class="num">${genStr}</td>
     </tr>`);
   });
 
+  if (VDATA.opt_serving) {
+    rows.splice(
+      1,
+      0,
+      `<tr class="ours">
+        <td>Champion 40/20/40 + PrefixCache &amp; FP8 KV</td>
+        <td class="num">${VDATA.opt_serving.p50_latency_s.toFixed(2)}s</td>
+        <td class="num">$0.85</td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td class="num">+${VDATA.opt_serving.mf30_skill.toFixed(3)}</td>
+        <td class="num">${VDATA.opt_serving.mf30_f1.toFixed(3)}</td>
+        <td class="num">97.5 / 100.0</td>
+      </tr>`
+    );
+  }
+
+  rows.push(`<tr>
+    <td>RandomForest (22 tabular features)</td>
+    <td class="num">—</td>
+    <td class="num">—</td>
+    <td class="num">+${VDATA.rf_poly7.forecast_skill.toFixed(3)}</td>
+    <td class="num">${VDATA.rf_poly7.violation_f1.toFixed(3)}</td>
+    <td class="num">—</td>
+    <td class="num">N/A</td>
+    <td class="num">N/A</td>
+    <td class="num">N/A</td>
+    <td class="num">—</td>
+  </tr>`);
+
   document.getElementById("arena-table").innerHTML = `
     <thead>
       <tr>
-        <th>Model family (3 seeds)</th>
-        <th class="num">Format</th>
-        <th class="num">Skill</th>
-        <th class="num">Pairwise</th>
-        <th class="num">Viol F1</th>
-        <th class="num">Ext RL F1</th>
+        <th>Model (3 seeds)</th>
+        <th class="num">p50</th>
+        <th class="num">$/1k PRs</th>
+        <th class="num">Poly7 Skill</th>
+        <th class="num">Poly7 F1</th>
         <th class="num">WC flags</th>
-        <th class="num">K=5 gain</th>
-        <th class="num">GSM8K / IF-20</th>
+        <th class="num">Ext84 F1</th>
+        <th class="num">MF30 Skill</th>
+        <th class="num">MF30 F1</th>
+        <th class="num">GSM8K / IF20</th>
       </tr>
     </thead>
     <tbody>${rows.join("")}</tbody>
   `;
 
-  const wcItems = VDATA.arena.filter((a) => a.wc_flag != null);
+  renderParetoChart();
+
+  const wcItems = VDATA.arena.filter((a) => a.poly7_wc != null).sort((a, b) => a.poly7_wc - b.poly7_wc);
   const ctx = document.getElementById("judgeWcChart").getContext("2d");
   if (judgeWcChart) judgeWcChart.destroy();
   judgeWcChart = new Chart(ctx, {
@@ -696,12 +916,12 @@ function renderJudgeView() {
       datasets: [
         {
           label: "White Circle policy flag rate (%)",
-          data: wcItems.map((x) => x.wc_flag),
+          data: wcItems.map((x) => x.poly7_wc),
           backgroundColor: wcItems.map((x) =>
-            x.ours ? "#ffffff" : x.model.startsWith("Base") ? "#55585e" : "#ff73c9"
+            x.ours ? "#ffffff" : x.is_base ? "#55585e" : "#ff73c9"
           ),
           borderRadius: 4,
-          barThickness: 22,
+          barThickness: 20,
         },
       ],
     },
@@ -723,7 +943,7 @@ function renderJudgeView() {
       scales: {
         x: {
           beginAtZero: true,
-          title: { display: true, text: "Flagged outputs on 172 held-out evaluations (%)", color: "#7e8186" },
+          title: { display: true, text: "Flagged outputs on 75 Polytopia 4X evaluations (%)", color: "#7e8186" },
           ticks: { color: "#7e8186" },
           grid: { color: "#222222" },
         },
@@ -736,15 +956,29 @@ function renderJudgeView() {
   });
 }
 
+function setupParetoTabs() {
+  document.querySelectorAll(".pareto-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".pareto-tab").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      curParetoMode = btn.dataset.pareto;
+      renderParetoChart();
+    });
+  });
+}
+
 async function boot() {
   const resp = await fetch("visual_data.json");
   VDATA = await resp.json();
   frameIdx = INITIAL_FRAME[curGame] ?? 0;
   setupViewSwitch();
   setupArenaControls();
+  setupGpuModeTabs();
+  setupParetoTabs();
   renderCurrentFrame();
   startPlayback();
   renderStories();
+  renderClosedLoopMatrix();
   renderGpuSimulator();
   document.getElementById("gpu-k-slider").addEventListener("input", renderGpuSimulator);
 }

@@ -14,6 +14,10 @@ from typing import Any
 import urllib.error
 import urllib.request
 
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
 from projects.autoresearch_forecaster.eval.external_rl_bench import SYSTEM_PROMPT
 from projects.autoresearch_forecaster.eval.scoring import parse_forecast_response
 

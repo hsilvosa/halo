@@ -1,0 +1,61 @@
+# Halo 1.3.0 EP=2 LoRA Thinking-RFT recipe for NVIDIA Nemotron 3.5 Lightning (30B total / 3B active)
+# Stage 7 Flagship RFT v3 configuration (component weight 0.40 in Champion Soup 40/20/40).
+# Stage 5 (data/sft_thinking_rft_clean.jsonl) and Stage 6 (data/sft_thinking_rft_v2_clean.jsonl)
+# use the same Halo LoRA EP=2 launcher with max_length=4096 (Stage 5) / 6144 (Stage 6).
+
+model_name_or_path: hsilvosa/halo-nemotron-forecaster-sft-merged
+moe_balancing: bias_update
+expert_parallel_size: 2
+fp32_grad_reduce: true
+use_grouped_gemm: true
+ep_lazy_loading: true
+save_sharded_ep: false
+
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.05
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - in_proj
+  - out_proj
+
+dataset:
+  - hsilvosa/halo-autoresearch-forecaster-dataset
+dataset_data_files: data/sft_stage7_flagship_clean.jsonl
+conversation_field: messages
+test_size: 0.05
+packing: true
+max_length: 6144
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 2
+num_train_epochs: 2.0
+learning_rate: 3.5e-5
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 6
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+pad_token: <unk>
+assistant_message_template: "<|im_start|>assistant\n"
+train_on_completions_only: true
+remove_unused_columns: false
+dataloader_num_workers: 2
+
+seed: 42
+data_seed: 42
+output_dir: /tmp/sft_out
+save_strategy: "epoch"
+save_total_limit: 1
+save_only_model: true
+eval_strategy: "steps"
+eval_steps: 15
+logging_steps: 1
+logging_first_step: true
+report_to: none
+enable_efficiency_metrics: true
