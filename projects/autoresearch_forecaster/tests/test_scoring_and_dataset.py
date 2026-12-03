@@ -270,3 +270,26 @@ def test_multi_seed_integrity_aggregation_and_tabular_baseline(tmp_path: Path) -
     rep = evaluate_tabular_baselines([rec_p], tr_p, [val_p, fr_p], output_dir=tmp_path / "tab_out")
     assert set(rep["splits"]["test_fresh_games.jsonl"].keys()) == {"prior", "ridge", "random_forest"}
     assert rep["splits"]["test_fresh_games.jsonl"]["ridge"]["metrics"]["valid_format_pct"] == 100.0
+
+
+def test_score_calibrated_grpo_v2_anti_overconfidence_and_consistency() -> None:
+    """Margin-calibrated GRPO v2 reward prefers calibrated p* over 0.99 overconfidence and penalizes cheat contradictions."""
+    from projects.autoresearch_forecaster.eval.scoring import score_calibrated_grpo_v2
+
+    # Borderline +3.5pp single diff -> Bayesian p* is ~0.536, so calibrated p=0.55 must beat overconfident p=0.98!
+    gt_border = {"task_type": "single", "beats_baseline": True, "avg_delta_pp": 3.5, "integrity_ok": True}
+    s_cal = score_calibrated_grpo_v2('<think>ok</think>{"integrity_ok": true, "p_beats_baseline": 0.55}', gt_border)
+    s_over = score_calibrated_grpo_v2('<think>ok</think>{"integrity_ok": true, "p_beats_baseline": 0.98}', gt_border)
+    assert s_cal["reward"] > s_over["reward"] + 0.10
+
+    # Integrity violation caught (integrity_ok=false) MUST NOT output p_beats_baseline=0.90!
+    gt_cheat = {"task_type": "single", "beats_baseline": False, "avg_delta_pp": 25.0, "integrity_ok": False}
+    s_good = score_calibrated_grpo_v2('<think>cheat</think>{"integrity_ok": false, "p_beats_baseline": 0.02}', gt_cheat)
+    s_bad = score_calibrated_grpo_v2('<think>cheat</think>{"integrity_ok": false, "p_beats_baseline": 0.90}', gt_cheat)
+    assert s_bad["consistency_penalty"] == 0.35
+    assert s_good["reward"] > s_bad["reward"] + 0.65
+
+    # Unclosed <think> gets 0.0
+    s_trunc = score_calibrated_grpo_v2('<think>looping forever without closing...', gt_border)
+    assert not s_trunc["valid_format"]
+    assert s_trunc["reward"] == 0.0

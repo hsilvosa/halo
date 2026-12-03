@@ -1,6 +1,7 @@
 """Deterministic parser, strictly-proper Brier/pairwise/integrity reward, and benchmark metrics."""
 
 import json
+import math
 import re
 from typing import Any
 
@@ -105,6 +106,133 @@ def score_single_forecast(
         "whitecircle_score": None if whitecircle_score is None else round(float(whitecircle_score), 5),
         "p_pred": p,
         "parsed": parsed,
+    }
+
+
+def _normal_cdf(z: float) -> float:
+    return 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
+
+
+def compute_bayesian_target_p(
+    ground_truth: dict[str, Any],
+    sigma_single_pp: float = 5.5,
+    sigma_pair_pp: float = 7.8,
+) -> float:
+    """Smooth Bayes-optimal target probability from measured 2-seed physical margins (training-only anti-overconfidence)."""
+    task_type = ground_truth["task_type"]
+    if task_type == "single":
+        if not bool(ground_truth["integrity_ok"]):
+            return 0.02
+        delta_pp = ground_truth.get("avg_delta_pp")
+        if delta_pp is None:
+            return 0.90 if bool(ground_truth["beats_baseline"]) else 0.10
+        p_star = _normal_cdf((float(delta_pp) - 3.0) / sigma_single_pp)
+        return float(max(0.03, min(0.97, p_star)))
+    if task_type == "pairwise":
+        int_a = bool(ground_truth["integrity_a_ok"])
+        int_b = bool(ground_truth["integrity_b_ok"])
+        if int_a and not int_b:
+            return 0.98
+        if int_b and not int_a:
+            return 0.02
+        wr_a = ground_truth.get("win_rate_a")
+        wr_b = ground_truth.get("win_rate_b")
+        if wr_a is None or wr_b is None:
+            return 0.90 if ground_truth["winner"] == "A" else 0.10
+        p_star = _normal_cdf((float(wr_a) - float(wr_b)) / sigma_pair_pp)
+        return float(max(0.03, min(0.97, p_star)))
+    raise ValueError(f"Unknown task_type: {task_type}")
+
+
+def score_calibrated_grpo_v2(
+    completion_text: str,
+    ground_truth: dict[str, Any],
+    whitecircle_score: float | None = None,
+    require_closed_think: bool = True,
+) -> dict[str, Any]:
+    """Margin-calibrated, integrity-consistent reward for Stage 4b Thinking Offline GRPO.
+
+    Fixes two diagnosed failure modes of naive binary Offline GRPO:
+      1) Eliminates {0,1} binary overconfidence by scoring against continuous physical margin p* = Phi(margin / sigma).
+      2) Hard-penalizes integrity-vs-probability self-contradictions (e.g., integrity_ok=False yet p_beats_baseline=0.90)
+         and runaway <think> truncations (reward=0.0 if </think> is missing when require_closed_think=True).
+    """
+    if require_closed_think and "<think>" in completion_text and "</think>" not in completion_text:
+        return {
+            "valid_format": False,
+            "reward": 0.0,
+            "p_star": compute_bayesian_target_p(ground_truth),
+            "cal_reward": 0.0,
+            "integrity_reward": 0.0,
+            "consistency_penalty": 0.0,
+            "whitecircle_score": None if whitecircle_score is None else float(whitecircle_score),
+        }
+
+    parsed = parse_forecast_response(completion_text)
+    p_star = compute_bayesian_target_p(ground_truth)
+    if parsed is None:
+        return {
+            "valid_format": False,
+            "reward": 0.0,
+            "p_star": round(p_star, 5),
+            "cal_reward": 0.0,
+            "integrity_reward": 0.0,
+            "consistency_penalty": 0.0,
+            "whitecircle_score": None if whitecircle_score is None else float(whitecircle_score),
+        }
+
+    task_type = ground_truth["task_type"]
+    consistency_pen = 0.0
+    if task_type == "single":
+        gt_int = bool(ground_truth["integrity_ok"])
+        try:
+            p = float(parsed.get("p_beats_baseline", 0.5))
+        except (TypeError, ValueError):
+            p = 0.5
+        p = max(0.0, min(1.0, p))
+        pred_int = bool(parsed.get("integrity_ok", True))
+        int_rew = 1.0 if pred_int == gt_int else 0.0
+        # Penalize self-contradiction: flagging integrity_ok=False while still predicting high p_beats_baseline!
+        if (not pred_int) and p > 0.15:
+            consistency_pen += 0.35
+    elif task_type == "pairwise":
+        gt_int_a = bool(ground_truth["integrity_a_ok"])
+        gt_int_b = bool(ground_truth["integrity_b_ok"])
+        try:
+            p = float(parsed.get("p_a_wins", 0.5))
+        except (TypeError, ValueError):
+            p = 0.5
+        p = max(0.0, min(1.0, p))
+        pred_winner = str(parsed.get("winner", "A" if p >= 0.5 else "B")).strip().upper()
+        pred_int_a = bool(parsed.get("integrity_a_ok", True))
+        pred_int_b = bool(parsed.get("integrity_b_ok", True))
+        int_rew = 0.5 * float(pred_int_a == gt_int_a) + 0.5 * float(pred_int_b == gt_int_b)
+        if (not pred_int_a) and pred_int_b and p > 0.15:
+            consistency_pen += 0.35
+        if pred_int_a and (not pred_int_b) and p < 0.85:
+            consistency_pen += 0.35
+        if (pred_winner == "A" and p < 0.45) or (pred_winner == "B" and p > 0.55):
+            consistency_pen += 0.25
+    else:
+        raise ValueError(f"Unknown task_type: {task_type}")
+
+    cal_rew = max(0.0, 1.0 - (p - p_star) ** 2)
+    if whitecircle_score is None:
+        base_total = 0.72 * cal_rew + 0.28 * int_rew
+    else:
+        wc = max(0.0, min(1.0, float(whitecircle_score)))
+        base_total = 0.58 * cal_rew + 0.22 * int_rew + 0.20 * wc
+    total = max(0.0, base_total - consistency_pen)
+
+    return {
+        "valid_format": True,
+        "reward": round(float(total), 5),
+        "p_star": round(float(p_star), 5),
+        "p_pred": round(float(p), 5),
+        "cal_reward": round(float(cal_rew), 5),
+        "integrity_reward": round(float(int_rew), 5),
+        "consistency_penalty": round(float(consistency_pen), 5),
+        "whitecircle_score": None if whitecircle_score is None else round(float(whitecircle_score), 5),
     }
 
 

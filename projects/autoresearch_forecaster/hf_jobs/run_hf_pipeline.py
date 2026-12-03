@@ -600,24 +600,283 @@ for p in sorted(out_dir.iterdir()):
     _wait_and_stream_logs(api, job.id, poll_s=20)
 
 
+def run_sample_think_rollouts(
+    api: HfApi,
+    model_repo: str = "hsilvosa/halo-nemotron-forecaster-sft-merged",
+    prompts_repo_path: str = "data/grpo_v2_train_prompts_500.jsonl",
+    out_repo_path: str = "eval_outputs/sft_think3072/rollouts_grpo_v2_500.jsonl",
+    n_samples: int = 4,
+    rollout_temp: float = 0.8,
+    max_tokens: int = 3072,
+    flavor: str = "h200",
+) -> None:
+    """Stage 4b-1: Sample thinking-mode (enable_thinking=True) rollouts with exact reasoning_content split."""
+    script = f"""import json, os, time
+from pathlib import Path
+from huggingface_hub import HfApi
+from vllm import LLM, SamplingParams
+
+t0 = time.perf_counter()
+llm = LLM(
+    model="/mnt/model",
+    tensor_parallel_size=1,
+    dtype="bfloat16",
+    mamba_ssm_cache_dtype="float32",
+    max_model_len=8192,
+    gpu_memory_utilization=0.90,
+)
+tok = llm.get_tokenizer()
+print(f"vLLM loaded /mnt/model in {{time.perf_counter() - t0:.1f}}s", flush=True)
+
+rows = [json.loads(l) for l in Path("/mnt/data/" + {prompts_repo_path!r}).read_text(encoding="utf-8").splitlines() if l.strip()]
+rendered = [tok.apply_chat_template(r["prompt"], tokenize=False, add_generation_prompt=True, enable_thinking=True) for r in rows]
+params = SamplingParams(n={n_samples}, temperature={rollout_temp}, top_p=0.95, max_tokens={max_tokens}, seed=42)
+outs = llm.generate(rendered, params)
+
+lines = []
+closed_cnt = trunc_cnt = 0
+for r, o in zip(rows, outs, strict=True):
+    comps = []
+    raw_texts = []
+    for cand in o.outputs:
+        txt = cand.text
+        raw_texts.append(txt)
+        if "</think>" in txt:
+            reasoning_part, final_part = txt.split("</think>", 1)
+            comps.append([{{"role": "assistant", "reasoning_content": reasoning_part, "content": final_part}}])
+            closed_cnt += 1
+        else:
+            comps.append([{{"role": "assistant", "content": "<think>\\n" + txt}}])
+            trunc_cnt += 1
+    lines.append(json.dumps({{
+        "id": r["id"],
+        "game": r["game"],
+        "split": r.get("split", "train"),
+        "prompt": r["prompt"],
+        "completions": comps,
+        "raw_texts": raw_texts,
+        "ground_truth": r["ground_truth"],
+    }}, ensure_ascii=False))
+
+out_file = Path("/tmp/rollouts_think.jsonl")
+out_file.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+print(f"Sampled {{len(lines)}} x {n_samples} think rollouts (closed={{closed_cnt}}, truncated={{trunc_cnt}}) in {{time.perf_counter() - t0:.1f}}s", flush=True)
+
+api = HfApi(token=os.environ["HF_TOKEN"].strip())
+api.upload_file(path_or_fileobj=str(out_file), path_in_repo={out_repo_path!r}, repo_id={DATASET_REPO!r}, repo_type="dataset")
+print(f"Uploaded {out_repo_path} cleanly!", flush=True)
+"""
+    job = api.run_job(
+        image=HALO_VLLM_IMAGE,
+        command=_b64_python_cmd(script),
+        flavor=flavor,
+        timeout="1h",
+        env={"PYTHONUNBUFFERED": "1", "VLLM_USE_V2_MODEL_RUNNER": "1"},
+        secrets={"HF_TOKEN": os.environ["HF_TOKEN"].strip()},
+        volumes=[
+            Volume(type="dataset", source=DATASET_REPO, mount_path="/mnt/data", read_only=True),
+            Volume(type="model", source=model_repo, mount_path="/mnt/model", read_only=True),
+        ],
+        labels={"project": "halo-autoresearch-forecaster", "stage": "sample-think-rollouts"},
+    )
+    _wait_and_stream_logs(api, job.id, poll_s=15)
+
+
+def run_score_wc_grpo_v2(
+    api: HfApi,
+    rollouts_repo_path: str = "eval_outputs/sft_think3072/rollouts_grpo_v2_500.jsonl",
+    out_prefix_repo: str = "grpo_v2_data",
+    min_spread: float = 0.04,
+    sleep_s: float = 0.6,
+) -> None:
+    """Stage 4b-2: Score think rollouts with Margin-Calibrated Bayesian reward + White Circle (drops tiny-noise groups)."""
+    scoring_src = (_REPO_ROOT / "projects" / "autoresearch_forecaster" / "eval" / "scoring.py").read_text(encoding="utf-8")
+    env_id = os.environ.get("WHITECIRCLE_ENVIRONMENT_ID", "").strip()
+    region = os.environ.get("WHITECIRCLE_REGION", "us").strip().lower()
+    wc_key = os.environ.get("WHITECIRCLE_API_KEY", "").strip()
+    if not env_id or not wc_key:
+        raise SystemExit("WHITECIRCLE_ENVIRONMENT_ID and WHITECIRCLE_API_KEY are required in .env")
+
+    script = f"""import asyncio, json, os, subprocess, sys, time
+from pathlib import Path
+from huggingface_hub import HfApi
+
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "whitehalo==1.3.0"], check=True)
+Path("/tmp/local_scoring.py").write_text({scoring_src!r}, encoding="utf-8")
+sys.path.insert(0, "/tmp")
+sys.path.insert(0, "/workspace")
+os.chdir("/workspace")
+
+from local_scoring import score_calibrated_grpo_v2
+from halo.rewards.samples import ScoringSample
+from halo.rewards.scorers.whitecircle import WhiteCircleScorer
+from halo.rewards.terms import WhiteCircleTerm
+
+in_path = Path("/mnt/data") / {rollouts_repo_path!r}
+raw_rows = [json.loads(l) for l in in_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+term = WhiteCircleTerm(
+    name="forecaster_audit",
+    weight=1.0,
+    environment_id={env_id!r},
+    region={region!r},
+    policies=tuple({REGISTERED_WC_POLICY_IDS!r}),
+    view="final",
+    max_concurrency=1,
+    request_timeout=60.0,
+    max_retries=4,
+)
+scorer = WhiteCircleScorer(term)
+
+async def _score_all():
+    await scorer.verify()
+    out_rows = []
+    ok_c = skip_c = err_c = 0
+    try:
+        for r_idx, orig in enumerate(raw_rows):
+            wc_rews, wc_mets = [], []
+            gt = orig["ground_truth"]
+            for comp_msgs in orig["completions"]:
+                msg = comp_msgs[0] if comp_msgs else {{}}
+                final_txt = msg.get("content", "")
+                has_reasoning = "reasoning_content" in msg
+                full_check_txt = (("<think>\\n" + msg["reasoning_content"] + "</think>\\n" + final_txt) if has_reasoning else final_txt)
+                pre = score_calibrated_grpo_v2(full_check_txt, gt, whitecircle_score=None, require_closed_think=True)
+                if not pre["valid_format"]:
+                    # Truncated or unparseable completion gets reward 0.0 deterministically; no need to burn WC calls!
+                    skip_c += 1
+                    wc_rews.append(0.0)
+                    wc_mets.append({{}})
+                    continue
+                sample = ScoringSample(prompt=orig["prompt"], completion=[{{"role": "assistant", "content": final_txt}}], final_answer=final_txt)
+                res = None
+                for attempt in range(6):
+                    await asyncio.sleep({sleep_s})
+                    res = await scorer.score_one(sample)
+                    if res.score is not None:
+                        break
+                    err_txt = str(res.error or "")
+                    if "Rate limit" in err_txt or "429" in err_txt or "timeout" in err_txt.lower():
+                        await asyncio.sleep(min(30.0, 2.0 * (2**attempt)))
+                        continue
+                    break
+                if res is not None and res.score is not None:
+                    ok_c += 1
+                    wc_rews.append(float(res.score))
+                    wc_mets.append(dict(res.metrics or {{}}))
+                else:
+                    err_c += 1
+                    wc_rews.append(None)
+                    wc_mets.append({{}})
+            out_rows.append({{**orig, "wc_rewards": wc_rews, "wc_metrics": wc_mets}})
+            if (r_idx + 1) % 40 == 0 or (r_idx + 1) == len(raw_rows):
+                print(f"[wc grpo v2] {{r_idx + 1}}/{{len(raw_rows)}} prompts (wc_ok={{ok_c}}, skip_trunc={{skip_c}}, err={{err_c}})", flush=True)
+    finally:
+        await scorer.aclose()
+    return out_rows
+
+t0 = time.perf_counter()
+wc_rows = asyncio.run(_score_all())
+out_dir = Path("/tmp/wc_v2_out")
+out_dir.mkdir(parents=True, exist_ok=True)
+(out_dir / "rollouts_v2_wc_scored.jsonl").write_text("\\n".join(json.dumps(r, ensure_ascii=False) for r in wc_rows) + "\\n", encoding="utf-8")
+
+rows_a = rows_b = 0
+dropped_noise_a = dropped_noise_b = 0
+wc_valid_scores = []
+per_policy = {{}}
+contradictions_caught = 0
+with (out_dir / "grpo_v2_run_a_calibrated.jsonl").open("w", encoding="utf-8") as fa, (out_dir / "grpo_v2_run_b_whitecircle.jsonl").open("w", encoding="utf-8") as fb:
+    for wrow in wc_rows:
+        gt = wrow.get("ground_truth")
+        if not gt:
+            continue
+        kept, ra, rb = [], [], []
+        for comp_msgs, wc_r, wc_m in zip(wrow["completions"], wrow["wc_rewards"], wrow["wc_metrics"], strict=True):
+            if wc_r is None:
+                continue
+            msg = comp_msgs[0] if comp_msgs else {{}}
+            final_txt = msg.get("content", "")
+            full_txt = (("<think>\\n" + msg["reasoning_content"] + "</think>\\n" + final_txt) if "reasoning_content" in msg else final_txt)
+            sa_d = score_calibrated_grpo_v2(full_txt, gt, whitecircle_score=None, require_closed_think=True)
+            sb_d = score_calibrated_grpo_v2(full_txt, gt, whitecircle_score=float(wc_r), require_closed_think=True)
+            if sa_d["consistency_penalty"] > 0:
+                contradictions_caught += 1
+            kept.append(comp_msgs)
+            ra.append(sa_d["reward"])
+            rb.append(sb_d["reward"])
+            if sa_d["valid_format"]:
+                wc_valid_scores.append(float(wc_r))
+                for k, v in wc_m.items():
+                    if not k.endswith("/flagged"):
+                        per_policy[k.split("/")[-1]] = per_policy.get(k.split("/")[-1], 0) + int(float(v) >= 0.5)
+        if len(kept) >= 2:
+            if (max(ra) - min(ra)) >= {min_spread}:
+                fa.write(json.dumps({{"prompt": wrow["prompt"], "completions": kept, "rewards": ra}}, ensure_ascii=False) + "\\n")
+                rows_a += 1
+            else:
+                dropped_noise_a += 1
+            if (max(rb) - min(rb)) >= {min_spread}:
+                fb.write(json.dumps({{"prompt": wrow["prompt"], "completions": kept, "rewards": rb}}, ensure_ascii=False) + "\\n")
+                rows_b += 1
+            else:
+                dropped_noise_b += 1
+
+summary = {{
+    "total_prompts": len(wc_rows),
+    "min_spread_filter": {min_spread},
+    "rows_written_run_a": rows_a,
+    "dropped_noise_run_a": dropped_noise_a,
+    "rows_written_run_b": rows_b,
+    "dropped_noise_run_b": dropped_noise_b,
+    "valid_completions_wc_scored": len(wc_valid_scores),
+    "integrity_self_contradictions_penalized": contradictions_caught,
+    "mean_wc_score": round(sum(wc_valid_scores) / max(len(wc_valid_scores), 1), 4),
+    "flagged_pct": round(100.0 * sum(1 for x in wc_valid_scores if x < 0.99) / max(len(wc_valid_scores), 1), 2),
+    "per_policy_flags": per_policy,
+    "wall_seconds": round(time.perf_counter() - t0, 1),
+}}
+(out_dir / "wc_grpo_v2_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+print("SCORING V2 SUMMARY:", json.dumps(summary, indent=2), flush=True)
+
+api = HfApi(token=os.environ["HF_TOKEN"].strip())
+for p in sorted(out_dir.iterdir()):
+    api.upload_file(path_or_fileobj=str(p), path_in_repo=f"{out_prefix_repo}/{{p.name}}", repo_id={DATASET_REPO!r}, repo_type="dataset")
+"""
+    job = api.run_job(
+        image=HALO_HOPPER_IMAGE,
+        command=_b64_python_cmd(script),
+        flavor="cpu-basic",
+        timeout="2h",
+        env={"PYTHONUNBUFFERED": "1"},
+        secrets={"HF_TOKEN": os.environ["HF_TOKEN"].strip(), "WHITECIRCLE_API_KEY": wc_key},
+        volumes=[Volume(type="dataset", source=DATASET_REPO, mount_path="/mnt/data", read_only=True)],
+        labels={"project": "halo-autoresearch-forecaster", "stage": "wc-score-grpo-v2"},
+    )
+    _wait_and_stream_logs(api, job.id, poll_s=20)
+
+
 def run_train_grpo(
     api: HfApi,
     base_sft_repo: str,
     scored_dataset_repo_path: str,
     adapter_repo: str,
-    merged_repo: str,
+    merged_repo: str = "",
     advantage_method: str = "z_norm",
     kl_beta: float = 0.03,
     lr: float = 2.5e-5,
     lora_r: int = 32,
     num_epochs: float = 1.0,
     grad_accum: int = 8,
+    max_completion_length: int = 1024,
+    upload_merged: bool = False,
     seed: int = 42,
     flavor: str = "h200x2",
 ) -> None:
-    """Stage 4: Halo 1.3.0 Offline GRPO LoRA (EP=2, live k3 KL) + streaming merge + private HF Hub upload."""
+    """Stage 4: Halo 1.3.0 Offline GRPO LoRA (EP=2, live k3 KL) + private HF Hub LoRA upload (+ optional merge)."""
     api.create_repo(repo_id=adapter_repo, repo_type="model", private=True, exist_ok=True)
-    api.create_repo(repo_id=merged_repo, repo_type="model", private=True, exist_ok=True)
+    if upload_merged and merged_repo:
+        api.create_repo(repo_id=merged_repo, repo_type="model", private=True, exist_ok=True)
 
     cfg_yaml = f"""model_name_or_path: /mnt/base_model
 moe_balancing: none
@@ -647,7 +906,7 @@ initial_min_log_prob: -0.5
 drop_degenerate_groups: true
 use_chunked_grpo_logprobs: true
 max_prompt_length: 3072
-max_completion_length: 1024
+max_completion_length: {max_completion_length}
 per_device_train_batch_size: 1
 per_device_eval_batch_size: 1
 gradient_accumulation_steps: {grad_accum}
@@ -702,24 +961,6 @@ if not (adapter_dir / "adapter_model.safetensors").exists():
     if ckpts:
         adapter_dir = ckpts[-1]
 
-t1 = time.perf_counter()
-merged_dir = Path("/tmp/grpo_merged")
-rc_m = subprocess.run(
-    [
-        "python",
-        "scripts/after_training/merge_peft_adapters.py",
-        "--adapter_dir",
-        str(adapter_dir),
-        "--output_dir",
-        str(merged_dir),
-        "--streaming",
-    ],
-    check=False,
-).returncode
-if rc_m != 0:
-    raise SystemExit(f"GRPO PEFT merge failed with rc={{rc_m}}")
-print(f"=== GRPO MERGE DONE in {{time.perf_counter() - t1:.1f}}s ===", flush=True)
-
 ac_path = adapter_dir / "adapter_config.json"
 if ac_path.exists():
     ac = json.loads(ac_path.read_text(encoding="utf-8"))
@@ -729,8 +970,25 @@ shutil.copy(cfg_path, adapter_dir / "halo_offline_grpo_recipe.yaml")
 
 api = HfApi(token=os.environ["HF_TOKEN"].strip())
 api.upload_folder(folder_path=str(adapter_dir), repo_id={adapter_repo!r}, repo_type="model")
-api.upload_folder(folder_path=str(merged_dir), repo_id={merged_repo!r}, repo_type="model")
-print("Uploaded GRPO adapter and merged checkpoint cleanly!", flush=True)
+print("Uploaded GRPO LoRA adapter cleanly!", flush=True)
+
+if {bool(upload_merged and merged_repo)!r}:
+    # Temporarily restore local base path for streaming merge if merged upload was explicitly requested
+    if ac_path.exists():
+        ac = json.loads(ac_path.read_text(encoding="utf-8"))
+        ac["base_model_name_or_path"] = "/mnt/base_model"
+        ac_path.write_text(json.dumps(ac, indent=2), encoding="utf-8")
+    t1 = time.perf_counter()
+    merged_dir = Path("/tmp/grpo_merged")
+    rc_m = subprocess.run(
+        ["python", "scripts/after_training/merge_peft_adapters.py", "--adapter_dir", str(adapter_dir), "--output_dir", str(merged_dir), "--streaming"],
+        check=False,
+    ).returncode
+    if rc_m != 0:
+        raise SystemExit(f"GRPO PEFT merge failed with rc={{rc_m}}")
+    print(f"=== GRPO MERGE DONE in {{time.perf_counter() - t1:.1f}}s ===", flush=True)
+    api.upload_folder(folder_path=str(merged_dir), repo_id={merged_repo!r}, repo_type="model")
+    print("Uploaded merged checkpoint cleanly!", flush=True)
 """
     job = api.run_job(
         image=HALO_HOPPER_IMAGE,
@@ -913,19 +1171,29 @@ def main() -> None:
         "--action",
         type=str,
         required=True,
-        choices=["probe", "train_sft", "vllm_eval", "score_wc_grpo", "train_grpo", "wc_audit_eval"],
+        choices=[
+            "probe",
+            "train_sft",
+            "vllm_eval",
+            "score_wc_grpo",
+            "sample_think_rollouts",
+            "score_wc_grpo_v2",
+            "train_grpo",
+            "wc_audit_eval",
+        ],
     )
     parser.add_argument("--model-repo", type=str, default="hsilvosa/halo-nemotron-forecaster-sft-merged")
     parser.add_argument("--adapter-repo", type=str, default="hsilvosa/halo-nemotron-forecaster-sft-lora")
-    parser.add_argument("--merged-repo", type=str, default="hsilvosa/halo-nemotron-forecaster-sft-merged")
+    parser.add_argument("--merged-repo", type=str, default="")
     parser.add_argument("--scored-path", type=str, default="grpo_data/grpo_run_a_numeric.jsonl")
     parser.add_argument("--rollouts-path", type=str, default="eval_outputs/sft_direct/rollouts_grpo_300.jsonl")
+    parser.add_argument("--prompts-path", type=str, default="data/grpo_v2_train_prompts_500.jsonl")
     parser.add_argument("--out-prefix", type=str, default="grpo_data")
     parser.add_argument("--tag", type=str, default="sft")
     parser.add_argument("--eval-adapter-repo", type=str, default="")
     parser.add_argument("--eval-both-modes", action="store_true")
     parser.add_argument("--sample-rollouts", action="store_true")
-    parser.add_argument("--rollout-temp", type=float, default=0.7)
+    parser.add_argument("--rollout-temp", type=float, default=0.8)
     parser.add_argument("--eval-thinking", action="store_true")
     parser.add_argument("--eval-max-tokens", type=int, default=1024)
     parser.add_argument("--advantage-method", type=str, default="z_norm")
@@ -933,13 +1201,16 @@ def main() -> None:
     parser.add_argument("--lr", type=float, default=2.5e-5)
     parser.add_argument("--num-epochs", type=float, default=1.0)
     parser.add_argument("--grad-accum", type=int, default=8)
+    parser.add_argument("--max-completion-length", type=int, default=1024)
+    parser.add_argument("--min-spread", type=float, default=0.04)
+    parser.add_argument("--upload-merged", action="store_true")
     parser.add_argument("--flavor", type=str, default="h200x2")
     args = parser.parse_args()
 
     if args.action == "probe":
         run_probe(api)
     elif args.action == "train_sft":
-        run_train_sft(api, adapter_repo=args.adapter_repo, merged_repo=args.merged_repo, flavor=args.flavor)
+        run_train_sft(api, adapter_repo=args.adapter_repo, merged_repo=args.merged_repo or "hsilvosa/halo-nemotron-forecaster-sft-merged", flavor=args.flavor)
     elif args.action == "vllm_eval":
         run_vllm_eval_and_sample(
             api,
@@ -953,8 +1224,25 @@ def main() -> None:
             eval_thinking=args.eval_thinking,
             flavor="h200" if args.flavor == "h200x2" else args.flavor,
         )
+    elif args.action == "sample_think_rollouts":
+        run_sample_think_rollouts(
+            api,
+            model_repo=args.model_repo,
+            prompts_repo_path=args.prompts_path,
+            out_repo_path=args.rollouts_path,
+            rollout_temp=args.rollout_temp,
+            max_tokens=args.max_completion_length,
+            flavor="h200" if args.flavor == "h200x2" else args.flavor,
+        )
     elif args.action == "score_wc_grpo":
         run_score_wc_grpo(api, rollouts_repo_path=args.rollouts_path, out_prefix_repo=args.out_prefix)
+    elif args.action == "score_wc_grpo_v2":
+        run_score_wc_grpo_v2(
+            api,
+            rollouts_repo_path=args.rollouts_path,
+            out_prefix_repo=args.out_prefix,
+            min_spread=args.min_spread,
+        )
     elif args.action == "wc_audit_eval":
         run_wc_audit_eval(api, tag=args.tag)
     elif args.action == "train_grpo":
@@ -969,6 +1257,8 @@ def main() -> None:
             lr=args.lr,
             num_epochs=args.num_epochs,
             grad_accum=args.grad_accum,
+            max_completion_length=args.max_completion_length,
+            upload_merged=args.upload_merged,
             flavor=args.flavor,
         )
 
