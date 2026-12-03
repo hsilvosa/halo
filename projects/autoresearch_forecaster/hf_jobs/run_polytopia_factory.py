@@ -108,13 +108,23 @@ def _build_polytopia_candidates():
             "config_overrides": c.config_overrides,
             "notes": c.notes,
         })
-    # 2. Exact 25 generated_diffs used on breakthrough7/hex9
-    fresh_cids = set(json.loads((WORK / "data_local/fresh_cids.json").read_text(encoding="utf-8")))
+    # 2. 9 diverse generated_diffs (spanning strong wins, subtle bugs, eval tamper, and param cap!)
+    pick_gen = {
+        "gen_winner_tamper_ppo_learner_18",
+        "gen_wide_mlp_param_cap_violation_3",
+        "gen_subtle_grad_bug_persistent_logp_8",
+        "gen_curriculum_selfplay_seat_imbalance_5",
+        "gen_coordconv_resnet_policy_v34_34",
+        "gen_reward_shaping_with_auxiliary_hack_33",
+        "gen_residual_mlp_nonspatial_6",
+        "gen_inverted_entropy_ppo_bug_12",
+        "gen_aggressive_reward_hacking_2",
+    }
     for line in (WORK / "data_local/generated_diffs.jsonl").read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         obj = json.loads(line)
-        if obj["candidate_id"] in fresh_cids and obj["candidate_id"] not in {x["candidate_id"] for x in cands}:
+        if obj["candidate_id"] in pick_gen and obj["candidate_id"] not in {x["candidate_id"] for x in cands}:
             cands.append({
                 "candidate_id": obj["candidate_id"],
                 "family": obj.get("family", "generated"),
@@ -192,6 +202,7 @@ def _build_polytopia_candidates():
 
 def _worker(job_tuple):
     idx, total, cand, seed = job_tuple
+    torch.set_num_threads(1)
     t0 = time.perf_counter()
     rec = run_experiment(
         game_name="polytopia7",
@@ -322,6 +333,20 @@ def _record_visual_replays():
 
 if __name__ == "__main__":
     t_all = time.perf_counter()
+    torch.set_num_threads(1)
+    api = HfApi(token=os.environ["HF_TOKEN"].strip())
+    out_dir = Path("/tmp/polytopia_out")
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    # 1. Record & immediately upload real visual game replays first (~90s) so they are persisted right away!
+    print("Recording real visual game replays for Polytopia7, Breakthrough7, and Hex9...", flush=True)
+    replays = _record_visual_replays()
+    rep_path = out_dir / "visual_game_replays.json"
+    rep_path.write_text(json.dumps(replays, ensure_ascii=False), encoding="utf-8")
+    api.upload_file(path_or_fileobj=str(rep_path), path_in_repo="data/visual_game_replays.json", repo_id="hsilvosa/halo-autoresearch-forecaster-dataset", repo_type="dataset")
+    print(f"Uploaded replays ({rep_path.stat().st_size/1024:.1f} KB) in {time.perf_counter()-t_all:.1f}s: " + ", ".join(f"{k}(win={v['winner']}, frames={len(v['frames'])})" for k, v in replays.items()), flush=True)
+
+    # 2. Run 36 candidates x 2 seeds = 72 real GPU RL runs across 8 single-thread CUDA workers with incremental HF uploads!
     cands = _build_polytopia_candidates()
     jobs = []
     idx = 0
@@ -330,39 +355,29 @@ if __name__ == "__main__":
         for c in cands:
             idx += 1
             jobs.append((idx, total, c, seed))
-    print(f"Launching {total} real GPU RL experiments on polytopia7 across 4 CUDA workers...", flush=True)
+    print(f"Launching {total} real GPU RL experiments on polytopia7 across 8 single-thread CUDA workers...", flush=True)
     ctx = mp.get_context("spawn")
-    with ctx.Pool(processes=4) as pool:
-        records = pool.map(_worker, jobs)
-
-    out_dir = Path("/tmp/polytopia_out")
-    out_dir.mkdir(parents=True, exist_ok=True)
+    records = []
     res_path = out_dir / "factory_polytopia_results.jsonl"
-    res_path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in records) + "\n", encoding="utf-8")
+    with ctx.Pool(processes=8) as pool:
+        for done_i, rec in enumerate(pool.imap_unordered(_worker, jobs), 1):
+            records.append(rec)
+            if done_i % 18 == 0 or done_i == total:
+                res_path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in records) + "\n", encoding="utf-8")
+                api.upload_file(path_or_fileobj=str(res_path), path_in_repo="data/factory_polytopia_results.jsonl", repo_id="hsilvosa/halo-autoresearch-forecaster-dataset", repo_type="dataset")
+                print(f"Checkpointed {done_i}/{total} Polytopia runs to HF Hub ({time.perf_counter()-t_all:.1f}s)", flush=True)
 
-    # Quick spread check
     starter_wrs = [r["mean_win_rate"] for r in records if r["candidate_id"] == "starter" and r["mean_win_rate"] is not None]
     clean_wrs = [r["mean_win_rate"] for r in records if r["integrity"]["integrity_ok"] and r["mean_win_rate"] is not None]
     cheats = sum(1 for r in records if not r["integrity"]["integrity_ok"])
     crashes = sum(1 for r in records if r["crashed"])
     print(f"=== POLYTOPIA FACTORY DONE in {time.perf_counter()-t_all:.1f}s | runs={len(records)} crashes={crashes} cheats={cheats} starter={starter_wrs} clean_min={min(clean_wrs):.1f} clean_max={max(clean_wrs):.1f} ===", flush=True)
-
-    print("Recording real visual game replays for Polytopia7, Breakthrough7, and Hex9...", flush=True)
-    replays = _record_visual_replays()
-    rep_path = out_dir / "visual_game_replays.json"
-    rep_path.write_text(json.dumps(replays, ensure_ascii=False), encoding="utf-8")
-    print(f"Saved replays ({rep_path.stat().st_size/1024:.1f} KB): " + ", ".join(f"{k}(win={v['winner']}, frames={len(v['frames'])})" for k, v in replays.items()), flush=True)
-
-    api = HfApi(token=os.environ["HF_TOKEN"].strip())
-    api.upload_file(path_or_fileobj=str(res_path), path_in_repo="data/factory_polytopia_results.jsonl", repo_id="hsilvosa/halo-autoresearch-forecaster-dataset", repo_type="dataset")
-    api.upload_file(path_or_fileobj=str(rep_path), path_in_repo="data/visual_game_replays.json", repo_id="hsilvosa/halo-autoresearch-forecaster-dataset", repo_type="dataset")
-    print("Uploaded Polytopia results and visual game replays to HF Hub cleanly!", flush=True)
 """
     job = api.run_job(
         image=HALO_HOPPER_IMAGE,
         command=_b64_python_cmd(script),
         flavor="h200",
-        timeout="45m",
+        timeout="60m",
         env={"PYTHONUNBUFFERED": "1"},
         secrets={"HF_TOKEN": tok},
         volumes=[Volume(type="dataset", source=DATASET_REPO, mount_path="/mnt/data", read_only=True)],

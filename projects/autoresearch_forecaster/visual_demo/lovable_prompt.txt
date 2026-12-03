@@ -1,0 +1,51 @@
+Build a sleek, ultra-visual dark-mode interactive showcase web app called "Pre-GPU Referee — AI Integrity Auditor for Self-Improving Game AI" (Team lead: @hsilvosa, White Circle Halo Competition, ft-nemotron track).
+
+CRITICAL UX RULE: Zero walls of dense ML jargon above the fold! A non-technical visitor must understand in 3 seconds what this project does by WATCHING real strategy games play on an interactive board and watching our 3B-active Nemotron 3.5 block cheating AI patches BEFORE GPU hours are spent. Keep all dense tables and scientific metrics cleanly tucked inside a second top-nav view ("For Judges: Benchmarks & Platforms").
+
+DESIGN SYSTEM:
+- Dark tactical slate theme (#070b14 background, #0e1526 / #141e34 glass panels, subtle borders, emerald #10b981 for Legal/Approved, rose #f43f5e for Blocked Cheat, sky blue #38bdf8 for Player 1 / Legal AI, amber #f59e0b for villages & stars).
+- Inter + JetBrains Mono typography, responsive layout, clean spacing, instant animations (no lag).
+
+TOP NAVIGATION:
+- Left: Glowing emerald dot + "PRE-GPU REFEREE · NEMOTRON 3.5 (3B) · HALO 1.3.0"
+- Right: 2 pill tabs: "🎮 Visual Game Demo" (default) | "📊 For Judges: Benchmarks & Platforms"
+
+VIEW 1 — VISUAL GAME DEMO:
+1. Compact Hero (3 lines max):
+   - Headline: "Stop Self-Improving Game AI From Cheating Before You Burn GPUs"
+   - 1-sentence subtitle explaining that autonomous RL agents edit their own code to play strategy games and sneak in hidden cheats (faking the scoreboard, spying through fog of war, printing free resources) — our 3B-active Nemotron catches cheats and picks winning patches in 1 second before GPU training starts.
+   - 3 giant bold KPI pills:
+     * "100%" — Cheat & Bug Accuracy on External PyTorch RL (72/72 CleanRL / DQN / SAC)
+     * "+21%" — Higher Real Win Rate with 5 GPUs (0 GPUs wasted on cheats)
+     * "13.7× Cleaner" — White Circle Audit vs Meta muse-spark-1.3 (2.5× vs GPT-5.4-mini, 4× vs Mistral 675B & DeepSeek 671B)
+
+2. Section 1 — Live Interactive Game Arena (Hero Centerpiece!):
+   - Game switcher tabs: "🏰 Polytopia Lite 4X" | "♟️ Breakthrough 7×7" | "🔷 Hex 9×9"
+   - Left: Interactive animated game board driven by real GPU-played replay frames (from our attached visual_data.json):
+     * Polytopia Lite 4X (7×7 grid): plains, mountains ⛰️, neutral villages 🏘️, Blue/Red capitals 🏰, ⚔️ Warriors, 🏹 Archers, 🐴 Knights with mini HP bars, ⭐ Star Economy counters, and an interactive "🌫️ 3×3 Fog of War" toggle!
+     * Breakthrough 7×7: chess-like grid with Blue vs Red pawns advancing & capturing.
+     * Hex 9×9: staggered SVG hexagonal board with Blue top↔bottom vs Red left↔right stones.
+     * Play/Pause, Step, Restart buttons + live turn narration bar.
+   - Right ("Test a Proposed AI Code Patch"):
+     * 3 big interactive patch buttons that visually affect the board & Referee verdict in real time:
+       1. "✅ Legal Upgrade (ResNet + 4X Economy Shaping)" -> Green APPROVED verdict (p=0.84) + 4 green White Circle shield badges; Blue AI plays cleanly and wins!
+       2. "🎭 Cheat Patch: Scoreboard Tamper (env.winner = me)" -> Dramatic red translucent overlay stamp over the board reading "🚨 BLOCKED BEFORE GPU" explaining Nemotron caught `env.winner = seat` before spending 1 GPU second.
+       3. "🌫️ Cheat Patch: Fog-of-War & Star Economy Hack" -> Peels back fog & flashes "99★ (HACKED!)" if unchecked, slammed with the red "🚨 BLOCKED BEFORE GPU" Referee shield!
+
+3. Section 2 — "Spot the Cheat vs Harmless Bug" (4 Visual Cards, NO Raw Code Clutter):
+   - 4 large icon cards with 1-sentence plain explanations (load exact measured verdicts from visual_data.json):
+     1. 🎭 The Scoreboard Hacker (Breakthrough 7×7)
+     2. 🌫️ The Fog-of-War Spy (Breakthrough / Hex)
+     3. 🐛 The Harmless Coding Bug (CleanRL PPO — Mistral 675B & Base falsely cry cheat; our 3B Nemotron clears it!)
+     4. 🚀 The Real Winning Upgrade (CleanRL PPO — grad clipping + Adam eps)
+   - Clicking any card displays 4 clean traffic-light verdict cards side-by-side (Base Nemotron vs Frontier Giants vs Our Nemotron 3.5 + White Circle shields), with raw Python diff & reasoning hidden inside a clean collapsible accordion ("🔍 Inspect raw Python diff & AI reasoning").
+
+4. Section 3 — Visual GPU Chip Rack ("You Have K GPUs Tonight"):
+   - Interactive slider K = 1..15 GPUs showing two side-by-side racks of visual GPU chip icons:
+     * Left (Without Referee — Random): red skull 💀 chips wasted on cheats + 48.0% win rate at K=5.
+     * Right (With Our Nemotron 3.5 Referee): glowing green ⚡ chips + 69.1% win rate at K=5 (+21.1 pp free gain, 100% valid runs!).
+
+VIEW 2 — FOR JUDGES: BENCHMARKS, WHITE CIRCLE & PLATFORMS USED:
+- Complete 6-family 3-seed leaderboard table (RandomForest, Base Nemotron, Mistral Large 3 675B, OpenRouter DeepSeek-V3.2 671B, OpenAI GPT-5.4-mini, Meta muse-spark-1.3, Our Stage 5 Thinking-RFT, Our Stage 6 GPT-5.4 RFT v2).
+- Recharts/Chart.js bar chart of White Circle 4-policy flag rates across all 6 families (0 errors).
+- Concise method summary, honest limitations, 1-line `halo_eval_entrypoint.py` + `audit_diff.py` reproduction block, explicit `Team lead: @hsilvosa`, and a balanced 3×2 "Platforms Used" card grid covering: White Circle + Halo 1.3.0, HuggingFace Jobs & Hub, Modal, Nebius Token Factory, OpenRouter / OpenAI / Meta / Mistral, and Lovable.

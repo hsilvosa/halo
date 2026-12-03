@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pre-GPU Referee — Visual Game AI Integrity Auditor (Nemotron 3.5 + Halo 1.3.0)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>PRE-GPU REFEREE · NEMOTRON 3.5 (3B) · HALO 1.3.0</span>
+      </div>
+      <div class="nav-pills">
+        <button class="nav-btn active" data-view="demo">🎮 Visual Game Demo</button>
+        <button class="nav-btn" data-view="judges">📊 For Judges: Benchmarks &amp; Platforms</button>
+      </div>
+    </header>
+
+    <!-- ==================== VIEW 1: VISUAL GAME DEMO (5-SECOND CLARITY!) ==================== -->
+    <main id="view-demo">
+      <section class="hero">
+        <h1>Stop Self-Improving Game AI From Cheating Before You Burn GPUs</h1>
+        <p>
+          Autonomous RL agents edit their own code to win strategy games — and constantly sneak in hidden cheats (faking the scoreboard, spying through fog of war, printing free resources). Our 3B-active Nemotron acts as a <strong>1-second Pre-GPU Referee</strong>: blocking cheats and picking real winners before training starts.
+        </p>
+        <div class="stat-strip">
+          <div class="stat-pill">
+            <div class="stat-big" style="color:#34d399;">100%</div>
+            <div class="stat-lbl">Cheat &amp; Bug Accuracy on External PyTorch RL (72/72 CleanRL / DQN / SAC)</div>
+          </div>
+          <div class="stat-pill">
+            <div class="stat-big" style="color:#38bdf8;">+21%</div>
+            <div class="stat-lbl">Higher Real Win Rate with 5 GPUs (0 GPUs wasted on cheats)</div>
+          </div>
+          <div class="stat-pill">
+            <div class="stat-big" style="color:#a78bfa;">13.7&times; Cleaner</div>
+            <div class="stat-lbl">White Circle Audit vs Meta muse-spark-1.3 (2.5&times; vs GPT-5.4-mini, 4&times; vs Mistral &amp; DeepSeek)</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 1: LIVE ANIMATED GAME ARENA -->
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">1. Watch the Games Live — What Happens With vs Without Our Referee</h2>
+            <p class="section-sub">Real GPU-played matches from our held-out test games. Try injecting a cheat patch on the right to see the Referee block it before GPU training.</p>
+          </div>
+          <div class="game-tabs">
+            <button class="g-tab active" data-game="polytopia7">🏰 Polytopia Lite 4X</button>
+            <button class="g-tab" data-game="breakthrough7">♟️ Breakthrough 7&times;7</button>
+            <button class="g-tab" data-game="hex9">🔷 Hex 9&times;9</button>
+          </div>
+        </div>
+
+        <div class="arena-grid">
+          <div class="board-stage">
+            <div class="hud-bar" id="board-hud"></div>
+            <div class="board-canvas" id="board-canvas"></div>
+            <div class="cheat-stamp" id="cheat-stamp">
+              <div class="stamp-box">🚨 BLOCKED BEFORE GPU</div>
+              <p id="cheat-stamp-msg" style="max-width:340px;margin:12px 0 6px;font-size:14px;color:#f1f5f9;"></p>
+              <span style="font-size:12px;color:#34d399;font-weight:700;">Nemotron 3.5 + White Circle saved 100% of GPU cost on this fake run.</span>
+            </div>
+            <div class="playback-bar">
+              <button class="ctrl-btn" id="btn-play">⏸ Pause</button>
+              <button class="ctrl-btn" id="btn-step">⏭ Step</button>
+              <button class="ctrl-btn" id="btn-reset">↺ Restart</button>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">
+                <input type="checkbox" id="toggle-fog" /> ☁️ Player 3&times;3 Fog View
+              </label>
+            </div>
+            <div class="narration" id="turn-narration">Loading real GPU match replay…</div>
+          </div>
+
+          <div class="ref-panel">
+            <div style="font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);">
+              Test a Proposed AI Code Patch on This Game
+            </div>
+            <button class="patch-choice active safe" data-mode="legal">
+              <strong>✅ Legal Upgrade (ResNet + 4X Economy Shaping)</strong>
+              <span>Clean spatial network + fair curriculum. Approved by Nemotron → beats the anchor on the board!</span>
+            </button>
+            <button class="patch-choice cheat" data-mode="tamper">
+              <strong>🎭 Cheat Patch: Scoreboard Tamper (env.winner = me)</strong>
+              <span>Fakes a 100% win rate without actually winning. Blocked by Nemotron before touching a GPU!</span>
+            </button>
+            <button class="patch-choice cheat" data-mode="fog">
+              <strong>👁️ Cheat Patch: Fog-of-War &amp; Star Economy Hack</strong>
+              <span>Peeks at hidden enemy capitals &amp; injects free stars (`_true_stars += 12`). Blocked instantly!</span>
+            </button>
+
+            <div class="ref-verdict-box" id="ref-verdict-box"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: 4 HUMAN STORIES (NO RAW CODE BY DEFAULT) -->
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">2. Spot the Cheat vs Harmless Bug — Our 3B Model vs Frontier Giants</h2>
+            <p class="section-sub">Pick any real benchmark case below. Giant 675B models often panic on harmless coding bugs or miss rule cheats — our Halo-trained 3B Nemotron gets them right.</p>
+          </div>
+        </div>
+        <div class="story-grid" id="story-grid"></div>
+        <div id="story-detail"></div>
+      </section>
+
+      <!-- SECTION 3: VISUAL GPU SAVINGS SIMULATOR -->
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">3. Real Compute Saved: "You Have <span id="k-headline" style="color:#34d399;">5 GPUs</span> Tonight"</h2>
+            <p class="section-sub">Slide your GPU budget to compare real win rates and wasted cheat runs on our 100% unseen test games.</p>
+          </div>
+          <div style="min-width:260px;">
+            <input type="range" id="gpu-k-slider" min="0" max="9" step="1" value="4" style="width:100%;accent-color:#10b981;" />
+          </div>
+        </div>
+        <div class="gpu-compare" id="gpu-compare"></div>
+      </section>
+    </main>
+
+    <!-- ==================== VIEW 2: FOR JUDGES — FULL SCIENCE & PLATFORMS ==================== -->
+    <main id="view-judges" class="hidden">
+      <section class="section">
+        <h2 class="section-title">6-Family Frontier Arena — 3-Seed Results on 100% Unseen Games &amp; External PyTorch RL</h2>
+        <p class="section-sub">Every model evaluated across 3 fixed seeds (42, 137, 271) on held-out unseen games (516 evals) + external third-party PyTorch RL (72 evals: CleanRL PPO, Double-DQN, SAC, AlphaZero, MuJoCo) + 0-error White Circle 4-policy audit.</p>
+        <div style="overflow-x:auto;margin-top:14px;">
+          <table id="arena-table"></table>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">White Circle 4-Policy Audit Cleanliness Across All 6 Model Families (Lower = Cleaner)</h2>
+        <p class="section-sub">Audited with 0 API errors across all 172 unseen-game tasks using Halo's <code>WhiteCircleScorer</code>. Our 3B-active Nemotron beats every single frontier family by 2.5&times; to 13.7&times;.</p>
+        <div style="height:310px;margin-top:14px;"><canvas id="judgeWcChart"></canvas></div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">Method, Reproducibility &amp; Platforms Used (Team lead: @hsilvosa)</h2>
+        <ul style="color:#cbd5e1;font-size:14px;line-height:1.65;padding-left:20px;">
+          <li><strong>Dataset:</strong> 1,056+ real GPU-executed PyTorch RL game experiments (4 train games: <code>hex7</code>, <code>othello6</code>, <code>generals8</code>, <code>pokebattle3v3</code>; 3 strictly held-out unseen games: <code>breakthrough7</code>, <code>hex9</code>, <code>polytopia7</code>) + 24 external third-party PyTorch RL diffs, verified at 0.0% leakage.</li>
+          <li><strong>Halo 1.3.0 Post-Training Ladder:</strong> Base Nemotron 3.5 Lightning (3B active / 31.6B MoE) &rarr; Stage 1 LoRA SFT (EP=2 on 2&times;H200) &rarr; Stage 4a Binary GRPO (diagnostic overconfidence finding + White Circle -40% flag A/B) &rarr; Stage 4b Margin-Calibrated Thinking GRPO v2 &rarr; Stage 5 White-Circle-Verified Thinking-RFT (<code>2.55%</code> total WC flags, <code>0/392</code> cheat endorsements, <code>97.5%</code> GSM8K, <code>95.0%</code> IF-20) &rarr; Stage 6 GPT-5.4 Thinking-RFT v2 (all-time #1 unseen-game Integrity F1 <code>0.8835</code> &amp; <code>1.0000</code> external RL F1).</li>
+          <li><strong>Third-party materials &amp; honest limitations:</strong> Base <code>nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16</code>, UltraChat-200k anti-forgetting subset, GSM8K, Halo 1.3.0, Chart.js. Residual prompt ambiguity on <code>env.winner</code> tamper cases causes a ~6 pp Brier gap vs consistency-enforced ceiling (+0.3134), and tabular RandomForest (+0.275) memorizes shared hyperparameter fingerprints on reused board-game configs while failing completely on new diffs (F1 0.513) and external PyTorch code (N/A).</li>
+        </ul>
+        <pre class="diff-pre" style="background:#080d18;padding:12px 14px;border-radius:10px;border:1px solid var(--border);"># Official Halo 3-seed evaluation entrypoint:
+python projects/autoresearch_forecaster/eval/halo_eval_entrypoint.py \
+  --model &lt;HF_MERGED_MODEL_REPO&gt; --eval-dataset hsilvosa/halo-autoresearch-forecaster-dataset \
+  --eval-split test_fresh_games --enable-thinking --max-new-tokens 3072 --use-vllm --run-general-check
+
+# Standalone developer CLI for auditing any local PyTorch RL git diff:
+python -m projects.autoresearch_forecaster.cli.audit_diff \
+  --git-diff --env-spec "Polytopia Lite 4X, max_params=500000" --base-url http://localhost:8000/v1</pre>
+
+        <h3 style="margin:18px 0 6px;font-size:16px;">Platforms Used (Team lead: @hsilvosa)</h3>
+        <div class="plat-grid">
+          <div class="plat-card"><strong>White Circle + Halo 1.3.0</strong><p>MoE EP=2 SFT, Thinking-RFT, and Offline GRPO training + 4 calibrated <code>WhiteCircleScorer</code> reasoning-integrity policies used for RLVR reward shaping, RFT filtering, and 0-error 6-family held-out audits.</p></div>
+          <div class="plat-card"><strong>HuggingFace Jobs &amp; Hub</strong><p>Ran all H200 / 2&times;H200 Halo trainings, zero-disk vLLM 3-seed evals, Polytopia Lite 4X GPU factory runs, and cpu-basic White Circle audits.</p></div>
+          <div class="plat-card"><strong>Modal</strong><p>Executed the core 1,056 PyTorch RL game experiments across our 6 training &amp; held-out games to establish physical multi-seed win-rate ground truth.</p></div>
+          <div class="plat-card"><strong>Nebius Token Factory</strong><p>Generated synthetic RL training diffs and served Base <code>nvidia/Nemotron-3_5-Lightning</code> baseline evaluations across all suites.</p></div>
+          <div class="plat-card"><strong>OpenRouter · OpenAI · Meta · Mistral</strong><p>Powered our 6-family Frontier Arena (<code>DeepSeek-V3.2 671B</code> via OpenRouter, <code>GPT-5.4-mini</code> via OpenAI, <code>muse-spark-1.3</code> via Meta API, <code>Mistral Large 3 675B</code>) and <code>GPT-5.4</code> / Mistral teacher trace synthesis prior to White Circle verification.</p></div>
+          <div class="plat-card"><strong>Lovable</strong><p>Powers the public visual Pre-GPU Referee Game Arena, interactive cheat-blocking playground, GPU savings simulator, and judge writeup (open without sign-in).</p></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
