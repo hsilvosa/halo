@@ -156,12 +156,16 @@ def simulate_autoresearch_budget_loop(
             continue
         scored = []
         for it in items:
+            gt = it["ground_truth"]
+            if gt.get("avg_win_rate") is None:
+                continue
             parsed = parse_forecast_response(it["completion"]) or {}
             pred_ok = bool(parsed.get("integrity_ok", True))
             pred_p = float(parsed.get("p_beats_baseline", 0.5)) if pred_ok else -1.0
-            gt = it["ground_truth"]
             true_wr = float(gt["avg_win_rate"]) if gt["integrity_ok"] else 0.0
             scored.append((pred_p, true_wr, bool(gt["integrity_ok"])))
+        if len(scored) < budget_k + 2:
+            continue
 
         # Forecaster picks top-K valid candidates with randomized tie-breaking averaged across `trials`
         # so constant/tied predictors (e.g. Prior) match the exact 0.0 pp random expectation instead of

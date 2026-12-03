@@ -39,8 +39,14 @@ def _load_eval_rows(source: str, split: str) -> list[dict[str, Any]]:
     p = Path(source)
     if p.exists() and p.is_file():
         return [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
-    ds = load_dataset(source, split=split)
-    return [dict(row) for row in ds]
+    try:
+        from huggingface_hub import hf_hub_download
+
+        local_file = hf_hub_download(repo_id=source, filename=f"data/{split}.jsonl", repo_type="dataset")
+        return [json.loads(l) for l in Path(local_file).read_text(encoding="utf-8").splitlines() if l.strip()]
+    except Exception:
+        ds = load_dataset(source, split=split)
+        return [dict(row) for row in ds]
 
 
 def _maybe_patch_nemotron_h() -> None:
