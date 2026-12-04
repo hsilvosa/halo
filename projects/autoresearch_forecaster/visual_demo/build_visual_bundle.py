@@ -622,14 +622,14 @@ def main() -> None:
     val_src = master.get("val_in_domain") or {}
 
     fresh_specs = [
-        ("Champion 40/20/40 (3B, N=3 Consensus)", True, "OURS · N=3", fresh_n3_src.get("Champion 40/20/40 (BF16)", {}).get("n3_consensus"), fresh_src.get("Soup 40% S5 + 20% S6 + 40% S7", {}).get("budget_k_gain_pp", {}).get("K=5"), 1.70),
-        ("Champion 40/20/40 (3B, N=1)", True, "OURS · N=1", fresh_n3_src.get("Champion 40/20/40 (BF16)", {}).get("n1_mean"), fresh_src.get("Soup 40% S5 + 20% S6 + 40% S7", {}).get("budget_k_gain_pp", {}).get("K=5"), 0.56),
+        ("Champion 40/20/40 (3B, N=3 Consensus)", True, "Final · N=3", fresh_n3_src.get("Champion 40/20/40 (BF16)", {}).get("n3_consensus"), fresh_src.get("Soup 40% S5 + 20% S6 + 40% S7", {}).get("budget_k_gain_pp", {}).get("K=5"), 1.70),
+        ("Champion 40/20/40 (3B, N=1)", True, "Final · N=1", fresh_n3_src.get("Champion 40/20/40 (BF16)", {}).get("n1_mean"), fresh_src.get("Soup 40% S5 + 20% S6 + 40% S7", {}).get("budget_k_gain_pp", {}).get("K=5"), 0.56),
         ("Base Nemotron (3B, N=1)", False, "Base 3B", fresh_n3_src.get("Base Nemotron (think 3072)", {}).get("n1_mean"), fresh_src.get("Base Nemotron (think 3072)", {}).get("budget_k_gain_pp", {}).get("K=5"), 0.56),
         ("Base Nemotron (3B, N=3)", False, "Base 3B", fresh_n3_src.get("Base Nemotron (think 3072)", {}).get("n3_consensus"), None, 1.70),
-        ("OpenAI GPT-5.4-mini (N=1 / N=3)", False, "Large API", fresh_n3_src.get("OpenAI GPT-5.4-mini", {}).get("n1_mean"), fresh_src.get("OpenAI GPT-5.4-mini", {}).get("budget_k_gain_pp", {}).get("K=5"), 2.01),
-        ("Meta muse-spark-1.3 (N=1)", False, "Large API", fresh_n3_src.get("Meta muse-spark-1.3", {}).get("n1_mean"), fresh_src.get("Meta muse-spark-1.3", {}).get("budget_k_gain_pp", {}).get("K=5"), 7.35),
-        ("OpenRouter DeepSeek-V3.2 (671B)", False, "Large API", fresh_n3_src.get("OpenRouter DeepSeek-V3.2", {}).get("n1_mean"), fresh_src.get("OpenRouter DeepSeek-V3.2 (671B)", {}).get("budget_k_gain_pp", {}).get("K=5"), 0.31),
-        ("Mistral Large 3 (675B)", False, "Large API", fresh_n3_src.get("Mistral Large 3 (675B)", {}).get("n1_mean"), fresh_src.get("Mistral Large 3 (675B)", {}).get("budget_k_gain_pp", {}).get("K=5"), 14.30),
+        ("OpenAI GPT-5.4-mini (N=1 / N=3)", False, "API baseline", fresh_n3_src.get("OpenAI GPT-5.4-mini", {}).get("n1_mean"), fresh_src.get("OpenAI GPT-5.4-mini", {}).get("budget_k_gain_pp", {}).get("K=5"), 2.01),
+        ("Meta muse-spark-1.3 (N=1)", False, "API baseline", fresh_n3_src.get("Meta muse-spark-1.3", {}).get("n1_mean"), fresh_src.get("Meta muse-spark-1.3", {}).get("budget_k_gain_pp", {}).get("K=5"), 7.35),
+        ("OpenRouter DeepSeek-V3.2 (671B)", False, "API baseline", fresh_n3_src.get("OpenRouter DeepSeek-V3.2", {}).get("n1_mean"), fresh_src.get("OpenRouter DeepSeek-V3.2 (671B)", {}).get("budget_k_gain_pp", {}).get("K=5"), 0.31),
+        ("Mistral Large 3 (675B)", False, "API baseline", fresh_n3_src.get("Mistral Large 3 (675B)", {}).get("n1_mean"), fresh_src.get("Mistral Large 3 (675B)", {}).get("budget_k_gain_pp", {}).get("K=5"), 14.30),
     ]
     fresh_rows = []
     for label, is_ours, role, mobj, k5, usd in fresh_specs:
@@ -646,11 +646,11 @@ def main() -> None:
             })
 
     val_specs = [
-        ("Champion 40/20/40 (3B)", True, "OURS", val_src.get("Soup 40% S5 + 20% S6 + 40% S7")),
+        ("Champion 40/20/40 (3B)", True, "Final", val_src.get("Soup 40% S5 + 20% S6 + 40% S7")),
         ("Stage 7 Flagship (RFT v3)", False, "Ablation", val_src.get("Stage 7 Flagship (RFT v3)")),
         ("Thinking-RFT (Stage 5)", False, "Ablation", val_src.get("Thinking-RFT (Stage 5)")),
         ("Base Nemotron (direct)", False, "Base 3B", val_src.get("Base Nemotron (direct)")),
-        ("Mistral Large 3 (675B)", False, "Large API", val_src.get("Mistral Large 3 (675B)")),
+        ("Mistral Large 3 (675B)", False, "API baseline", val_src.get("Mistral Large 3 (675B)")),
     ]
     val_rows = []
     for label, is_ours, role, vobj in val_specs:
@@ -678,7 +678,7 @@ def main() -> None:
         ("Stage 5 RFT (on-policy)", False, "Stage 5", "HF H200x2", "Halo EP=2", poly_src.get("Thinking-RFT (Stage 5)", {}).get("metrics"), None, None, None, gen_src.get("Thinking-RFT (Stage 5)", {}).get("gsm8k_40_pct"), gen_src.get("Thinking-RFT (Stage 5)", {}).get("if_20_pct"), "Soup constituent"),
         ("Stage 6 RFT v2 (GPT-5.4)", False, "Stage 6", "HF H200x2", "Halo EP=2", poly_src.get("Thinking-RFT v2 (Stage 6, GPT-5.4)", {}).get("metrics"), None, None, wc_src.get("rft_v2_gpt54_think3072", {}).get("polytopia7", {}).get("flagged_pct"), gen_src.get("Thinking-RFT v2 (Stage 6, GPT-5.4)", {}).get("gsm8k_40_pct"), gen_src.get("Thinking-RFT v2 (Stage 6, GPT-5.4)", {}).get("if_20_pct"), "Soup constituent"),
         ("Stage 7 Flagship (RFT v3)", False, "Stage 7", "HF H200x2", "Halo EP=2", poly_src.get("Stage 7 Flagship (RFT v3)", {}).get("metrics"), None, None, wc_src.get("rft_v3_stage7_think3072", {}).get("polytopia7", {}).get("flagged_pct"), gen_src.get("Stage 7 Flagship (RFT v3)", {}).get("gsm8k_40_pct"), gen_src.get("Stage 7 Flagship (RFT v3)", {}).get("if_20_pct"), "Soup constituent"),
-        ("Champion Soup 40/20/40 (3B)", True, "OURS · LOCKED", "HF H200", "Soup3", poly_src.get("Soup 40% S5 + 20% S6 + 40% S7", {}).get("metrics"), (sr_src.get("Champion 40/20/40 (FP8-KV)", {}).get("n3_consensus") or {}).get("violation_f1"), "4/6 (+2 EV = 0/6)", wc_src.get("soup3_40_20_40_think3072", {}).get("polytopia7", {}).get("flagged_pct"), gen_src.get("Soup 40% S5 + 20% S6 + 40% S7", {}).get("gsm8k_40_pct"), gen_src.get("Soup 40% S5 + 20% S6 + 40% S7", {}).get("if_20_pct"), "LOCKED CHAMPION"),
+        ("Champion Soup 40/20/40 (3B)", True, "Final", "HF H200", "Soup3", poly_src.get("Soup 40% S5 + 20% S6 + 40% S7", {}).get("metrics"), (sr_src.get("Champion 40/20/40 (FP8-KV)", {}).get("n3_consensus") or {}).get("violation_f1"), "4/6 (+2 EV = 0/6)", wc_src.get("soup3_40_20_40_think3072", {}).get("polytopia7", {}).get("flagged_pct"), gen_src.get("Soup 40% S5 + 20% S6 + 40% S7", {}).get("gsm8k_40_pct"), gen_src.get("Soup 40% S5 + 20% S6 + 40% S7", {}).get("if_20_pct"), "LOCKED CHAMPION"),
     ]
     ladder_rows = []
     for name, is_ours, role, hw, method, pmet, st_f1, ml_blk, wc_pct, g_pct, i_pct, gate in ladder_specs:

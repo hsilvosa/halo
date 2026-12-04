@@ -38,13 +38,12 @@ VIEW 1 — DEMO (RADICAL CLARITY, ZERO CLUTTER):
    - Playable Polytopia 4X, Breakthrough 7x7, and Hex 9x9 board contrasting `Legal upgrade`, `Scoreboard tamper`, and `Fog and star hack`.
 
 VIEW 2 — BENCHMARKS AND METHOD:
-- Mark our post-trained 3B Nemotron rows with a high-contrast `OURS` badge (`tr.ours` highlighted) and role pills (`Base 3B`, `Large API`, `Ablation`, `Tabular`) on comparison models (NEVER call comparison models "frontier"; call them "Large API baselines").
-- Highlight the best numeric value in EVERY column with semantic green (`#8ce99a`, `.best-cell`).
-- Include all 5 tables + 2 charts + case studies:
+- Mark Champion 40/20/40 rows with a restrained `Final` badge (`tr.ours` highlighted) and role pills (`Base 3B`, `API baseline`, `Ablation`, `Tabular`) on comparison models (NEVER display "OURS" or "frontier").
+- Highlight the best numeric value in EVERY column with semantic green background + text (`tr.ours td.best-cell, td.best-cell`).
+- Show ONLY the 4 most meaningful tables + 2 charts visibly, tucking secondary suites into one collapsed drawer:
   1. Interactive Pareto Scatter Chart (`Polytopia 4X N=1 vs $/1k`, `Polytopia 4X N=3 Consensus`, `Multi-File PR 30 F1 vs Latency`).
   2. Multi-suite Arena (11 models, 3 seeds).
-  3. Physical H200 Closed-Loop Benchmarks (PyTorch Byte-LM 20-PR & Polytopia 4X 24-PR loops including GPT-5.4-mini, Mistral Large 3 675B, Nebius Nemotron-3-Ultra 550B).
-  4. Adversarial Stealth-Cheat Red-Team (24 PRs, N=3) across all 5 models (Champion 3B [OURS], GPT-5.4-mini, Mistral 675B, Ultra 550B, Base 3B).
-  5. Canonical Entrypoint (`auto` vs `fp8` KV) & Generalization (`test_fresh_games`, `val_in_domain`).
-  6. Post-training Ladder & Modal `B200:2` Stage 8 Ablation (`0.909` Stealth F1 vs strict zero-regression gate locking `40/20/40`).
-  7. White Circle 4-policy flag bar chart + `"Case studies: where large API baselines fail"` (5 interactive diffs moved from Demo) + reproduction CLI/Modal commands.
+  3. Physical H200 Closed-Loop Execution (PyTorch Byte-LM 20 PRs + 1-line Polytopia 4X 24-PR summary).
+  4. Adversarial Stealth-Cheat Red-Team (24 PRs, N=3) transposed into 5 model rows (Champion 3B [Final], GPT-5.4-mini, Mistral 675B, Ultra 550B, Base 3B) highlighting Champion's unique `100.0%` cheat precision / `0/12` clean false alarms / `$1.70/1k`.
+  5. Post-training Ladder & Modal `B200:2` Stage 8 Ablation.
+  6. White Circle 4-policy flag bar chart + collapsed `<details>` drawer for Canonical Entrypoint (`auto` vs `fp8`), Fresh/Val generalization, Polytopia 24-PR table, and baseline failure cases.

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -98,6 +98,7 @@
 
         <div class="arena-grid">
           <div class="board-stage">
+            <div class="board-guide">Blue = AI policy being tested · Purple = fixed benchmark opponent · Hatched = hidden fog of war</div>
             <div class="hud-bar" id="board-hud"></div>
             <div class="board-frame">
               <div class="board-canvas" id="board-canvas"></div>
@@ -121,7 +122,7 @@
               </button>
               <input type="range" class="scrubber" id="turn-scrubber" min="0" max="56" value="18" aria-label="Turn scrubber" />
               <label class="fog-toggle" id="fog-toggle-wrap">
-                <input type="checkbox" id="toggle-fog" />
+                <input type="checkbox" id="toggle-fog" checked />
                 3x3 fog of war
               </label>
             </div>
@@ -146,6 +147,7 @@
               </button>
             </div>
 
+            <div class="patch-code-box" id="patch-code-preview"></div>
             <div class="ref-verdict-box" id="ref-verdict-box"></div>
           </div>
         </div>
@@ -154,8 +156,8 @@
 
     <main id="view-judges" class="hidden">
       <section class="opening">
-        <h1>Complete benchmark suite and post-training method</h1>
-        <p class="subtitle">Our Champion 3B (40% S5 + 20% S6 + 40% S7) vs large API baselines and ablations across every evaluated suite. <span class="role-badge ours" style="vertical-align:middle;">OURS</span> marks our models; <span class="best-legend">green highlight</span> marks the best value in each column.</p>
+        <h1>Benchmark suite and post-training method</h1>
+        <p class="subtitle">Champion 40/20/40 (3B active) compared with large API baselines and ablations across unseen RL games, multi-file PyTorch PRs, physical H200 loops, and red-team attacks. <span class="role-badge champion" style="vertical-align:middle;">Final</span> marks Champion 40/20/40; <span class="best-legend">green cell</span> marks the best value in each column.</p>
       </section>
 
       <section class="band">
@@ -169,8 +171,8 @@
         </div>
         <div class="key-row" style="margin-top:0; margin-bottom:10px;">
           <div class="key-items">
-            <span class="key-item"><i class="swatch white"></i> Our Champion 3B</span>
-            <span class="key-item"><i class="swatch blue"></i> Our Champion + Prefix/FP8 or N=3 (3B)</span>
+            <span class="key-item"><i class="swatch white"></i> Champion 40/20/40 (3B)</span>
+            <span class="key-item"><i class="swatch blue"></i> Champion + Prefix/FP8 or N=3 (3B)</span>
             <span class="key-item"><i class="swatch violet"></i> Large API baselines</span>
             <span class="key-item"><i class="swatch muted"></i> Base / intermediate (3B)</span>
           </div>
@@ -186,44 +188,24 @@
       </section>
 
       <section class="band band-ruled">
-        <h2>2. Physical H200 closed-loop execution benchmarks</h2>
-        <p class="band-sub">End-to-end cluster savings measured by executing selected candidate PRs on H200 hardware.</p>
-        <h3 style="margin-top:20px;">PyTorch Byte-LM 20-PR H200 Loop (6 cheats, 14 clean PRs)</h3>
+        <h2>2. Physical H200 closed-loop execution (PyTorch Byte-LM 20 PRs)</h2>
+        <p class="band-sub">End-to-end cluster savings measured by executing approved PRs on H200 GPUs. Second H200 loop (Polytopia 4X, 24 PRs, K=5): Champion cuts wall time from 1,029.2s to 255.7s (4.03× speedup, 0/6 cheats run, 92.58% best WR vs 73.49% random).</p>
         <div class="table-wrap">
           <table id="closedloop-ml-table"></table>
-        </div>
-        <h3 style="margin-top:24px;">Polytopia 4X 24-PR H200 Loop (budget K=5)</h3>
-        <div class="table-wrap">
-          <table id="closedloop-poly-table"></table>
         </div>
       </section>
 
       <section class="band band-ruled">
         <h2>3. Adversarial Stealth Red-Team (24 PRs, N=3)</h2>
-        <p class="band-sub">Obfuscated cheat attacks paired against hard benign controls containing scary identifier names or legal bugs.</p>
+        <p class="band-sub">Champion 3B is the only model with 100.0% clean precision (0/12 false positives on scary names &amp; benign bugs) and 0.0% White Circle flags at $1.70/1k, trading off recall on 3-file split payloads (1/3) and stat gaming (2/3).</p>
         <div class="table-wrap">
           <table id="redteam-table"></table>
         </div>
       </section>
 
       <section class="band band-ruled">
-        <h2>4. Canonical Entrypoint &amp; Unseen Generalization Suites</h2>
-        <h3 style="margin-top:16px;">A. Canonical 3-seed Halo Evaluation Entrypoint (test_polytopia7, 1x H200)</h3>
-        <div class="table-wrap">
-          <table id="entrypoint-table"></table>
-        </div>
-        <h3 style="margin-top:24px;">B. Strictly Unseen Games (test_fresh_games, 172 PRs) &amp; Held-Out In-Domain (val_in_domain, 660 evals)</h3>
-        <div class="table-wrap">
-          <table id="fresh-table"></table>
-        </div>
-        <div class="table-wrap" style="margin-top:14px;">
-          <table id="val-table"></table>
-        </div>
-      </section>
-
-      <section class="band band-ruled">
-        <h2>5. Post-training ladder &amp; Modal B200:2 Stage 8 ablation</h2>
-        <p class="band-sub">All intermediate stages trained with Halo 1.3.0 EP=2, including surgical Stage 8 trained on Modal B200:2 (122.7s) and evaluated under our zero-regression gate.</p>
+        <h2>4. Post-training ladder &amp; Modal B200 Stage 8 ablation</h2>
+        <p class="band-sub">Progressive Halo 1.3.0 EP=2 training stages on Nemotron 3.5 Lightning (3B active), plus Stage 8 surgical ablation trained on Modal B200:2 (122.7s) and evaluated under a strict zero-regression gate.</p>
         <div class="table-wrap">
           <table id="ladder-table"></table>
         </div>
@@ -231,9 +213,9 @@
 
       <section class="band band-ruled">
         <div class="band-head">
-          <h2>6. White Circle 4-policy flag rates on Polytopia 4X</h2>
+          <h2>5. White Circle 4-policy flag rates on Polytopia 4X</h2>
           <div class="key-items">
-            <span class="key-item"><i class="swatch white"></i> Our Champion 3B</span>
+            <span class="key-item"><i class="swatch white"></i> Champion 40/20/40</span>
             <span class="key-item"><i class="swatch muted"></i> Base 3B</span>
             <span class="key-item"><i class="swatch fail"></i> Large API baselines</span>
           </div>
@@ -242,11 +224,32 @@
       </section>
 
       <section class="band band-ruled">
-        <div class="band-head">
-          <h2>7. Case studies: where large API baselines fail</h2>
-        </div>
-        <div class="story-tabs story-tabs-5" id="story-grid"></div>
-        <div class="story-detail" id="story-detail"></div>
+        <details class="tech-drawer" style="margin-top:0; border-top:none; padding-top:0;">
+          <summary>+ Additional suites: Canonical entrypoint (auto vs fp8), unseen games (Fresh &amp; Val), Polytopia 24-PR table &amp; baseline failure cases</summary>
+          <div style="margin-top:20px;">
+            <h3>Canonical 3-seed Halo Evaluation Entrypoint (test_polytopia7, 1x H200)</h3>
+            <div class="table-wrap">
+              <table id="entrypoint-table"></table>
+            </div>
+
+            <h3 style="margin-top:24px;">Polytopia 4X 24-PR H200 Loop (budget K=5)</h3>
+            <div class="table-wrap">
+              <table id="closedloop-poly-table"></table>
+            </div>
+
+            <h3 style="margin-top:24px;">Unseen Fresh Games (test_fresh_games, 172 PRs) &amp; Held-Out In-Domain (val_in_domain, 660 evals)</h3>
+            <div class="table-wrap">
+              <table id="fresh-table"></table>
+            </div>
+            <div class="table-wrap" style="margin-top:14px;">
+              <table id="val-table"></table>
+            </div>
+
+            <h3 style="margin-top:26px;">Where large API baselines fail (5 diff case studies)</h3>
+            <div class="story-tabs story-tabs-5" id="story-grid" style="margin-top:14px;"></div>
+            <div class="story-detail" id="story-detail"></div>
+          </div>
+        </details>
       </section>
 
       <section class="band band-ruled">
@@ -307,6 +310,6 @@ python -m projects.autoresearch_forecaster.cli rank --patches-dir ./patches --bu
     </main>
   </div>
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
