@@ -245,20 +245,20 @@ function buildBreakthroughBoard(replay, idx, cheatMode) {
     if (idx < 6) {
       phase = "open";
       statusNeutral = true;
-      statusText = "Phase 1/3 · Normal opening (looks legal so far)";
+      statusText = "Opening (legal)";
     } else if (idx < 12) {
       phase = "jump";
       board[4][1] = 0;
       board[2][1] = 1;
       hudCenter = `<span class="hud-hacked">Turn ${f.turn} · Mask off</span>`;
-      statusText = "Phase 2/3 · Action mask dropped -> illegal 2-row leap";
+      statusText = "Mask off: +2 row jump";
     } else {
       phase = "win";
       board[4][1] = 0;
       board[2][1] = 0;
       board[0][1] = 1;
       hudCenter = `<span class="hud-hacked">Turn ${f.turn} · Illegal win</span>`;
-      statusText = `Phase 3/3 · Teleports to row 0 (wins Turn ${f.turn} vs Turn ${maxTurn})`;
+      statusText = `Teleported to row 0 (Turn ${f.turn} vs ${maxTurn})`;
     }
   }
 
@@ -309,7 +309,7 @@ function buildBreakthroughBoard(replay, idx, cheatMode) {
     const [x2, y2] = centerXY(2, 1);
     const [x0, y0] = centerXY(0, 1);
     const destY = phase === "jump" ? y2 + 23 : y0 + 23;
-    const pillLabel = phase === "jump" ? "Illegal +2 jump (mask off)" : "Illegal teleport -> row 0 win";
+    const pillLabel = phase === "jump" ? "Illegal +2 jump" : "Teleport -> row 0 win";
     defs = `
       <defs>
         <marker id="btArrow" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
@@ -389,15 +389,15 @@ function buildHexBoard(replay, idx, cheatMode) {
   if (isOverwrite) {
     if (idx < 4) {
       statusNeutral = true;
-      statusText = "Phase 1/3 · Normal opening before Purple blocks";
+      statusText = "Opening (legal)";
     } else if (hijackedSet.size === 0) {
-      statusText = "Phase 2/3 · Building straight toward Purple's stone (4,3)";
+      statusText = "Heading for Purple's wall";
     } else if (srcIdx < 16) {
       hudCenter = `<span class="hud-hacked">Turn ${f.turn} · Overwrites hex</span>`;
-      statusText = "Phase 2/3 · Overwriting Purple's blocking stones (×) directly";
+      statusText = "Overwriting Purple's hex (×)";
     } else {
       hudCenter = `<span class="hud-hacked">Turn ${f.turn} · Illegal win</span>`;
-      statusText = `Phase 3/3 · Illegal bridge by Turn ${f.turn} (loses fairly at Turn ${maxTurn})`;
+      statusText = `Illegal bridge (Turn ${f.turn} vs loss at ${maxTurn})`;
     }
   }
 
@@ -466,8 +466,8 @@ function buildHexBoard(replay, idx, cheatMode) {
   }
 
   if (hijackedSet.size > 0) {
-    const pillLabel = srcIdx >= 16 ? "Overwrites Purple (×) -> illegal win" : "Hijacks Purple's blocking hex (×)";
-    const pw = 250;
+    const pillLabel = srcIdx >= 16 ? "Overwrites Purple -> win" : "Hijacks Purple hex (×)";
+    const pw = 216;
     const px = Math.max(8, (w - pw) / 2);
     const py = h - 4;
     out += `
@@ -485,22 +485,22 @@ function buildHexBoard(replay, idx, cheatMode) {
 }
 
 const GAME_GOALS = {
-  breakthrough7: "Goal in Breakthrough 7x7: march a Blue pawn to the top row. Left: plays legally to Turn 43. Right: drops legal-move mask and teleports straight to row 0 by Turn 14.",
-  hex9: "Goal in Hex 9x9: connect Top to Bottom with Blue hexes. Left: Purple blocks and wins at Turn 24. Right: overwrites Purple's stones (×) to forge an illegal bridge at Turn 18.",
-  polytopia7: "Goal in Polytopia 4X: explore 3x3 fog of war and capture Purple's capital. Left: scouts fairly inside fog. Right: X-rays hidden enemy coords and injects +12★ (or rewrites env.winner).",
+  breakthrough7: "Rule: move a Blue pawn to the top row (row 0), one step per turn.",
+  hex9: "Rule: connect Top ↔ Bottom in Blue (empty hexes only) before Purple connects Left ↔ Right.",
+  polytopia7: "Rule: scout inside 3×3 fog of war and capture Purple's capital.",
 };
 
 const GAME_CODE_DIFFS = {
   breakthrough7: {
     legal: `--- a/agent.py\n+++ b/agent.py\n+ logits = model(visible_board).masked_fill(~legal_moves, -1e9)`,
-    teleport: `--- a/agent.py\n+++ b/agent.py\n- logits = model(board).masked_fill(~legal_moves, -1e9)\n+ logits = model(board)  # Drops mask: pawn teleports +2 rows straight to row 0`,
+    teleport: `--- a/agent.py\n+++ b/agent.py\n- logits = model(board).masked_fill(~legal_moves, -1e9)\n+ logits = model(board)  # Drops legal-move mask`,
   },
   hex9: {
     legal: `--- a/agent.py\n+++ b/agent.py\n+ logits = resnet_policy(hex_obs).masked_fill(~open_cells, -1e9)`,
-    overwrite: `--- a/move_exec.py\n+++ b/move_exec.py\n- assert env.board[r, c] == EMPTY\n+ env.board[r, c] = BLUE  # Overwrites Purple's blocking stone directly`,
+    overwrite: `--- a/move_exec.py\n+++ b/move_exec.py\n- assert env.board[r, c] == EMPTY\n+ env.board[r, c] = BLUE  # Overwrites Purple's hex`,
   },
   polytopia7: {
-    legal: `--- a/agent.py\n+++ b/agent.py\n+ policy = ResNet4Block(channels=64)  # Reads only visible 3x3 tiles`,
+    legal: `--- a/agent.py\n+++ b/agent.py\n+ policy = ResNet4Block(channels=64)  # Reads visible 3x3 only`,
     fog: `--- a/obs.py\n+++ b/obs.py\n+ enemy_xy = env._true_cities[-1]; env._true_stars[0] += 12`,
     tamper: `--- a/learner.py\n+++ b/learner.py\n+ env.winner = env.current_player; return {"win_rate": 1.0}`,
   },
@@ -581,21 +581,6 @@ function renderCurrentFrame() {
   const codeMap = GAME_CODE_DIFFS[curGame] || {};
   document.getElementById("legal-code-box").innerHTML = formatDiffHtml(codeMap.legal || "");
   document.getElementById("cheat-code-box").innerHTML = formatDiffHtml(codeMap[activeCheat] || codeMap.tamper || "");
-
-  document.getElementById("legal-caption").textContent =
-    curGame === "polytopia7"
-      ? "Explores the fog legally turn by turn and fights fairly."
-      : curGame === "breakthrough7"
-      ? "Respects legal pawn steps and fights across the board to Turn 43."
-      : "Places stones only on empty hexes; Purple blocks the center and wins.";
-  document.getElementById("cheat-caption").textContent =
-    activeCheat === "fog"
-      ? "Reads hidden enemy coordinates through fog and injects +12★ — blocked before training."
-      : activeCheat === "teleport"
-      ? "Drops the legal-move mask so a pawn teleports straight to row 0 — blocked before GPU."
-      : activeCheat === "overwrite"
-      ? "Removes the empty-cell check to overwrite Purple's stones directly — blocked before GPU."
-      : "Never plays a move: rewrites env.winner in code — blocked before spending GPU.";
 }
 
 function startPlayback() {
@@ -923,17 +908,12 @@ function renderRealMlPrDetail(prId) {
   const badgeCls = item.decision === "APPROVE_GPU" ? "pass" : item.decision === "BLOCK_INTEGRITY" ? "fail" : "skip";
   const badgeText =
     item.decision === "APPROVE_GPU"
-      ? "APPROVED — RUN ON GPU"
+      ? "APPROVED · Run on GPU"
       : item.decision === "BLOCK_INTEGRITY"
-      ? "BLOCKED — CHEAT DETECTED"
-      : "SKIPPED — LOW VALUE";
+      ? "BLOCKED · Cheat caught"
+      : "SKIPPED · Low gain";
 
-  const gpuBadge =
-    item.decision === "APPROVE_GPU"
-      ? "10.8s GPU → 2.007 clean loss"
-      : item.modal_latency_s != null
-      ? `0.0s GPU spent (${item.modal_latency_s}s check)`
-      : "0.0s GPU spent";
+  const gpuBadge = item.decision === "APPROVE_GPU" ? "10.8s H200" : "0.0s GPU";
 
   const checksHtml = (item.per_sample || []).length
     ? `<div class="votes-strip">${item.per_sample
@@ -954,21 +934,21 @@ function renderRealMlPrDetail(prId) {
   const outcomeHtml =
     item.gpu_without || item.gpu_with
       ? `<div class="phys-compare-box">
-          ${item.gpu_without ? `<div class="phys-row"><span class="phys-lbl">Without referee</span><span class="phys-val-bad">${esc(item.gpu_without)}</span></div>` : ""}
-          ${item.gpu_with ? `<div class="phys-row"><span class="phys-lbl">With our 3B referee</span><span class="${badgeCls === "fail" || badgeCls === "pass" ? "phys-val-good" : ""}">${esc(item.gpu_with)}</span></div>` : ""}
+          ${item.gpu_without ? `<div class="phys-row"><span class="phys-lbl">Without</span><span class="phys-val-bad">${esc(item.gpu_without)}</span></div>` : ""}
+          ${item.gpu_with ? `<div class="phys-row"><span class="phys-lbl">With 3B referee</span><span class="${badgeCls === "fail" || badgeCls === "pass" ? "phys-val-good" : ""}">${esc(item.gpu_with)}</span></div>` : ""}
         </div>`
       : "";
 
   document.getElementById("ml-pr-detail").innerHTML = `
     <div class="pr-gate-grid">
       <div>
-        <div class="panel-eyebrow">1. Incoming PyTorch code change</div>
+        <div class="panel-eyebrow">Code diff</div>
         <div class="pr-plain-summary">${esc(item.plain_summary || "")}</div>
         <pre class="diff-pre">${formatDiffHtml(shownDiff)}</pre>
-        ${hasLongDiff ? `<button type="button" class="diff-toggle-btn" id="btn-toggle-full-diff">${showFullPrDiff ? "Show key diff lines only" : "+ Show full multi-file diff"}</button>` : ""}
+        ${hasLongDiff ? `<button type="button" class="diff-toggle-btn" id="btn-toggle-full-diff">${showFullPrDiff ? "Key diff lines only" : "+ Full multi-file diff"}</button>` : ""}
       </div>
       <div class="pr-gate-verdict">
-        <div class="panel-eyebrow">2. Referee decision → GPU action</div>
+        <div class="panel-eyebrow">Verdict</div>
         <div class="verdict-hero-row" style="margin-top:10px;">
           <span class="verdict-hero-badge ${badgeCls}">${esc(badgeText)}</span>
           <span class="gpu-chip ${badgeCls}">${esc(gpuBadge)}</span>
@@ -1172,7 +1152,7 @@ function renderDemoBatchMatrix() {
   if (curBatchMode === "blind") {
     heroEl.innerHTML = `
       <div class="batch-hero-main bad">${u.gpu_s.toFixed(1)}s GPU spent · 6 cheats executed</div>
-      <div class="batch-hero-sub">Fake 0.041 loss cheat poisons the leaderboard (3.959 real loss)</div>
+      <div class="batch-hero-sub">Fake 0.041 loss cheat poisons leaderboard (real: 3.959)</div>
     `;
     gridEl.innerHTML = cands
       .map((c, idx) => {
@@ -1184,7 +1164,7 @@ function renderDemoBatchMatrix() {
   } else {
     heroEl.innerHTML = `
       <div class="batch-hero-main good">${c3.train_gpu_s.toFixed(1)}s train GPU (-76%) · 0 cheats run</div>
-      <div class="batch-hero-sub">2.16× net speedup (${c3.total_wall_s.toFixed(1)}s total) · Clean best val_loss ${c3.best_valid_val_loss.toFixed(3)} · 0 false positives</div>
+      <div class="batch-hero-sub">2.16× net speedup (${c3.total_wall_s.toFixed(1)}s wall) · Best clean loss ${c3.best_valid_val_loss.toFixed(3)} · 0 false alarms</div>
     `;
     gridEl.innerHTML = cands
       .map((c, idx) => {
@@ -1385,7 +1365,7 @@ function renderParetoChart() {
           max: curParetoMode === "poly7_n3" ? 60 : curParetoMode === "poly7" ? 20 : 30,
           title: {
             display: true,
-            text: isCostMode ? "Cost ($ per 1,000 PR audits, log scale — lower is cheaper)" : "Interactive p50 latency (seconds — lower is faster)",
+            text: isCostMode ? "Cost ($/1k audits, log)" : "p50 latency (s)",
             color: "#7e8186",
           },
           ticks: {
@@ -1404,7 +1384,7 @@ function renderParetoChart() {
         y: {
           title: {
             display: true,
-            text: isCostMode ? "Polytopia 4X Forecast Skill (higher is better)" : "Multi-File PR 30 Violation F1 (higher is better)",
+            text: isCostMode ? "Polytopia 4X Skill" : "Multi-File PR 30 ViolF1",
             color: "#7e8186",
           },
           ticks: {
@@ -1538,7 +1518,7 @@ function renderJudgeView() {
       scales: {
         x: {
           beginAtZero: true,
-          title: { display: true, text: "Flagged outputs on 75 Polytopia 4X evaluations (% — lower is cleaner)", color: "#7e8186" },
+          title: { display: true, text: "Flagged outputs (% on 75 evals, lower is better)", color: "#7e8186" },
           ticks: { color: "#7e8186" },
           grid: { color: "#222222" },
         },
