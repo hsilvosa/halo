@@ -1,0 +1,52 @@
+{
+  "base_merged_dir": "/mnt/halo/checkpoints/liveclaim-sft-gemma4-26b-a4b-merged",
+  "dataset_dir": "/mnt/halo/datasets/liveclaim-v1-smpo",
+  "config_path": "/workspace/projects/liveclaim/configs/smpo_gemma4_26b_a4b_lora_ep2.yaml",
+  "train_seconds": 1984.65,
+  "merge_seconds": 284.22,
+  "checkpoints": [
+    "/mnt/halo/checkpoints/liveclaim-smpo-gemma4-26b-a4b-lora/checkpoint-120",
+    "/mnt/halo/checkpoints/liveclaim-smpo-gemma4-26b-a4b-lora/checkpoint-240"
+  ],
+  "best_checkpoint": "/mnt/halo/checkpoints/liveclaim-smpo-gemma4-26b-a4b-lora/checkpoint-240",
+  "merged_dir": "/mnt/halo/checkpoints/liveclaim-smpo-gemma4-26b-a4b-merged",
+  "eval_history": [
+    {
+      "step": 120,
+      "epoch": 1.0,
+      "eval_loss": 0.1876150369644165,
+      "eval_rewards/accuracies": 0.28169014084507044,
+      "eval_rewards/margins": -0.05068320454783659,
+      "eval_sft_loss/chosen": 0.10718155079226101
+    },
+    {
+      "step": 240,
+      "epoch": 2.0,
+      "eval_loss": 0.27819544076919556,
+      "eval_rewards/accuracies": 0.29577464788732394,
+      "eval_rewards/margins": -0.0531275331773992,
+      "eval_sft_loss/chosen": 0.11053551605682899
+    }
+  ],
+  "final_train_metrics": {
+    "epoch": 2.0,
+    "grad_norm": 3.7088704109191895,
+    "learning_rate": 6.996302660844389e-10,
+    "logits/chosen": -9.09283545142726,
+    "logits/rejected": -9.004349256816663,
+    "logps/chosen": -0.08050789040403049,
+    "logps/rejected": -0.07547224877443544,
+    "loss": 0.21877517700195312,
+    "parallelism/dp_size": 2,
+    "parallelism/ep_size": 2,
+    "parallelism/num_ep_groups": 1,
+    "rewards/accuracies": 0.5263157894736842,
+    "rewards/chosen": -0.08050789040403049,
+    "rewards/margins": -0.005035641296815716,
+    "rewards/rejected": -0.07547224877443544,
+    "sft_loss/chosen": 0.08050789040403049,
+    "sft_loss/rejected": 0.10335577562402345,
+    "step": 240,
+    "target_margin": 0.3467653566285184
+  }
+}
