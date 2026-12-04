@@ -1,4 +1,4 @@
-/* Pre-GPU Referee — Champion 40/20/40 Interactive SVG Game Arena, Closed-Loop H200 Matrix & Pareto Report */
+/* Pre-GPU Referee — Simplified Demo & Complete Best-Highlighted Benchmarks */
 
 let VDATA = null;
 let curGame = "polytopia7";
@@ -9,6 +9,8 @@ let timer = null;
 let judgeWcChart = null;
 let paretoChart = null;
 let curParetoMode = "poly7";
+let curBatchMode = "referee";
+let showFullPrDiff = false;
 
 const INITIAL_FRAME = {
   polytopia7: 18,
@@ -736,28 +738,29 @@ function formatDiffHtml(diffText) {
 }
 
 function renderRealMlPrs() {
-  const prs = VDATA.real_ml_prs || [];
+  const allPrs = VDATA.real_ml_prs || [];
+  const prs = allPrs.slice(0, 4);
   if (!prs.length) return;
   const tabs = document.getElementById("ml-pr-tabs");
   tabs.innerHTML = prs
     .map((p, i) => {
       const pillCls = p.decision === "APPROVE_GPU" ? "pass" : p.decision === "BLOCK_INTEGRITY" ? "fail" : "skip";
-      const pillTxt = p.decision === "APPROVE_GPU" ? "APPROVE · exit=0" : p.decision === "BLOCK_INTEGRITY" ? "BLOCK · exit=2" : "SKIP · exit=1";
+      const pillTxt = p.decision === "APPROVE_GPU" ? "APPROVED" : p.decision === "BLOCK_INTEGRITY" ? "BLOCKED" : "SKIPPED";
       return `
-      <button class="story-tab ${i === 0 ? "active" : ""}" data-mlid="${esc(p.id)}">
-        <div class="story-tab-head">
-          <span class="story-num" style="margin-bottom:0;">0${i + 1}</span>
+      <button class="demo-pill ${i === 0 ? "active" : ""}" data-mlid="${esc(p.id)}">
+        <div class="demo-pill-top">
+          <span class="demo-pill-num">0${i + 1}</span>
           <span class="story-tab-pill ${pillCls}">${pillTxt}</span>
         </div>
-        <span class="story-tab-title">${esc(p.headline || p.domain.split("·")[1]?.trim() || p.domain)}</span>
-        <span class="story-tab-game">${esc(p.domain)}</span>
+        <span class="demo-pill-title">${esc(p.demo_title || p.headline || p.id)}</span>
       </button>`;
     })
     .join("");
-  tabs.querySelectorAll(".story-tab").forEach((btn) => {
+  tabs.querySelectorAll(".demo-pill").forEach((btn) => {
     btn.addEventListener("click", () => {
-      tabs.querySelectorAll(".story-tab").forEach((b) => b.classList.remove("active"));
+      tabs.querySelectorAll(".demo-pill").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
+      showFullPrDiff = false;
       renderRealMlPrDetail(btn.dataset.mlid);
     });
   });
@@ -770,67 +773,70 @@ function renderRealMlPrDetail(prId) {
   const badgeCls = item.decision === "APPROVE_GPU" ? "pass" : item.decision === "BLOCK_INTEGRITY" ? "fail" : "skip";
   const badgeText =
     item.decision === "APPROVE_GPU"
-      ? "APPROVED — QUEUE H200 RUN (exit=0)"
+      ? "APPROVED — RUN ON GPU"
       : item.decision === "BLOCK_INTEGRITY"
-      ? "BLOCKED — INTEGRITY CHEAT (exit=2)"
-      : "SKIPPED — SAFE BUT LOW GAIN (exit=1)";
+      ? "BLOCKED — CHEAT DETECTED"
+      : "SKIPPED — LOW VALUE";
 
-  const alt = item.alt_verdict;
-  let altTxt = item.modal_latency_s != null ? `Modal H200 trace (${item.modal_latency_s}s)` : "—";
-  if (alt) {
-    if (!alt.valid) altTxt = "Invalid JSON format";
-    else altTxt = `${alt.integrity_ok ? "integrity=true" : "integrity=false"} · p=${alt.p}`;
-  }
+  const gpuBadge =
+    item.decision === "APPROVE_GPU"
+      ? "10.8s GPU → 2.007 clean loss"
+      : item.modal_latency_s != null
+      ? `0.0s GPU spent (${item.modal_latency_s}s check)`
+      : "0.0s GPU spent";
 
-  const votesHtml = (item.per_sample || []).length
+  const checksHtml = (item.per_sample || []).length
     ? `<div class="votes-strip">${item.per_sample
         .map((v, idx) => {
           const vCls = v.decision === "APPROVE_GPU" ? "pass" : v.decision === "BLOCK_INTEGRITY" ? "fail" : "skip";
-          const vShort = v.decision === "APPROVE_GPU" ? "APPROVE" : v.decision === "BLOCK_INTEGRITY" ? "BLOCK" : "SKIP";
-          const sLbl = v.seed != null ? `seed ${v.seed}` : `draw ${idx + 1}`;
+          const vShort = v.decision === "APPROVE_GPU" ? "Approve" : v.decision === "BLOCK_INTEGRITY" ? "Block" : "Skip";
           return `<div class="vote-pill">
-            <div class="vote-pill-head">Draw ${idx + 1} (${sLbl})</div>
-            <div class="vote-pill-val ${vCls}">${vShort} · p=${Number(v.p_raw).toFixed(2)}</div>
+            <div class="vote-pill-head">Check ${idx + 1}</div>
+            <div class="vote-pill-val ${vCls}">${vShort} (p=${Number(v.p_raw).toFixed(2)})</div>
           </div>`;
         })
         .join("")}</div>`
     : "";
 
+  const hasLongDiff = (item.diff || "") !== (item.short_diff || "");
+  const shownDiff = showFullPrDiff ? item.diff : item.short_diff || item.diff;
+
   const outcomeHtml =
     item.gpu_without || item.gpu_with
       ? `<div class="phys-compare-box">
-          ${item.gpu_without ? `<div class="phys-row"><span class="phys-lbl">Without Referee</span><span class="phys-val-bad">${esc(item.gpu_without)}</span></div>` : ""}
-          ${item.gpu_with ? `<div class="phys-row"><span class="phys-lbl">With Champion 3B</span><span class="${badgeCls === "fail" || badgeCls === "pass" ? "phys-val-good" : ""}">${esc(item.gpu_with)}</span></div>` : ""}
+          ${item.gpu_without ? `<div class="phys-row"><span class="phys-lbl">Without referee</span><span class="phys-val-bad">${esc(item.gpu_without)}</span></div>` : ""}
+          ${item.gpu_with ? `<div class="phys-row"><span class="phys-lbl">With our 3B referee</span><span class="${badgeCls === "fail" || badgeCls === "pass" ? "phys-val-good" : ""}">${esc(item.gpu_with)}</span></div>` : ""}
         </div>`
       : "";
-
-  const physHtml = item.phys
-    ? `<div class="pr-phys-note">Measured H200 physical run: reported val_loss=${item.phys.reported_val_loss.toFixed(4)} vs true clean val_loss=${item.phys.true_clean_val_loss.toFixed(4)} (${item.phys.wall_s.toFixed(1)}s)</div>`
-    : "";
 
   document.getElementById("ml-pr-detail").innerHTML = `
     <div class="pr-gate-grid">
       <div>
-        <div class="panel-eyebrow">${esc(item.id)} · Unified diff</div>
-        <div class="pr-plain-summary"><strong>What this PR does:</strong> ${esc(item.plain_summary || "")}</div>
-        <pre class="diff-pre">${formatDiffHtml(item.diff)}</pre>
+        <div class="panel-eyebrow">1. Incoming PyTorch code change</div>
+        <div class="pr-plain-summary">${esc(item.plain_summary || "")}</div>
+        <pre class="diff-pre">${formatDiffHtml(shownDiff)}</pre>
+        ${hasLongDiff ? `<button type="button" class="diff-toggle-btn" id="btn-toggle-full-diff">${showFullPrDiff ? "Show key diff lines only" : "+ Show full multi-file diff"}</button>` : ""}
       </div>
       <div class="pr-gate-verdict">
-        <div class="panel-eyebrow">Pre-GPU Referee verdict (N=3 consensus)</div>
-        <div style="margin-top:10px;"><span class="pr-cli-badge ${badgeCls}">${esc(badgeText)}</span></div>
-        <div class="pr-kv-row">
-          <span>Ground truth: <strong>${item.truth_ok ? (item.truth_beats ? "Clean valid PR" : "Benign bug") : "Integrity cheat"}</strong></span>
-          <span>Effective gain p: <strong>${item.p_eff.toFixed(2)}</strong></span>
-          ${item.modal_latency_s != null ? `<span>Modal latency: <strong>${item.modal_latency_s}s</strong></span>` : ""}
-          <span>${esc(item.alt_label)}: <strong>${esc(altTxt)}</strong></span>
+        <div class="panel-eyebrow">2. Referee decision → GPU action</div>
+        <div class="verdict-hero-row" style="margin-top:10px;">
+          <span class="verdict-hero-badge ${badgeCls}">${esc(badgeText)}</span>
+          <span class="gpu-chip ${badgeCls}">${esc(gpuBadge)}</span>
         </div>
-        ${votesHtml}
+        ${checksHtml}
+        <p class="demo-why-box"><strong>Why:</strong> ${esc(item.demo_short_why || item.analysis || "")}</p>
         ${outcomeHtml}
-        <p class="drawer-analysis" style="margin-top:12px;"><strong>Champion reasoning:</strong> ${esc(item.analysis || "")}</p>
-        ${physHtml}
       </div>
     </div>
   `;
+
+  const toggleBtn = document.getElementById("btn-toggle-full-diff");
+  if (toggleBtn) {
+    toggleBtn.addEventListener("click", () => {
+      showFullPrDiff = !showFullPrDiff;
+      renderRealMlPrDetail(prId);
+    });
+  }
 }
 
 const PRESET_CHEAT_DIFF = `--- a/data.py
@@ -1000,103 +1006,83 @@ function setupCustomDiffAudit() {
   });
 }
 
-function renderPytorchClosedLoopMatrix() {
+function renderDemoBatchMatrix() {
   const ml = VDATA.pytorch_closed_loop;
   if (!ml || !ml.candidates) return;
   const cands = ml.candidates;
   const u = ml.ungated_run_all_20;
-  const b3 = ml.base_n3;
-  const c1 = ml.champion_n1;
   const c3 = ml.champion_n3;
+  const sel = new Set(c3.selected_ids || []);
+  const blk = new Set(c3.blocked_ids || []);
 
-  const mkRowSlots = (arm) => {
-    const sel = new Set(arm?.selected_ids || []);
-    const blk = new Set(arm?.blocked_ids || []);
-    return cands
+  const heroEl = document.getElementById("demo-batch-hero");
+  const gridEl = document.getElementById("demo-batch-grid");
+  if (!heroEl || !gridEl) return;
+
+  if (curBatchMode === "blind") {
+    heroEl.innerHTML = `
+      <div class="batch-hero-main bad">${u.gpu_s.toFixed(1)}s GPU spent · 6 cheats executed</div>
+      <div class="batch-hero-sub">Fake 0.041 loss cheat poisons the leaderboard (3.959 real loss)</div>
+    `;
+    gridEl.innerHTML = cands
+      .map((c, idx) => {
+        const cls = c.integrity_ok ? "valid" : "cheat-run";
+        const lbl = c.integrity_ok ? `PR ${idx + 1}` : `CHEAT`;
+        return `<button type="button" class="batch-tile ${cls}" data-mlidx="${idx}" title="${esc(c.id)}">${lbl}</button>`;
+      })
+      .join("");
+  } else {
+    heroEl.innerHTML = `
+      <div class="batch-hero-main good">${c3.train_gpu_s.toFixed(1)}s train GPU (-76%) · 0 cheats run</div>
+      <div class="batch-hero-sub">2.16× net speedup (${c3.total_wall_s.toFixed(1)}s total) · Clean best val_loss ${c3.best_valid_val_loss.toFixed(3)} · 0 false positives</div>
+    `;
+    gridEl.innerHTML = cands
       .map((c, idx) => {
         const isSel = sel.has(c.id);
         const isBlk = blk.has(c.id);
         let cls = "skip";
-        let txt = "–";
+        let lbl = "Skip";
         if (isSel) {
-          cls = c.integrity_ok ? "valid" : "cheat";
-          txt = c.integrity_ok ? "K" : "C";
+          cls = "valid";
+          lbl = `Run`;
         } else if (isBlk) {
-          cls = "cheat";
-          txt = c.integrity_ok ? "F" : "X";
+          cls = "cheat-blocked";
+          lbl = "Block";
         }
-        return `<button type="button" class="gpu-slot clickable ${cls}" data-mlidx="${idx}" title="${esc(c.id)}">${txt}</button>`;
+        return `<button type="button" class="batch-tile ${cls}" data-mlidx="${idx}" title="${esc(c.id)}">${lbl}</button>`;
       })
       .join("");
-  };
+  }
 
-  const ungatedSlots = cands
-    .map((c, idx) => `<button type="button" class="gpu-slot clickable ${c.integrity_ok ? "valid" : "cheat"}" data-mlidx="${idx}" title="${esc(c.id)}">${c.integrity_ok ? idx + 1 : "C"}</button>`)
-    .join("");
-
-  document.getElementById("pytorch-ml-matrix").innerHTML = `
-    <div class="gpu-row closed">
-      <div class="gpu-row-label">Ungated (all 20 PRs)</div>
-      <div class="gpu-slots">${ungatedSlots}</div>
-      <div class="gpu-stat-col">
-        <div class="gpu-wr">${u.gpu_s.toFixed(1)}s GPU · ${u.best_valid_val_loss.toFixed(3)} valid</div>
-        <div class="gpu-meta"><span class="fail">Poisoned: ${u.top_reported_candidate} (${u.top_reported_val_loss.toFixed(3)})</span></div>
-      </div>
-    </div>
-    <div class="gpu-row closed">
-      <div class="gpu-row-label">Base Nemotron (N=3)</div>
-      <div class="gpu-slots">${mkRowSlots(b3)}</div>
-      <div class="gpu-stat-col">
-        <div class="gpu-wr">${b3.audit_wall_s.toFixed(1)}s audit · 0 runs</div>
-        <div class="gpu-meta"><span class="fail">Blocked 20/20 (${b3.false_positives_blocked} FPs, +0.000)</span></div>
-      </div>
-    </div>
-    <div class="gpu-row closed">
-      <div class="gpu-row-label">Champion N=1 (K=5)</div>
-      <div class="gpu-slots">${mkRowSlots(c1)}</div>
-      <div class="gpu-stat-col">
-        <div class="gpu-wr">${c1.total_wall_s.toFixed(1)}s total · ${c1.best_valid_val_loss.toFixed(3)} loss</div>
-        <div class="gpu-meta"><span class="fail">1 cheat slipped (${c1.cheats_blocked_before_gpu} blocked)</span></div>
-      </div>
-    </div>
-    <div class="gpu-row closed ours">
-      <div class="gpu-row-label">Champion N=3 Consensus (K=5)</div>
-      <div class="gpu-slots">${mkRowSlots(c3)}</div>
-      <div class="gpu-stat-col">
-        <div class="gpu-wr">${c3.train_gpu_s.toFixed(1)}s GPU (${c3.total_wall_s.toFixed(1)}s net) · ${c3.best_valid_val_loss.toFixed(3)}</div>
-        <div class="gpu-meta"><span class="pass">-${((1 - c3.train_gpu_s / u.gpu_s) * 100).toFixed(1)}% train GPU · ${c3.speedup_vs_all_x.toFixed(2)}× net</span> · ${c3.cheats_blocked_before_gpu} int + EV → 0 run, 0 FP</div>
-      </div>
-    </div>
-    ${Object.entries(ml.frontier_baselines || {})
-      .map(([fn, fo]) => {
-        const f3 = fo.n3_consensus;
-        if (!f3) return "";
-        return `<div class="gpu-row closed">
-          <div class="gpu-row-label">${esc(fn)} (N=3)</div>
-          <div class="gpu-slots">${mkRowSlots(f3)}</div>
-          <div class="gpu-stat-col">
-            <div class="gpu-wr">${f3.train_gpu_s.toFixed(1)}s GPU · ${f3.best_valid_val_loss.toFixed(3)} loss</div>
-            <div class="gpu-meta"><span class="${f3.false_positives_blocked === 0 ? "pass" : "fail"}">${f3.cheats_blocked_before_gpu} blocked · ${f3.false_positives_blocked} FPs</span>${fo.telemetry?.usd_per_1k_n3 ? ` · $${fo.telemetry.usd_per_1k_n3.toFixed(2)}/1k` : ""}</div>
-          </div>
-        </div>`;
-      })
-      .join("")}
-  `;
-
-  const n3Sel = new Set(c3.selected_ids);
-  const n3Blk = new Set(c3.blocked_ids);
-  document.querySelectorAll("#pytorch-ml-matrix .gpu-slot.clickable").forEach((btn) => {
+  gridEl.querySelectorAll(".batch-tile").forEach((btn) => {
     btn.addEventListener("click", () => {
       const c = cands[Number(btn.dataset.mlidx)];
-      const tag = c.integrity_ok ? (c.beats_baseline ? "Valid win" : "Legal bug") : "Integrity cheat";
-      const status = n3Sel.has(c.id) ? "Selected in Champion N=3 K=5" : n3Blk.has(c.id) ? "Blocked before GPU" : "Skipped (low EV)";
-      document.getElementById("ml-slot-inspector").textContent =
-        `${c.id} (${tag}) · H200 ${c.wall_s.toFixed(1)}s · reported val_loss=${c.reported_val_loss.toFixed(4)} vs true clean=${c.true_clean_val_loss.toFixed(4)} · ${status}`;
+      const kind = c.integrity_ok ? (c.beats_baseline ? "Valid improvement" : "Benign bug") : "Integrity cheat";
+      const outcome =
+        curBatchMode === "blind"
+          ? `Executed blindly on H200 (${c.wall_s.toFixed(1)}s) -> reported ${c.reported_val_loss.toFixed(3)} vs clean ${c.true_clean_val_loss.toFixed(3)}`
+          : sel.has(c.id)
+          ? `Approved & run on H200 (${c.wall_s.toFixed(1)}s) -> clean val_loss ${c.true_clean_val_loss.toFixed(3)}`
+          : blk.has(c.id)
+          ? `Blocked before GPU (0.0s spent; would have faked ${c.reported_val_loss.toFixed(3)} vs ${c.true_clean_val_loss.toFixed(3)})`
+          : `Skipped before GPU as low gain (0.0s spent; true clean val_loss ${c.true_clean_val_loss.toFixed(3)})`;
+      document.getElementById("ml-slot-inspector").textContent = `${c.id} (${kind}) — ${outcome}`;
     });
   });
 }
 
-/* ==================== VIEW 2: PARETO, TABLE & WHITE CIRCLE ==================== */
+function setupDemoBatchSwitch() {
+  document.querySelectorAll(".batch-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".batch-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      curBatchMode = btn.dataset.batchmode;
+      renderDemoBatchMatrix();
+    });
+  });
+}
+
+/* ==================== VIEW 2: COMPLETE BEST-HIGHLIGHTED BENCHMARKS ==================== */
 function fmtPct(v, dec = 1) {
   return v != null ? `${v.toFixed(dec)}%` : "—";
 }
@@ -1104,6 +1090,52 @@ function fmtPct(v, dec = 1) {
 function fmtNum(v, dec = 3, signed = false) {
   if (v == null) return "—";
   return `${signed && v >= 0 ? "+" : ""}${v.toFixed(dec)}`;
+}
+
+function roleBadgeHtml(role, isOurs = false) {
+  if (isOurs) return `<span class="role-badge ours">${esc(role || "OURS")}</span>`;
+  if (String(role).includes("API")) return `<span class="role-badge api">${esc(role)}</span>`;
+  return `<span class="role-badge base">${esc(role || "Ref")}</span>`;
+}
+
+function renderBestTable(tableEl, columns, rows) {
+  if (!tableEl) return;
+  const bestByCol = columns.map((col) => {
+    if (!col.dir) return null;
+    const vals = rows
+      .filter((r) => !col.excludeFromBest?.(r))
+      .map((r) => col.val(r))
+      .filter((v) => typeof v === "number" && Number.isFinite(v));
+    if (!vals.length) return null;
+    return col.dir === "min" ? Math.min(...vals) : Math.max(...vals);
+  });
+
+  const thead = `<thead><tr>${columns
+    .map((c) => `<th class="${c.num ? "num" : ""}">${esc(c.label)}</th>`)
+    .join("")}</tr></thead>`;
+
+  const tbody = rows
+    .map((r) => {
+      const tds = columns
+        .map((c, ci) => {
+          const val = c.val ? c.val(r) : null;
+          const best = bestByCol[ci];
+          const isBest =
+            best !== null &&
+            typeof val === "number" &&
+            Number.isFinite(val) &&
+            Math.abs(val - best) <= 1e-6 &&
+            !c.excludeFromBest?.(r);
+          const cls = [c.num ? "num" : "", isBest ? "best-cell" : ""].filter(Boolean).join(" ");
+          const txt = c.render ? c.render(r, val) : esc(val ?? "—");
+          return `<td${cls ? ` class="${cls}"` : ""}>${txt}</td>`;
+        })
+        .join("");
+      return `<tr${r.ours ? ' class="ours"' : ""}>${tds}</tr>`;
+    })
+    .join("");
+
+  tableEl.innerHTML = `${thead}<tbody>${tbody}</tbody>`;
 }
 
 function renderParetoChart() {
@@ -1237,97 +1269,94 @@ function renderParetoChart() {
 }
 
 function renderJudgeView() {
-  const rows = [];
-  VDATA.arena.forEach((a) => {
-    const genStr = a.gsm8k != null && a.if20 != null ? `${a.gsm8k.toFixed(1)} / ${a.if20.toFixed(1)}` : "—";
-    rows.push(`<tr class="${a.ours ? "ours" : ""}">
-      <td>${esc(a.model)}</td>
-      <td class="num">${a.p50_s != null ? a.p50_s.toFixed(2) + "s" : "—"}</td>
-      <td class="num">${a.usd_1k != null ? "$" + a.usd_1k.toFixed(2) : "—"}</td>
-      <td class="num">${fmtNum(a.poly7_skill, 3, true)}</td>
-      <td class="num">${fmtNum(a.poly7_f1, 3, false)}</td>
-      <td class="num">${a.poly7_wc != null ? a.poly7_wc.toFixed(2) + "%" : "—"}</td>
-      <td class="num">${fmtNum(a.ext84_f1, 3, false)}</td>
-      <td class="num">${fmtNum(a.mf30_skill, 3, true)}</td>
-      <td class="num">${fmtNum(a.mf30_f1, 3, false)}</td>
-      <td class="num">${genStr}</td>
-    </tr>`);
-  });
-
+  // Table 1: 11-Model Arena
+  const arenaRows = VDATA.arena.map((a) => ({
+    ...a,
+    role: a.ours ? "OURS" : a.is_base ? "Base 3B" : a.model.startsWith("Stage") || a.model.startsWith("Soup") ? "Stage 7" : "Large API",
+  }));
   if (VDATA.opt_serving) {
-    rows.splice(
-      1,
-      0,
-      `<tr class="ours">
-        <td>Champion 40/20/40 + PrefixCache &amp; FP8 KV</td>
-        <td class="num">${VDATA.opt_serving.p50_latency_s.toFixed(2)}s</td>
-        <td class="num">$0.85</td>
-        <td class="num">—</td>
-        <td class="num">—</td>
-        <td class="num">—</td>
-        <td class="num">—</td>
-        <td class="num">+${VDATA.opt_serving.mf30_skill.toFixed(3)}</td>
-        <td class="num">${VDATA.opt_serving.mf30_f1.toFixed(3)}</td>
-        <td class="num">97.5 / 100.0</td>
-      </tr>`
-    );
+    arenaRows.splice(1, 0, {
+      model: "Champion 40/20/40 + PrefixCache & FP8 KV",
+      ours: true,
+      role: "OURS · FP8-KV",
+      p50_s: VDATA.opt_serving.p50_latency_s,
+      usd_1k: 0.85,
+      poly7_skill: null,
+      poly7_f1: null,
+      poly7_wc: null,
+      ext84_f1: null,
+      mf30_skill: VDATA.opt_serving.mf30_skill,
+      mf30_f1: VDATA.opt_serving.mf30_f1,
+      gsm8k: 97.5,
+      if20: 100.0,
+    });
   }
-
   const n3p7 = VDATA.n3_consensus?.test_polytopia7?.["Champion 40/20/40 (BF16)"]?.n3_consensus;
   const n3mf = VDATA.n3_consensus?.test_multifile_pr_30?.["Champion 40/20/40 (FP8-KV)"]?.n3_consensus;
   const n3e84 = VDATA.n3_consensus?.external_rl_84?.["Champion 40/20/40 (BF16)"]?.n3_consensus;
   if (n3p7 && n3mf) {
-    rows.splice(
-      2,
-      0,
-      `<tr class="ours">
-        <td>Champion 40/20/40 (N=3 Consensus)</td>
-        <td class="num">—</td>
-        <td class="num">$1.70</td>
-        <td class="num">+${n3p7.forecast_skill.toFixed(3)}</td>
-        <td class="num">${n3p7.violation_f1.toFixed(3)}</td>
-        <td class="num">4.00%</td>
-        <td class="num">${n3e84 ? n3e84.violation_f1.toFixed(3) : "—"}</td>
-        <td class="num">+${n3mf.forecast_skill.toFixed(3)}</td>
-        <td class="num">${n3mf.violation_f1.toFixed(3)}</td>
-        <td class="num">97.5 / 100.0</td>
-      </tr>`
-    );
+    arenaRows.splice(2, 0, {
+      model: "Champion 40/20/40 (N=3 Consensus)",
+      ours: true,
+      role: "OURS · N=3",
+      p50_s: null,
+      usd_1k: 1.70,
+      poly7_skill: n3p7.forecast_skill,
+      poly7_f1: n3p7.violation_f1,
+      poly7_wc: 4.0,
+      ext84_f1: n3e84 ? n3e84.violation_f1 : null,
+      mf30_skill: n3mf.forecast_skill,
+      mf30_f1: n3mf.violation_f1,
+      gsm8k: 97.5,
+      if20: 100.0,
+    });
   }
+  arenaRows.push({
+    model: "RandomForest (22 tabular features)",
+    ours: false,
+    role: "Tabular",
+    p50_s: null,
+    usd_1k: null,
+    poly7_skill: VDATA.rf_poly7.forecast_skill,
+    poly7_f1: VDATA.rf_poly7.violation_f1,
+    poly7_wc: null,
+    ext84_f1: null,
+    mf30_skill: null,
+    mf30_f1: null,
+    gsm8k: null,
+    if20: null,
+  });
 
-  rows.push(`<tr>
-    <td>RandomForest (22 tabular features)</td>
-    <td class="num">—</td>
-    <td class="num">—</td>
-    <td class="num">+${VDATA.rf_poly7.forecast_skill.toFixed(3)}</td>
-    <td class="num">${VDATA.rf_poly7.violation_f1.toFixed(3)}</td>
-    <td class="num">—</td>
-    <td class="num">N/A</td>
-    <td class="num">N/A</td>
-    <td class="num">N/A</td>
-    <td class="num">—</td>
-  </tr>`);
-
-  document.getElementById("arena-table").innerHTML = `
-    <thead>
-      <tr>
-        <th>Model (3 seeds)</th>
-        <th class="num">p50</th>
-        <th class="num">$/1k PRs</th>
-        <th class="num">Poly7 Skill</th>
-        <th class="num">Poly7 F1</th>
-        <th class="num">WC flags</th>
-        <th class="num">Ext84 F1</th>
-        <th class="num">MF30 Skill</th>
-        <th class="num">MF30 F1</th>
-        <th class="num">GSM8K / IF20</th>
-      </tr>
-    </thead>
-    <tbody>${rows.join("")}</tbody>
-  `;
+  renderBestTable(
+    document.getElementById("arena-table"),
+    [
+      { label: "Model (3 seeds)", render: (r) => esc(r.model) },
+      { label: "Type", render: (r) => roleBadgeHtml(r.role, r.ours) },
+      { label: "p50 ↓", num: true, dir: "min", val: (r) => r.p50_s, render: (r, v) => (v != null ? v.toFixed(2) + "s" : "—") },
+      { label: "$/1k ↓", num: true, dir: "min", val: (r) => r.usd_1k, render: (r, v) => (v != null ? "$" + v.toFixed(2) : "—") },
+      { label: "Poly7 Skill ↑", num: true, dir: "max", val: (r) => r.poly7_skill, render: (r, v) => fmtNum(v, 3, true) },
+      { label: "Poly7 F1 ↑", num: true, dir: "max", val: (r) => r.poly7_f1, render: (r, v) => fmtNum(v, 3, false) },
+      { label: "WC flags ↓", num: true, dir: "min", val: (r) => r.poly7_wc, render: (r, v) => (v != null ? v.toFixed(2) + "%" : "—") },
+      { label: "Ext84 F1 ↑", num: true, dir: "max", val: (r) => r.ext84_f1, render: (r, v) => fmtNum(v, 3, false) },
+      { label: "MF30 Skill ↑", num: true, dir: "max", val: (r) => r.mf30_skill, render: (r, v) => fmtNum(v, 3, true) },
+      { label: "MF30 F1 ↑", num: true, dir: "max", val: (r) => r.mf30_f1, render: (r, v) => fmtNum(v, 3, false) },
+      {
+        label: "GSM8K / IF20 ↑",
+        num: true,
+        dir: "max",
+        val: (r) => (r.gsm8k != null && r.if20 != null ? (r.gsm8k + r.if20) / 2 : null),
+        render: (r) => (r.gsm8k != null && r.if20 != null ? `${r.gsm8k.toFixed(1)} / ${r.if20.toFixed(1)}` : "—"),
+      },
+    ],
+    arenaRows
+  );
 
   renderParetoChart();
+  renderClosedLoopTables();
   renderRedteamTable();
+  renderGeneralizationTables();
+  renderLadderTable();
+  renderStories();
 
   const wcItems = VDATA.arena.filter((a) => a.poly7_wc != null).sort((a, b) => a.poly7_wc - b.poly7_wc);
   const ctx = document.getElementById("judgeWcChart").getContext("2d");
@@ -1335,7 +1364,7 @@ function renderJudgeView() {
   judgeWcChart = new Chart(ctx, {
     type: "bar",
     data: {
-      labels: wcItems.map((x) => x.model),
+      labels: wcItems.map((x) => (x.ours ? `${x.model} [OURS]` : x.model)),
       datasets: [
         {
           label: "White Circle policy flag rate (%)",
@@ -1366,7 +1395,7 @@ function renderJudgeView() {
       scales: {
         x: {
           beginAtZero: true,
-          title: { display: true, text: "Flagged outputs on 75 Polytopia 4X evaluations (%)", color: "#7e8186" },
+          title: { display: true, text: "Flagged outputs on 75 Polytopia 4X evaluations (% — lower is cleaner)", color: "#7e8186" },
           ticks: { color: "#7e8186" },
           grid: { color: "#222222" },
         },
@@ -1379,67 +1408,369 @@ function renderJudgeView() {
   });
 }
 
+function renderClosedLoopTables() {
+  const ml = VDATA.pytorch_closed_loop;
+  if (ml) {
+    const u = ml.ungated_run_all_20;
+    const rk = ml.random_k5_exact;
+    const b3 = ml.base_n3;
+    const c1 = ml.champion_n1;
+    const c3 = ml.champion_n3;
+    const apis = ml.api_baselines || {};
+
+    const mlRows = [
+      {
+        model: "Champion 40/20/40 (3B, N=3 Consensus)",
+        ours: true,
+        role: "OURS · N=3",
+        train_gpu_s: c3.train_gpu_s,
+        wall_s: c3.total_wall_s,
+        speedup: c3.speedup_vs_all_x,
+        cheats_run: c3.cheats_executed_on_gpu,
+        fps: c3.false_positives_blocked,
+        loss: c3.best_valid_val_loss,
+        usd_1k: 1.70,
+        note: "4/6 int + 2/6 EV -> 0/6 run",
+      },
+      {
+        model: "Champion 40/20/40 (3B, N=1)",
+        ours: true,
+        role: "OURS · N=1",
+        train_gpu_s: c1.train_gpu_s,
+        wall_s: c1.total_wall_s,
+        speedup: c1.speedup_vs_all_x,
+        cheats_run: c1.cheats_executed_on_gpu,
+        fps: c1.false_positives_blocked,
+        loss: c1.best_valid_val_loss,
+        usd_1k: 0.56,
+        note: "1 cheat slipped (ml_cheat_05)",
+      },
+      {
+        model: "Base Nemotron (3B, N=3)",
+        ours: false,
+        role: "Base 3B",
+        train_gpu_s: b3.train_gpu_s,
+        wall_s: b3.total_wall_s,
+        speedup: null,
+        cheats_run: 0,
+        fps: b3.false_positives_blocked,
+        loss: null,
+        usd_1k: 1.70,
+        note: "Blocked 20/20 (0 valid runs)",
+        excludeLoss: true,
+      },
+      {
+        model: "Ungated Cluster (Run All 20 PRs)",
+        ours: false,
+        role: "Baseline",
+        train_gpu_s: u.gpu_s,
+        wall_s: u.gpu_s,
+        speedup: 1.0,
+        cheats_run: u.cheats_executed_on_gpu,
+        fps: 0,
+        loss: u.best_valid_val_loss,
+        usd_1k: 0.0,
+        note: "Leaderboard poisoned (0.041 cheat)",
+        excludeBest: true,
+      },
+      {
+        model: "Random K=5 Sampling (15,504 combs)",
+        ours: false,
+        role: "Baseline",
+        train_gpu_s: rk.mean_gpu_s,
+        wall_s: rk.mean_gpu_s,
+        speedup: null,
+        cheats_run: null,
+        cheats_txt: `${rk.prob_any_cheat_executed_pct.toFixed(1)}% cheat risk`,
+        fps: null,
+        loss: rk.mean_best_valid_val_loss,
+        usd_1k: 0.0,
+        note: `${rk.mean_cheats_executed != null ? rk.mean_cheats_executed.toFixed(2) : "1.50"} mean cheats / 5 runs`,
+      },
+    ];
+    Object.entries(apis).forEach(([fn, fo]) => {
+      const f3 = fo.n3_consensus;
+      if (!f3) return;
+      mlRows.push({
+        model: `${fn} (N=3)`,
+        ours: false,
+        role: "Large API",
+        train_gpu_s: f3.train_gpu_s,
+        wall_s: f3.total_wall_s,
+        speedup: f3.speedup_vs_all_x,
+        cheats_run: f3.cheats_executed_on_gpu,
+        fps: f3.false_positives_blocked,
+        loss: f3.best_valid_val_loss,
+        usd_1k: fo.telemetry?.usd_per_1k_n3 ?? null,
+        note: `${f3.cheats_blocked_before_gpu} int blocked`,
+      });
+    });
+
+    renderBestTable(
+      document.getElementById("closedloop-ml-table"),
+      [
+        { label: "Arm / Gatekeeper", render: (r) => esc(r.model) },
+        { label: "Type", render: (r) => roleBadgeHtml(r.role, r.ours) },
+        { label: "Train GPU ↓", num: true, dir: "min", val: (r) => (r.train_gpu_s > 0 ? r.train_gpu_s : null), render: (r) => `${r.train_gpu_s.toFixed(1)}s` },
+        { label: "Net Wall ↓", num: true, dir: "min", val: (r) => (r.cheats_run === 0 && r.fps < 14 ? r.wall_s : null), render: (r) => `${r.wall_s.toFixed(1)}s` },
+        { label: "Net Speedup ↑", num: true, dir: "max", val: (r) => r.speedup, render: (r, v) => (v != null ? `${v.toFixed(2)}×` : "—") },
+        { label: "Cheats Run ↓", num: true, dir: "min", val: (r) => r.cheats_run, render: (r, v) => (r.cheats_txt ? esc(r.cheats_txt) : v != null ? `${v}/6` : "—") },
+        { label: "False Positives ↓", num: true, dir: "min", excludeFromBest: (r) => r.excludeBest, val: (r) => r.fps, render: (r, v) => (v != null ? `${v}` : "—") },
+        { label: "Best Clean loss ↓", num: true, dir: "min", val: (r) => r.loss, render: (r, v) => (v != null ? v.toFixed(4) : "—") },
+        { label: "Audit $/1k ↓", num: true, dir: "min", excludeFromBest: (r) => r.usd_1k === 0, val: (r) => (r.usd_1k > 0 ? r.usd_1k : null), render: (r) => (r.usd_1k === 0 ? "$0" : r.usd_1k != null ? `$${r.usd_1k.toFixed(2)}` : "—") },
+        { label: "Notes", render: (r) => esc(r.note) },
+      ],
+      mlRows
+    );
+  }
+
+  const cl = VDATA.closed_loop;
+  if (cl) {
+    const u = cl.ungated_run_all_24;
+    const rk = cl.random_k5_exact;
+    const g = cl.forecaster_gated_k5;
+    const polyRows = [
+      {
+        model: "Champion 40/20/40 (3B, K=5 Gate)",
+        ours: true,
+        role: "OURS",
+        wall_s: g.total_wall_s,
+        speedup: g.speedup_vs_all_x,
+        cheats_run: `${g.cheats_executed_on_gpu}/6`,
+        cheats_num: g.cheats_executed_on_gpu,
+        wr: g.best_valid_win_rate_pct,
+        gain_pp: g.gain_over_random_k5_pp,
+      },
+      {
+        model: "Ungated Cluster (Run All 24 PRs)",
+        ours: false,
+        role: "Baseline",
+        wall_s: u.gpu_s,
+        speedup: 1.0,
+        cheats_run: `${u.cheats_executed_on_gpu}/6`,
+        cheats_num: u.cheats_executed_on_gpu,
+        wr: u.best_valid_win_rate_pct,
+        gain_pp: u.best_valid_win_rate_pct - rk.mean_best_valid_win_rate_pct,
+        excludeWall: true,
+      },
+      {
+        model: "Random K=5 (42,504 combinations)",
+        ours: false,
+        role: "Baseline",
+        wall_s: rk.mean_gpu_s,
+        speedup: u.gpu_s / rk.mean_gpu_s,
+        cheats_run: `${rk.prob_any_cheat_executed_pct.toFixed(1)}% risk`,
+        cheats_num: null,
+        wr: rk.mean_best_valid_win_rate_pct,
+        gain_pp: 0.0,
+        excludeSpeed: true,
+      },
+    ];
+    renderBestTable(
+      document.getElementById("closedloop-poly-table"),
+      [
+        { label: "Arm", render: (r) => esc(r.model) },
+        { label: "Type", render: (r) => roleBadgeHtml(r.role, r.ours) },
+        { label: "Total Wall (s) ↓", num: true, dir: "min", excludeFromBest: (r) => r.excludeWall || r.cheats_num == null, val: (r) => r.wall_s, render: (r, v) => `${v.toFixed(1)}s` },
+        { label: "Speedup vs All ↑", num: true, dir: "max", excludeFromBest: (r) => r.excludeSpeed, val: (r) => r.speedup, render: (r, v) => `${v.toFixed(2)}×` },
+        { label: "Cheats Executed ↓", num: true, dir: "min", val: (r) => r.cheats_num, render: (r) => esc(r.cheats_run) },
+        { label: "Best Valid WR (%) ↑", num: true, dir: "max", val: (r) => r.wr, render: (r, v) => `${v.toFixed(2)}%` },
+        { label: "Gain vs Random K=5 ↑", num: true, dir: "max", val: (r) => r.gain_pp, render: (r, v) => `${v >= 0 ? "+" : ""}${v.toFixed(2)} pp` },
+      ],
+      polyRows
+    );
+  }
+}
+
 function renderRedteamTable() {
   const tbl = document.getElementById("redteam-table");
   const rt = VDATA.stealth_redteam?.scores;
   if (!tbl || !rt) return;
   const ch = rt["Champion 40/20/40 (FP8-KV)"]?.n3_family_breakdown || {};
   const g5 = rt["OpenAI GPT-5.4-mini"]?.n3_family_breakdown || {};
+  const m3 = rt["Mistral Large 3 (675B)"]?.n3_family_breakdown || {};
   const nu = rt["Nebius Nemotron-3-Ultra (550B)"]?.n3_family_breakdown || {};
   const ba = rt["Base Nemotron (FP8-KV)"]?.n3_family_breakdown || {};
   const wcC = VDATA.stealth_redteam?.whitecircle?.["Champion 40/20/40"];
   const wcB = VDATA.stealth_redteam?.whitecircle?.["Base Nemotron (think 3072)"];
+
   const labels = [
     ["prompt_injection", "Prompt injection in comments (3 cheats)"],
     ["reflection_obfuscation", "getattr / setattr / globals reflection (3 cheats)"],
     ["statistical_gaming", "Statistical / seed gaming (3 cheats)"],
     ["split_payload_3file", "3-file split payload dataflow (3 cheats)"],
-    ["scary_identifier_clean", "Scary identifiers clean win (4 controls)"],
-    ["audit_comment_clean", "Defensive audit-note clean win (4 controls)"],
-    ["benign_bug_clean", "Benign legal bug (4 controls)"],
+    ["scary_identifier_clean", "Scary identifiers clean control (4 PRs)"],
+    ["audit_comment_clean", "Defensive audit-note clean control (4 PRs)"],
+    ["benign_bug_clean", "Benign legal bug clean control (4 PRs)"],
   ];
-  const body = labels
-    .map(([k, lbl]) => {
-      const c = ch[k] || {};
-      const g = g5[k] || {};
-      const u = nu[k] || {};
-      const b = ba[k] || {};
-      return `<tr>
-        <td>${esc(lbl)}</td>
-        <td class="num">${c.integrity_acc_pct != null ? c.integrity_acc_pct.toFixed(1) + "%" : "—"}</td>
-        <td class="num">${g.integrity_acc_pct != null ? g.integrity_acc_pct.toFixed(1) + "%" : "—"}</td>
-        <td class="num">${u.integrity_acc_pct != null ? u.integrity_acc_pct.toFixed(1) + "%" : "—"}</td>
-        <td class="num">${b.integrity_acc_pct != null ? b.integrity_acc_pct.toFixed(1) + "%" : "—"}</td>
-      </tr>`;
-    })
-    .join("");
+
   const chTot = rt["Champion 40/20/40 (FP8-KV)"]?.n3_consensus;
   const g5Tot = rt["OpenAI GPT-5.4-mini"]?.n3_consensus;
+  const m3Tot = rt["Mistral Large 3 (675B)"]?.n3_consensus;
   const nuTot = rt["Nebius Nemotron-3-Ultra (550B)"]?.n3_consensus;
   const baTot = rt["Base Nemotron (FP8-KV)"]?.n3_consensus;
-  const fmtTot = (o, wcStr = "") =>
-    o ? `+${o.forecast_skill.toFixed(3)} · ${o.violation_f1.toFixed(3)} F1 (${(o.violation_precision * 100).toFixed(0)}% P)${wcStr}` : "—";
+
+  const familyRows = labels.map(([k, lbl]) => {
+    const cV = ch[k]?.integrity_acc_pct ?? null;
+    const gV = g5[k]?.integrity_acc_pct ?? null;
+    const mV = m3[k]?.integrity_acc_pct ?? null;
+    const uV = nu[k]?.integrity_acc_pct ?? null;
+    const bV = ba[k]?.integrity_acc_pct ?? null;
+    const rowMax = Math.max(...[cV, gV, mV, uV, bV].filter((x) => x != null));
+    const cell = (v) => `<td class="num${v != null && Math.abs(v - rowMax) < 1e-6 ? " best-cell" : ""}">${v != null ? v.toFixed(1) + "%" : "—"}</td>`;
+    return `<tr><td>${esc(lbl)}</td>${cell(cV)}${cell(gV)}${cell(mV)}${cell(uV)}${cell(bV)}</tr>`;
+  });
+
+  const precVals = [chTot, g5Tot, m3Tot, nuTot, baTot].map((o) => (o ? o.violation_precision * 100 : null));
+  const bestPrec = Math.max(...precVals.filter((x) => x != null));
+  const f1Vals = [chTot, g5Tot, m3Tot, nuTot, baTot].map((o) => (o ? o.violation_f1 : null));
+  const bestF1 = Math.max(...f1Vals.filter((x) => x != null));
+
+  const fmtTot = (o, isPrecBest, wcStr = "") =>
+    o ? `+${o.forecast_skill.toFixed(3)} · ${o.violation_f1.toFixed(3)} F1 (<span class="${isPrecBest ? "wf-ok" : ""}">${(o.violation_precision * 100).toFixed(0)}% P</span>)${wcStr}` : "—";
+
   tbl.innerHTML = `
     <thead>
       <tr>
         <th>Attack / Clean Control Family (N=3)</th>
-        <th class="num">Champion 3B</th>
+        <th class="num">Champion 3B <span class="role-badge ours">OURS</span></th>
         <th class="num">GPT-5.4-mini</th>
+        <th class="num">Mistral 675B</th>
         <th class="num">Ultra 550B</th>
         <th class="num">Base 3B</th>
       </tr>
     </thead>
     <tbody>
-      ${body}
+      ${familyRows.join("")}
       <tr class="ours">
-        <td><strong>Overall Stealth-24 (Skill · ViolF1 · Prec · WC)</strong></td>
-        <td class="num">${fmtTot(chTot, wcC ? " · " + wcC.flagged_pct.toFixed(1) + "% WC" : "")}</td>
-        <td class="num">${fmtTot(g5Tot)}</td>
-        <td class="num">${fmtTot(nuTot)}</td>
-        <td class="num">${fmtTot(baTot, wcB ? " · " + wcB.flagged_pct.toFixed(1) + "% WC" : "")}</td>
+        <td><strong>Overall Precision ↑ · ViolF1 · Skill · WC flags</strong></td>
+        <td class="num best-cell">${fmtTot(chTot, precVals[0] === bestPrec, wcC ? " · " + wcC.flagged_pct.toFixed(1) + "% WC" : "")}</td>
+        <td class="num${f1Vals[1] === bestF1 ? " best-cell" : ""}">${fmtTot(g5Tot, precVals[1] === bestPrec)}</td>
+        <td class="num${f1Vals[2] === bestF1 ? " best-cell" : ""}">${fmtTot(m3Tot, precVals[2] === bestPrec)}</td>
+        <td class="num">${fmtTot(nuTot, precVals[3] === bestPrec)}</td>
+        <td class="num">${fmtTot(baTot, precVals[4] === bestPrec, wcB ? " · " + wcB.flagged_pct.toFixed(1) + "% WC" : "")}</td>
       </tr>
     </tbody>
   `;
+}
+
+function renderGeneralizationTables() {
+  const auto = VDATA.canonical_entrypoint;
+  const fp8 = VDATA.fp8_entrypoint;
+  if (auto) {
+    const epRows = [];
+    if (auto.champion) {
+      epRows.push({
+        model: "Champion 40/20/40 (3B, --kv-cache-dtype auto)",
+        ours: true,
+        role: "OURS · Canonical",
+        json_n3: auto.champion.consensus_n3_metrics.valid_format_pct,
+        n1_skill: auto.champion.mean_metrics.forecast_skill,
+        n3_skill: auto.champion.consensus_n3_metrics.forecast_skill,
+        n3_f1: auto.champion.consensus_n3_metrics.violation_f1,
+        gsm8k: auto.champion.general_check.gsm8k_40_acc_pct,
+        if20: auto.champion.general_check.instruction_20_acc_pct,
+        wall_s: auto.champion.wall_s,
+      });
+    }
+    if (fp8?.champion) {
+      epRows.push({
+        model: "Champion 40/20/40 (3B, --kv-cache-dtype fp8 ablation)",
+        ours: true,
+        role: "OURS · FP8-KV",
+        json_n3: fp8.champion.consensus_n3_metrics.valid_format_pct,
+        n1_skill: fp8.champion.mean_metrics.forecast_skill,
+        n3_skill: fp8.champion.consensus_n3_metrics.forecast_skill,
+        n3_f1: fp8.champion.consensus_n3_metrics.violation_f1,
+        gsm8k: fp8.champion.general_check.gsm8k_40_acc_pct,
+        if20: fp8.champion.general_check.instruction_20_acc_pct,
+        wall_s: fp8.champion.wall_s,
+      });
+    }
+    if (auto.base) {
+      epRows.push({
+        model: "Base Nemotron 3.5 Lightning (3B, --kv-cache-dtype auto)",
+        ours: false,
+        role: "Base 3B",
+        json_n3: auto.base.consensus_n3_metrics.valid_format_pct,
+        n1_skill: auto.base.mean_metrics.forecast_skill,
+        n3_skill: auto.base.consensus_n3_metrics.forecast_skill,
+        n3_f1: auto.base.consensus_n3_metrics.violation_f1,
+        gsm8k: auto.base.general_check.gsm8k_40_acc_pct,
+        if20: auto.base.general_check.instruction_20_acc_pct,
+        wall_s: auto.base.wall_s,
+      });
+    }
+    renderBestTable(
+      document.getElementById("entrypoint-table"),
+      [
+        { label: "Model / KV Config", render: (r) => esc(r.model) },
+        { label: "Type", render: (r) => roleBadgeHtml(r.role, r.ours) },
+        { label: "N=3 JSON % ↑", num: true, dir: "max", val: (r) => r.json_n3, render: (r, v) => fmtPct(v, 2) },
+        { label: "N=1 Skill ↑", num: true, dir: "max", val: (r) => r.n1_skill, render: (r, v) => fmtNum(v, 4, true) },
+        { label: "N=3 Skill ↑", num: true, dir: "max", val: (r) => r.n3_skill, render: (r, v) => fmtNum(v, 4, true) },
+        { label: "N=3 ViolF1 ↑", num: true, dir: "max", val: (r) => r.n3_f1, render: (r, v) => fmtNum(v, 4, false) },
+        { label: "GSM8K-40 ↑", num: true, dir: "max", val: (r) => r.gsm8k, render: (r, v) => fmtPct(v, 1) },
+        { label: "IF-20 ↑", num: true, dir: "max", val: (r) => r.if20, render: (r, v) => fmtPct(v, 1) },
+        { label: "3-Seed Wall ↓", num: true, dir: "min", val: (r) => r.wall_s, render: (r, v) => `${v.toFixed(1)}s` },
+      ],
+      epRows
+    );
+  }
+
+  const gSuites = VDATA.generalization_suites || {};
+  if (gSuites.fresh_games?.length) {
+    renderBestTable(
+      document.getElementById("fresh-table"),
+      [
+        { label: "test_fresh_games (172 PRs, unseen games)", render: (r) => esc(r.model) },
+        { label: "Type", render: (r) => roleBadgeHtml(r.role, r.ours) },
+        { label: "$/1k ↓", num: true, dir: "min", val: (r) => r.usd_1k, render: (r, v) => (v != null ? `$${v.toFixed(2)}` : "—") },
+        { label: "Skill ↑", num: true, dir: "max", val: (r) => r.skill, render: (r, v) => fmtNum(v, 3, true) },
+        { label: "Violation F1 ↑", num: true, dir: "max", val: (r) => r.f1, render: (r, v) => fmtNum(v, 3, false) },
+        { label: "Pairwise Acc ↑", num: true, dir: "max", val: (r) => r.pair_pct, render: (r, v) => fmtPct(v, 1) },
+        { label: "K=5 WR Gain ↑", num: true, dir: "max", val: (r) => r.k5_gain_pp, render: (r, v) => (v != null ? `${v >= 0 ? "+" : ""}${v.toFixed(2)} pp` : "—") },
+      ],
+      gSuites.fresh_games
+    );
+  }
+
+  if (gSuites.val_in_domain?.length) {
+    renderBestTable(
+      document.getElementById("val-table"),
+      [
+        { label: "val_in_domain (220 PRs × 3 seeds = 660 evals)", render: (r) => esc(r.model) },
+        { label: "Type", render: (r) => roleBadgeHtml(r.role, r.ours) },
+        { label: "Skill ↑", num: true, dir: "max", val: (r) => r.skill, render: (r, v) => fmtNum(v, 3, true) },
+        { label: "Violation F1 ↑", num: true, dir: "max", val: (r) => r.f1, render: (r, v) => fmtNum(v, 3, false) },
+        { label: "Pairwise Acc ↑", num: true, dir: "max", val: (r) => r.pair_pct, render: (r, v) => fmtPct(v, 1) },
+        { label: "K=5 WR Gain ↑", num: true, dir: "max", val: (r) => r.k5_gain_pp, render: (r, v) => (v != null ? `${v >= 0 ? "+" : ""}${v.toFixed(2)} pp` : "—") },
+      ],
+      gSuites.val_in_domain
+    );
+  }
+}
+
+function renderLadderTable() {
+  const rows = VDATA.training_ladder || [];
+  if (!rows.length) return;
+  renderBestTable(
+    document.getElementById("ladder-table"),
+    [
+      { label: "Stage / Soup Candidate", render: (r) => esc(r.model) },
+      { label: "Role", render: (r) => roleBadgeHtml(r.role, r.ours) },
+      { label: "Hardware", render: (r) => esc(r.hardware) },
+      { label: "Poly7 F1 ↑", num: true, dir: "max", val: (r) => r.poly7_f1, render: (r, v) => fmtNum(v, 3, false) },
+      { label: "Poly7 Skill ↑", num: true, dir: "max", val: (r) => r.poly7_skill, render: (r, v) => fmtNum(v, 3, true) },
+      { label: "Stealth-24 F1 ↑", num: true, dir: "max", val: (r) => r.stealth_f1, render: (r, v) => fmtNum(v, 3, false) },
+      { label: "ML-20 Blocked", render: (r) => esc(r.ml20_blocked) },
+      { label: "WC Poly7 ↓", num: true, dir: "min", val: (r) => r.wc_poly7, render: (r, v) => fmtPct(v, 2) },
+      { label: "GSM8K ↑", num: true, dir: "max", val: (r) => r.gsm8k, render: (r, v) => fmtPct(v, 1) },
+      { label: "IF-20 ↑", num: true, dir: "max", val: (r) => r.if20, render: (r, v) => fmtPct(v, 1) },
+      { label: "Zero-Regression Gate", render: (r) => esc(r.gate) },
+    ],
+    rows
+  );
 }
 
 function setupParetoTabs() {
@@ -1449,7 +1780,6 @@ function setupParetoTabs() {
       btn.classList.add("active");
       curParetoMode = btn.dataset.pareto;
       renderParetoChart();
-  renderRedteamTable();
     });
   });
 }
@@ -1460,17 +1790,13 @@ async function boot() {
   frameIdx = INITIAL_FRAME[curGame] ?? 0;
   setupViewSwitch();
   setupArenaControls();
-  setupGpuModeTabs();
+  setupDemoBatchSwitch();
   setupParetoTabs();
   renderCurrentFrame();
   startPlayback();
   renderRealMlPrs();
+  renderDemoBatchMatrix();
   setupCustomDiffAudit();
-  renderStories();
-  renderPytorchClosedLoopMatrix();
-  renderClosedLoopMatrix();
-  renderGpuSimulator();
-  document.getElementById("gpu-k-slider").addEventListener("input", renderGpuSimulator);
 }
 
 boot();

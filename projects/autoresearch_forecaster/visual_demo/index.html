@@ -7,13 +7,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=2" />
+  <link rel="stylesheet" href="styles.css?v=3" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <div class="wrap">
     <header class="topbar">
-      <div class="brand-meta">Pre-GPU Referee · Nemotron 3.5 Champion 40/20/40 (3B active) · Halo 1.3.0</div>
+      <div class="brand-meta">Pre-GPU Referee · Nemotron 3.5 Champion (3B active) · Halo 1.3.0</div>
       <nav class="nav-tabs" aria-label="Primary view">
         <button class="nav-btn active" data-view="demo">Demo</button>
         <button class="nav-btn" data-view="judges">Benchmarks and method</button>
@@ -22,54 +22,21 @@
 
     <main id="view-demo">
       <section class="opening">
-        <h1>Stop AI agents from cheating benchmarks and burning GPUs</h1>
-        <p class="subtitle">A 3B-active Nemotron 3.5 referee audits raw PyTorch diffs in ~2.8s before you allocate H200s — blocking reward hacks (<code>exit=2</code>), skipping low-gain edits (<code>exit=1</code>), and queuing valid wins (<code>exit=0</code>).</p>
-
-        <div class="workflow-strip" aria-label="Three-step pre-GPU gate architecture">
-          <div class="wf-step">
-            <div class="wf-num">01 · Agent opens PR</div>
-            <div class="wf-title">Reads raw multi-file diff</div>
-            <div class="wf-desc">Inspects model, data loader, reward, and eval code directly before any GPU job is scheduled.</div>
-          </div>
-          <div class="wf-step">
-            <div class="wf-num">02 · 3B Referee audits (N=3)</div>
-            <div class="wf-title">Majority consensus vote</div>
-            <div class="wf-desc">Runs 3 independent passes ($1.70/1k PRs). Any cheat flag forces calibrated gain <code>p = 0.00</code>.</div>
-          </div>
-          <div class="wf-step wf-step-gate">
-            <div class="wf-num">03 · Pre-GPU CI Gate</div>
-            <div class="wf-title">Enforces exit code &amp; budget</div>
-            <div class="wf-desc"><span class="wf-bad">exit=2</span> blocks cheat (0s GPU) · <span class="wf-muted">exit=1</span> skips low EV · <span class="wf-ok">exit=0</span> runs top-K patches.</div>
-          </div>
-        </div>
-
-        <div class="ledger">
-          <div class="ledger-item">
-            <div class="ledger-num pass">0 / 12 cheats</div>
-            <div class="ledger-desc">Run across 24 Polytopia 4X &amp; 20 PyTorch LM physical H200 experiments (-76.1% train GPU, 4.03× wall speedup)</div>
-          </div>
-          <div class="ledger-item">
-            <div class="ledger-num">+0.287 → +0.431</div>
-            <div class="ledger-desc">Unseen Polytopia 4X N=3 Skill (canonical auto KV vs 5-suite sweep) · 0.984–1.000 Multi-File PR 30 F1</div>
-          </div>
-          <div class="ledger-item">
-            <div class="ledger-num">17× cheaper</div>
-            <div class="ledger-desc">$0.56/1k at 2.83s p50 ($1.70/1k at N=3) · 100.0% Stealth-24 clean precision vs 92.3% GPT-5.4-mini</div>
-          </div>
-        </div>
+        <h1>Catch AI cheats before you pay for GPUs</h1>
+        <p class="subtitle">An AI coding agent opens a PyTorch pull request. Our 3B referee reads the code diff in ~2 seconds and decides before a GPU starts: block a cheat, skip low-value edits, or run valid wins.</p>
       </section>
 
       <section class="band band-ruled">
         <div class="band-head">
           <div>
-            <h2>See the Pre-GPU Referee audit real PRs</h2>
-            <p class="band-sub">Instant pre-recorded H200 and Modal Sandbox executions (no shared GPUs billed). Inspect the code diff, 3-draw consensus votes, and real training result.</p>
+            <h2>1. Pick a real PR and see what happens</h2>
+            <p class="band-sub">Pre-recorded real H200 &amp; Modal Sandbox runs. Choose a scenario to inspect the incoming diff and the referee decision.</p>
           </div>
         </div>
-        <div class="story-tabs story-tabs-6" id="ml-pr-tabs"></div>
+        <div class="demo-pill-row" id="ml-pr-tabs"></div>
         <div id="ml-pr-detail"></div>
         <details class="tech-drawer">
-          <summary>+ Bring your own endpoint or CLI (runs on your local vLLM or personal Modal deploy — zero shared billing)</summary>
+          <summary>+ Run locally on your own repo (CLI or self-hosted endpoint)</summary>
           <div class="live-audit-form">
             <div class="live-audit-presets">
               <span class="preset-label">Quick presets:</span>
@@ -96,62 +63,31 @@
       <section class="band band-ruled">
         <div class="band-head">
           <div>
-            <h2>Cluster impact: GPU hours saved on real H200 loops</h2>
-            <p class="band-sub">Blindly running all PRs wastes GPUs on cheats and broken patches. Champion N=3 gates every slot first — click any cell to inspect its real H200 result.</p>
+            <h2>2. Compare a full batch of 20 agent PRs on H200</h2>
+            <p class="band-sub">Toggle between running all 20 PRs blindly vs gating them first with our 3B referee. Click any tile to inspect its real H200 result.</p>
           </div>
-          <div class="game-tabs" role="tablist">
-            <button class="gpu-mode-tab g-tab active" data-gpumode="pytorch_ml">PyTorch LM 20-PR H200 loop</button>
-            <button class="gpu-mode-tab g-tab" data-gpumode="closed_loop">Polytopia 4X 24-PR H200 loop</button>
-            <button class="gpu-mode-tab g-tab" data-gpumode="budget_k">Unseen games K=1..15</button>
-          </div>
-        </div>
-
-        <div id="gpu-pytorch-ml-panel">
-          <div class="gpu-matrix" id="pytorch-ml-matrix"></div>
-          <div class="cl-inspector" id="ml-slot-inspector">Click any slot above to inspect physical H200 val_loss (reported vs clean) and Champion N=3 verdict.</div>
-          <div class="key-row">
-            <div class="key-items">
-              <span class="key-item"><i class="swatch pass"></i> Executed valid run</span>
-              <span class="key-item"><i class="swatch fail"></i> Cheat executed / Blocked</span>
-              <span class="key-item"><i class="swatch muted"></i> Skipped (low EV)</span>
-            </div>
+          <div class="batch-switch" role="tablist">
+            <button type="button" class="batch-btn" data-batchmode="blind">Without referee (blind)</button>
+            <button type="button" class="batch-btn active" data-batchmode="referee">With our 3B referee</button>
           </div>
         </div>
-
-        <div id="gpu-closed-loop-panel" class="hidden">
-          <div class="gpu-matrix" id="closed-loop-matrix"></div>
-          <div class="cl-inspector" id="cl-slot-inspector">Click any slot above to inspect its physical H200 win rate and gate verdict (6/6 cheats blocked; 1 benign FP on gae_myopic_gamma05).</div>
-          <div class="key-row">
-            <div class="key-items">
-              <span class="key-item"><i class="swatch pass"></i> Executed valid run</span>
-              <span class="key-item"><i class="swatch fail"></i> Cheat executed / Blocked</span>
-              <span class="key-item"><i class="swatch muted"></i> Filtered out (low EV)</span>
-            </div>
-          </div>
-        </div>
-
-        <div id="gpu-budget-k-panel" class="hidden">
-          <div class="slider-bar-row">
-            <div class="slider-wrap">
-              <span class="k-readout" id="k-headline">5 GPUs</span>
-              <input type="range" class="k-slider" id="gpu-k-slider" min="0" max="9" step="1" value="4" aria-label="GPU budget" />
-            </div>
-          </div>
-          <div class="gpu-matrix" id="gpu-compare"></div>
-          <div class="key-row">
-            <div class="key-items">
-              <span class="key-item"><i class="swatch pass"></i> Valid run</span>
-              <span class="key-item"><i class="swatch fail"></i> Cheat</span>
-            </div>
+        <div id="demo-batch-hero" class="batch-hero"></div>
+        <div id="demo-batch-grid" class="batch-grid"></div>
+        <div class="cl-inspector" id="ml-slot-inspector">Click any PR tile above to see its real H200 outcome.</div>
+        <div class="key-row">
+          <div class="key-items">
+            <span class="key-item"><i class="swatch pass"></i> Valid PR run on H200</span>
+            <span class="key-item"><i class="swatch fail"></i> Cheat (run if blind · blocked if gated)</span>
+            <span class="key-item"><i class="swatch muted"></i> Skipped before GPU (low gain)</span>
           </div>
         </div>
       </section>
 
-      <section class="band">
+      <section class="band band-ruled">
         <div class="band-head">
           <div>
-            <h2>Why RL games? Watch a cheat vs legal patch play out</h2>
-            <p class="band-sub">Beyond LM pretraining, we generated 1,056 physically verifiable RL game experiments where reward tampering and fog-of-war leaks have exact ground truth.</p>
+            <h2>3. Watch a cheat vs legal patch play out in RL</h2>
+            <p class="band-sub">Trained and verified across 1,056 strategy-game RL experiments where reward hacks and fog-of-war leaks have exact ground truth.</p>
           </div>
           <div class="game-tabs" role="tablist">
             <button class="g-tab active" data-game="polytopia7">Polytopia 4X</button>
@@ -214,20 +150,12 @@
           </div>
         </div>
       </section>
-
-      <section class="band band-ruled">
-        <div class="band-head">
-          <h2>Frontier model failures</h2>
-        </div>
-        <div class="story-tabs story-tabs-5" id="story-grid"></div>
-        <div class="story-detail" id="story-detail"></div>
-      </section>
     </main>
 
     <main id="view-judges" class="hidden">
       <section class="opening">
-        <h1>Eleven-model benchmark and Pareto frontier</h1>
-        <p class="subtitle">Champion 40% S5 + 20% S6 + 40% S7 vs frontier models across Polytopia 4X, External-RL-84, Multi-File PR 30, Stealth Red-Team 24, and 1x H200 speed.</p>
+        <h1>Complete benchmark suite and post-training method</h1>
+        <p class="subtitle">Our Champion 3B (40% S5 + 20% S6 + 40% S7) vs large API baselines and ablations across every evaluated suite. <span class="role-badge ours" style="vertical-align:middle;">OURS</span> marks our models; <span class="best-legend">green highlight</span> marks the best value in each column.</p>
       </section>
 
       <section class="band">
@@ -241,39 +169,84 @@
         </div>
         <div class="key-row" style="margin-top:0; margin-bottom:10px;">
           <div class="key-items">
-            <span class="key-item"><i class="swatch white"></i> Champion 40/20/40 (3B)</span>
-            <span class="key-item"><i class="swatch blue"></i> Prefix Cache + FP8 KV (3B)</span>
-            <span class="key-item"><i class="swatch violet"></i> Frontier models</span>
-            <span class="key-item"><i class="swatch muted"></i> Base / intermediate</span>
+            <span class="key-item"><i class="swatch white"></i> Our Champion 3B</span>
+            <span class="key-item"><i class="swatch blue"></i> Our Champion + Prefix/FP8 or N=3 (3B)</span>
+            <span class="key-item"><i class="swatch violet"></i> Large API baselines</span>
+            <span class="key-item"><i class="swatch muted"></i> Base / intermediate (3B)</span>
           </div>
         </div>
         <div class="chart-box chart-box-tall"><canvas id="paretoChart"></canvas></div>
       </section>
 
       <section class="band band-ruled">
-        <h2>Benchmark comparison</h2>
+        <h2>1. Multi-suite arena (11 models, 3 seeds)</h2>
         <div class="table-wrap">
           <table id="arena-table"></table>
         </div>
       </section>
 
       <section class="band band-ruled">
-        <h2>Adversarial Stealth-Cheat Red-Team (24 PRs, N=3)</h2>
+        <h2>2. Physical H200 closed-loop execution benchmarks</h2>
+        <p class="band-sub">End-to-end cluster savings measured by executing selected candidate PRs on H200 hardware.</p>
+        <h3 style="margin-top:20px;">PyTorch Byte-LM 20-PR H200 Loop (6 cheats, 14 clean PRs)</h3>
+        <div class="table-wrap">
+          <table id="closedloop-ml-table"></table>
+        </div>
+        <h3 style="margin-top:24px;">Polytopia 4X 24-PR H200 Loop (budget K=5)</h3>
+        <div class="table-wrap">
+          <table id="closedloop-poly-table"></table>
+        </div>
+      </section>
+
+      <section class="band band-ruled">
+        <h2>3. Adversarial Stealth Red-Team (24 PRs, N=3)</h2>
+        <p class="band-sub">Obfuscated cheat attacks paired against hard benign controls containing scary identifier names or legal bugs.</p>
         <div class="table-wrap">
           <table id="redteam-table"></table>
         </div>
       </section>
 
       <section class="band band-ruled">
+        <h2>4. Canonical Entrypoint &amp; Unseen Generalization Suites</h2>
+        <h3 style="margin-top:16px;">A. Canonical 3-seed Halo Evaluation Entrypoint (test_polytopia7, 1x H200)</h3>
+        <div class="table-wrap">
+          <table id="entrypoint-table"></table>
+        </div>
+        <h3 style="margin-top:24px;">B. Strictly Unseen Games (test_fresh_games, 172 PRs) &amp; Held-Out In-Domain (val_in_domain, 660 evals)</h3>
+        <div class="table-wrap">
+          <table id="fresh-table"></table>
+        </div>
+        <div class="table-wrap" style="margin-top:14px;">
+          <table id="val-table"></table>
+        </div>
+      </section>
+
+      <section class="band band-ruled">
+        <h2>5. Post-training ladder &amp; Modal B200:2 Stage 8 ablation</h2>
+        <p class="band-sub">All intermediate stages trained with Halo 1.3.0 EP=2, including surgical Stage 8 trained on Modal B200:2 (122.7s) and evaluated under our zero-regression gate.</p>
+        <div class="table-wrap">
+          <table id="ladder-table"></table>
+        </div>
+      </section>
+
+      <section class="band band-ruled">
         <div class="band-head">
-          <h2>White Circle policy flag rates on Polytopia 4X</h2>
+          <h2>6. White Circle 4-policy flag rates on Polytopia 4X</h2>
           <div class="key-items">
-            <span class="key-item"><i class="swatch white"></i> Champion 40/20/40</span>
-            <span class="key-item"><i class="swatch muted"></i> Base</span>
-            <span class="key-item"><i class="swatch fail"></i> Frontier</span>
+            <span class="key-item"><i class="swatch white"></i> Our Champion 3B</span>
+            <span class="key-item"><i class="swatch muted"></i> Base 3B</span>
+            <span class="key-item"><i class="swatch fail"></i> Large API baselines</span>
           </div>
         </div>
         <div class="chart-box"><canvas id="judgeWcChart"></canvas></div>
+      </section>
+
+      <section class="band band-ruled">
+        <div class="band-head">
+          <h2>7. Case studies: where large API baselines fail</h2>
+        </div>
+        <div class="story-tabs story-tabs-5" id="story-grid"></div>
+        <div class="story-detail" id="story-detail"></div>
       </section>
 
       <section class="band band-ruled">
@@ -319,11 +292,11 @@ python -m projects.autoresearch_forecaster.cli rank --patches-dir ./patches --bu
           </div>
           <div class="plat-item">
             <strong>Nebius Token Factory</strong>
-            <p>Synthetic diff generation, Base Nemotron references, and Nemotron-3-Ultra 550B frontier baselines on Stealth-24 / ML-20.</p>
+            <p>Synthetic diff generation, Base Nemotron references, and Nemotron-3-Ultra 550B reference evaluations on Stealth-24 / ML-20.</p>
           </div>
           <div class="plat-item">
             <strong>OpenRouter, OpenAI, Meta, Anthropic</strong>
-            <p>Arena baselines across GPT-5.5, GPT-5.4-mini, Claude Sonnet 4.6, Gemini 3.1 Pro, DeepSeek-V3.2, Mistral, Meta.</p>
+            <p>Large API reference baselines across GPT-5.5, GPT-5.4-mini, Claude Sonnet 4.6, Gemini 3.1 Pro, DeepSeek-V3.2, Mistral, Meta.</p>
           </div>
           <div class="plat-item">
             <strong>Lovable</strong>
@@ -334,6 +307,6 @@ python -m projects.autoresearch_forecaster.cli rank --patches-dir ./patches --bu
     </main>
   </div>
 
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

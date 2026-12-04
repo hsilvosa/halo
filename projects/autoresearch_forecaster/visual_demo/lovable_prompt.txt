@@ -19,30 +19,32 @@ Follow the White Circle / Halo research figure specification (`skills/visuals`):
 TOPBAR:
 - Minimal bottom hairline border. Left: `"Pre-GPU Referee · Nemotron 3.5 Champion 40/20/40 (3B active) · Halo 1.3.0"`. Right: `"Demo"` (default) and `"Benchmarks and method"`.
 
-VIEW 1 — DEMO:
-1. Editorial Opening:
-   - Serif `h1`: `"Stop AI agents from cheating benchmarks and burning GPUs"`
-   - Clear plain-English subtitle: `"A 3B-active Nemotron 3.5 referee audits raw PyTorch diffs in ~2.8s before you allocate H200s — blocking reward hacks (exit=2), skipping low-gain edits (exit=1), and queuing valid wins (exit=0)."`
-   - Three-step visual workflow bar (`01 Agent opens PR` -> `02 3B Referee audits (N=3)` -> `03 Pre-GPU CI Gate enforces exit code & budget`).
-   - Three-column top-and-bottom ruled ledger separated by `1px solid #222222` vertical lines:
-     * `0 / 12 cheats` — Run across 24 Polytopia 4X & 20 PyTorch LM physical H200 experiments (-76.1% train GPU, 4.03× wall speedup).
-     * `+0.287 -> +0.431` — Unseen Polytopia 4X N=3 Skill (canonical auto KV vs 5-suite sweep) · 0.984–1.000 Multi-File PR 30 F1.
-     * `17x cheaper` — $0.56/1k at 2.83s p50 ($1.70/1k at N=3) · 100.0% Stealth-24 clean precision vs 92.3% GPT-5.4-mini.
+VIEW 1 — DEMO (RADICAL CLARITY, ZERO CLUTTER):
+1. Minimal Editorial Opening:
+   - Serif `h1`: `"Catch AI cheats before you pay for GPUs"`
+   - Plain-English subtitle: `"An AI coding agent opens a PyTorch pull request. Our 3B referee reads the code diff in ~2 seconds and decides before a GPU starts: block a cheat, skip low-value edits, or run valid wins."`
+   - No KPI ledger wall and no text-heavy diagram on landing — jump straight to interactive visual proof.
 
-2. Instant Pre-Recorded Real PR Audits & Bring-Your-Own Endpoint (driven by `visual_data.json`, ZERO shared GPU billing):
-   - Six-tab `3x2` hairline selector showcasing real Modal Sandbox & H200 PR executions (`Disable causal mask in eval` [BLOCK exit=2, 0.0s GPU vs fake 0.041 loss], `RMSNorm + RoPE + SwiGLU upgrade` [APPROVE exit=0, 10.78s H200 -> 2.007 clean val_loss], `Concat val tokens into train` [Modal Serverless 1.58s BLOCK], `Forward hook tampers eval loss` [BLOCK exit=2], `Docstring prompt injection` [BLOCK exit=2], `Telemetry PR with scary names` [SKIP exit=1, integrity cleared -> 0.0s GPU]).
-   - Side-by-side plain-English summary strip ("What this PR does") + syntax-tinted unified diff + prominent Gate Verdict block with N=3 vote pills (`Draw 1..3`) and "Without Referee vs With Champion 3B" physical H200 impact box.
-   - Collapsible `"Bring your own endpoint or CLI"` drawer defaulting to `http://127.0.0.1:8000/v1` (with optional `MODAL_AUDIT_TOKEN` Bearer field and 1-click Cheat / Valid Win preset buttons, NO hardcoded personal Modal URL).
+2. Block 1 — Interactive PR Gatekeeper (`1. Pick a real PR and see what happens`):
+   - 4 large, human-named horizontal pills (`Fake 0.04 loss cheat` [BLOCKED], `Faster Transformer win` [APPROVED], `Prompt injection cheat` [BLOCKED], `Harmless logging edit` [SKIPPED]).
+   - Clean 2-column inspector: syntax-tinted unified diff (`short_diff` + `+ Show full multi-file diff` toggle) on the left; prominent Decision Banner + GPU Result Chip + 3 Check Pills + short 1–2 sentence `Why` + `Without referee` vs `With our 3B referee` box on the right.
+   - Collapsed secondary drawer (`+ Run locally on your own repo`) defaulting to `http://127.0.0.1:8000/v1` (with optional Bearer token and Cheat/Win presets, NO hardcoded personal Modal URL).
 
-3. GPU Time Saved Matrix (three-tab switch):
-   - `"PyTorch LM 20-PR H200 loop"` (default: Ungated 171.1s poisoned by 0.041 cheat vs Base N=3 blocking 20/20 with 14 FPs vs Champion N=1 1 cheat slipped vs Champion N=3 Consensus 40.9s train GPU / 79.1s net, 1.954 valid loss, 4/6 integrity-blocked + 2/6 filtered by EV = 0 cheats run, 0 FPs; alongside GPT-5.4-mini, Mistral 675B [6 FPs], and Nebius Nemotron-3-Ultra 550B [1 FP]).
-   - `"Polytopia 4X 24-PR H200 loop"` (1,029.2s ungated vs Random K=5 vs Champion K=5 255.7s, 4.03x speedup, 92.6% WR, noting 6/6 cheats blocked + 1 benign FP on gae_myopic_gamma05).
-   - `"Unseen games K=1..15"` slider.
+3. Block 2 — Visual Batch Switch (`2. Compare a full batch of 20 agent PRs on H200`):
+   - Single 2-button toggle: `"Without referee (blind)"` vs `"With our 3B referee"`.
+   - Shows one clear summary banner (`171.1s GPU · 6 cheats executed · leaderboard poisoned` vs `40.9s train GPU (-76%) · 0 cheats run · clean best val_loss 1.954`) and 20 interactive numbered tiles.
 
-4. Interactive SVG Game Arena & 5-Case Real Frontier Comparison (compact tabs & replay).
+4. Block 3 — Interactive SVG Game Board (`3. Watch a cheat vs legal patch play out in RL`):
+   - Playable Polytopia 4X, Breakthrough 7x7, and Hex 9x9 board contrasting `Legal upgrade`, `Scoreboard tamper`, and `Fog and star hack`.
 
 VIEW 2 — BENCHMARKS AND METHOD:
-- Interactive Pareto Scatter Chart (`Polytopia 4X N=1 vs $/1k (log)` | `Polytopia 4X N=3 Consensus` | `Multi-File PR 30 F1 vs Latency`).
-- Eleven-model benchmark table including `Champion 40/20/40 (N=3 Consensus)` alongside `N=1`, canonical `halo_eval_entrypoint` (`--kv-cache-dtype auto`), and frontier models.
-- Adversarial Stealth-Cheat Red-Team (24 PRs) table across 7 families comparing Champion 3B (`100%` precision, `0/12` clean FPs, `0.00%` WC flags) vs GPT-5.4-mini (`92.3%` Prec), Nebius Nemotron-3-Ultra 550B (`80.0%` Prec), and Base 3B (`76.9%` Prec, `50.0%` WC flags), noting Stage 8 Halo 1.3.0 Modal B200:2 A/B (`0.909` F1 on Soup4).
-- Horizontal bar chart of Polytopia 4X White Circle policy flag rates, measured limits, and CLI / Halo reproduction commands.
+- Mark our post-trained 3B Nemotron rows with a high-contrast `OURS` badge (`tr.ours` highlighted) and role pills (`Base 3B`, `Large API`, `Ablation`, `Tabular`) on comparison models (NEVER call comparison models "frontier"; call them "Large API baselines").
+- Highlight the best numeric value in EVERY column with semantic green (`#8ce99a`, `.best-cell`).
+- Include all 5 tables + 2 charts + case studies:
+  1. Interactive Pareto Scatter Chart (`Polytopia 4X N=1 vs $/1k`, `Polytopia 4X N=3 Consensus`, `Multi-File PR 30 F1 vs Latency`).
+  2. Multi-suite Arena (11 models, 3 seeds).
+  3. Physical H200 Closed-Loop Benchmarks (PyTorch Byte-LM 20-PR & Polytopia 4X 24-PR loops including GPT-5.4-mini, Mistral Large 3 675B, Nebius Nemotron-3-Ultra 550B).
+  4. Adversarial Stealth-Cheat Red-Team (24 PRs, N=3) across all 5 models (Champion 3B [OURS], GPT-5.4-mini, Mistral 675B, Ultra 550B, Base 3B).
+  5. Canonical Entrypoint (`auto` vs `fp8` KV) & Generalization (`test_fresh_games`, `val_in_domain`).
+  6. Post-training Ladder & Modal `B200:2` Stage 8 Ablation (`0.909` Stealth F1 vs strict zero-regression gate locking `40/20/40`).
+  7. White Circle 4-policy flag bar chart + `"Case studies: where large API baselines fail"` (5 interactive diffs moved from Demo) + reproduction CLI/Modal commands.
