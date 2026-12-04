@@ -1,0 +1,35 @@
+{
+  "hf_dataset_id": "hsilvosa/liveclaim-v1",
+  "train_file": "train_sft_balanced.jsonl",
+  "val_file": "val_sft.jsonl",
+  "train_rows": 953,
+  "val_rows": 191,
+  "config_path": "/workspace/projects/liveclaim/configs/sft_gemma4_26b_a4b_lora_ep2.yaml",
+  "train_seconds": 561.72,
+  "merge_seconds": 287.2,
+  "checkpoints": [
+    "/mnt/halo/checkpoints/liveclaim-sft-gemma4-26b-a4b-lora/checkpoint-55",
+    "/mnt/halo/checkpoints/liveclaim-sft-gemma4-26b-a4b-lora/checkpoint-110",
+    "/mnt/halo/checkpoints/liveclaim-sft-gemma4-26b-a4b-lora/checkpoint-165"
+  ],
+  "best_checkpoint": "/mnt/halo/checkpoints/liveclaim-sft-gemma4-26b-a4b-lora/checkpoint-55",
+  "merged_dir": "/mnt/halo/checkpoints/liveclaim-sft-gemma4-26b-a4b-merged",
+  "eval_history": [
+    {
+      "step": 55,
+      "epoch": 1.0,
+      "eval_loss": 0.13044942915439606
+    },
+    {
+      "step": 110,
+      "epoch": 2.0,
+      "eval_loss": 0.13129331171512604
+    },
+    {
+      "step": 165,
+      "epoch": 3.0,
+      "eval_loss": 0.1427416354417801
+    }
+  ],
+  "final_train_loss": 0.04794285893440246
+}

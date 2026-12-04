@@ -74,5 +74,8 @@
       "completion_tokens": 54396,
       "reported_cost_usd": 0.0
     }
-  }
+  },
+  "sanitized_ws": true,
+  "train_sft_balanced_rows": 953,
+  "train_sft_oversampled_unique_rows": 34
 }

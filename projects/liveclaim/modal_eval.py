@@ -71,6 +71,7 @@ def run_eval(
 ) -> dict:
     from huggingface_hub import hf_hub_download
 
+    volume.reload()
     os.chdir("/workspace")
     sys.path.insert(0, "/workspace")
 

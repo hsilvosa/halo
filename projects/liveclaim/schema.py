@@ -31,9 +31,13 @@ TRIAGE_SYSTEM_PROMPT = (
     "Decide whether the target speaker turn contains at least one concrete, checkable "
     "factual claim (numbers, dates, quotes, policy/legal facts, historical events, "
     "corporate/technical metrics).\n"
-    "- Return action=\"SKIP\" for opinions, value judgments, greetings/banter, pure "
-    "questions, future predictions, or vague statements with no checkable fact.\n"
-    "- Return action=\"CHECK\" when at least one verifiable claim appears. Resolve "
+    '- Return action="SKIP" for opinions, value judgments, greetings/banter, pure '
+    "questions, future predictions, or vague statements with no checkable fact. "
+    'When action="SKIP", ALWAYS include a valid non-null "skip_reason" and set '
+    '"claims": [].\n'
+    '- Return action="CHECK" when at least one verifiable claim appears. When '
+    'action="CHECK", ALWAYS set "skip_reason": null, extract EVERY distinct '
+    'concrete factual claim in the target turn into "claims", resolve '
     "pronouns/references from prior context turns into self-contained atomic_claim "
     "strings, copy speaker_quote as an EXACT verbatim substring of target_turn, and "
     "provide 1 to 3 concise web search_queries.\n\n"
