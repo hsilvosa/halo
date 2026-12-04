@@ -15,6 +15,7 @@ from projects.autoresearch_forecaster.experiments.diff_generator import load_dot
 
 REPORT_PATH = _REPO_ROOT / "projects" / "autoresearch_forecaster" / "results" / "master_benchmark_report.json"
 ENTRY_PATH = _REPO_ROOT / "projects" / "autoresearch_forecaster" / "results" / "official_entrypoint_verification.json"
+MODEL_CARD_PATH = _REPO_ROOT / "projects" / "autoresearch_forecaster" / "MODEL_CARD.md"
 
 DATASET_REPO = "hsilvosa/halo-autoresearch-forecaster-dataset"
 MODEL_REPO = "hsilvosa/halo-nemotron-3.5-forecaster-champion"
@@ -22,6 +23,8 @@ BASE_MODEL = "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
 
 
 def build_model_card(rep: dict, ep: dict) -> str:
+    if MODEL_CARD_PATH.exists():
+        return MODEL_CARD_PATH.read_text(encoding="utf-8")
     ch = ep.get("champion") or {}
     bs = ep.get("base") or {}
     c_n1 = ch.get("mean_metrics") or {}
@@ -131,7 +134,7 @@ Benchmark, closed-loop ground-truth trajectories, and White-Circle-filtered Thin
 - **Modal:** Executed `1,056` PyTorch RL ground-truth game experiments, Stage 8 surgical training & multi-suite H200/B200 evals, and live vLLM serverless deployment.
 - **White Circle & Halo 1.3.0:** 4-policy `WhiteCircleScorer` training trace filtering & evaluation audits.
 - **Nebius Token Factory:** Synthetic RL diff generation + `Base Nemotron` & 3-seed `Nemotron-3-Ultra 550B` Stealth-24/ML-20 evaluations.
-- **OpenRouter & OpenAI:** Frontier baselines (`GPT-5.4-mini`, `GPT-5.5`, `Claude Sonnet 4.6`, `Mistral Large 3 675B`, `Gemini 3.1 Pro`, `DeepSeek-V3.2`) + outcome-calibrated teacher traces.
+- **OpenRouter & OpenAI:** Large API baselines (`GPT-5.4-mini`, `GPT-5.5`, `Claude Sonnet 4.6`, `Mistral Large 3 675B`, `Gemini 3.1 Pro`, `DeepSeek-V3.2`) + outcome-calibrated teacher traces.
 
 Repository: `https://github.com/hsilvosa/halo` (branch `work`, under `projects/autoresearch_forecaster/`).
 """

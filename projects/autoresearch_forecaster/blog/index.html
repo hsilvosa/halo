@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pre-gpu referee: post-training a 3B MoE model to catch RL cheats before training — Hugo Silvosa Cuervo</title>
+  <link rel="stylesheet" href="styles.css?v=1" />
+</head>
+<body>
+  <div class="reading-progress" aria-hidden="true"><span data-reading-progress></span></div>
+
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-brand" href="#">
+        <span class="brand-mark">HSC</span>
+        <span class="brand-name">Hugo Silvosa Cuervo</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../visual_demo/index.html">Interactive demo</a>
+        <a href="../MODEL_CARD.md">Model card</a>
+        <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle color theme">Theme: Light</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <article class="article-shell project-note">
+      <header class="article-header">
+        <div class="article-kicker">
+          <span>Project note P-02</span>
+          <span aria-hidden="true">/</span>
+          <span>Research engineering</span>
+          <span aria-hidden="true">/</span>
+          <span>2026</span>
+          <span aria-hidden="true">/</span>
+          <span>14 min read</span>
+        </div>
+
+        <h1>pre-gpu referee: post-training a 3B MoE model to catch RL cheats before training</h1>
+
+        <p class="article-deck">
+          A 30B-total / 3B-active mixture-of-experts model (<code>NVIDIA-Nemotron-3.5-Lightning-30B-A3B</code>) post-trained with Halo 1.3.0 (<code>EP=2</code>) to audit agent-written PyTorch diffs before any GPU runs. Across physical H200 training loops it cuts cluster time by 75–76 % and blocks reward cheats with zero clean false alarms, though multi-file split payloads remain its weakest spot.
+        </p>
+
+        <a class="project-live" href="../visual_demo/index.html">
+          <span class="project-live-label">Open interactive Pre-GPU Referee demo ↗</span>
+          <span class="project-live-note">Pre-recorded H200 / Modal Sandbox traces, 3 live RL cheat replays, and bring-your-own endpoint auditing.</span>
+        </a>
+
+        <ul class="tag-list" aria-label="Technologies">
+          <li>Python</li>
+          <li>PyTorch</li>
+          <li>Nemotron 3.5 (3B active)</li>
+          <li>Halo 1.3.0 EP=2</li>
+          <li>LoRA SFT &amp; RFT Soup</li>
+          <li>White Circle</li>
+          <li>vLLM</li>
+          <li>Modal H200 / B200</li>
+          <li>HuggingFace Jobs</li>
+        </ul>
+
+        <div class="article-actions">
+          <a href="../MODEL_CARD.md">Model card ↗</a>
+          <a href="https://huggingface.co/hsilvosa/halo-nemotron-3.5-forecaster-champion">Weights (<code>hsilvosa</code>, private until release) ↗</a>
+          <a href="https://huggingface.co/hsilvosa/halo-autoresearch-forecaster-dataset">Dataset (<code>hsilvosa</code>, private until release) ↗</a>
+        </div>
+      </header>
+
+      <div class="article-layout">
+        <aside class="article-rail" aria-label="Contents and facts">
+          <div class="article-rail-inner">
+            <p class="article-rail-code">Project note P-02</p>
+            <nav class="article-toc" aria-label="On this page">
+              <ol>
+                <li><a href="#where-it-comes-from" data-toc-link="where-it-comes-from"><span>01</span>Where it comes from</a></li>
+                <li><a href="#choosing-the-base-model" data-toc-link="choosing-the-base-model"><span>02</span>Choosing the base model</a></li>
+                <li><a href="#building-ground-truth-runs" data-toc-link="building-ground-truth-runs"><span>03</span>1,056 ground-truth runs on Modal</a></li>
+                <li><a href="#warmup-and-grpo" data-toc-link="warmup-and-grpo"><span>04</span>Warmup SFT and why GRPO lagged</a></li>
+                <li><a href="#stages-5-to-7" data-toc-link="stages-5-to-7"><span>05</span>Stages 5–7: RFT &amp; White Circle</a></li>
+                <li><a href="#merging-the-soup" data-toc-link="merging-the-soup"><span>06</span>The 40/20/40 soup &amp; Stage 8 gate</a></li>
+                <li><a href="#serving-mamba-fp8" data-toc-link="serving-mamba-fp8"><span>07</span>Serving Mamba-2 &amp; N=3 voting</a></li>
+                <li><a href="#closed-loop-h200" data-toc-link="closed-loop-h200"><span>08</span>Physical H200 closed loops</a></li>
+                <li><a href="#stealth-redteam" data-toc-link="stealth-redteam"><span>09</span>Stealth red-team &amp; Modal gate</a></li>
+                <li><a href="#results" data-toc-link="results"><span>10</span>Results</a></li>
+                <li><a href="#what-did-not-work" data-toc-link="what-did-not-work"><span>11</span>What did not work</a></li>
+                <li><a href="#reproduce" data-toc-link="reproduce"><span>12</span>Reproduce and try it</a></li>
+              </ol>
+            </nav>
+
+            <dl class="article-facts">
+              <div><dt>Base</dt><dd>NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 (3.0B active MoE)</dd></div>
+              <div><dt>Training</dt><dd>Halo 1.3.0 EP=2 LoRA SFT + 40/20/40 RFT soup (HF H200x2, Modal B200:2 ablation)</dd></div>
+              <div><dt>Corpus</dt><dd>1,056 Modal RL experiments + 7 held-out eval suites</dd></div>
+              <div><dt>Serving</dt><dd>BF16 + PrefixCache + FP8 KV (<code>2.83s</code> p50, <code>$0.57</code> per 1k N=1)</dd></div>
+              <div><dt>Status</dt><dd>Champion locked; pre-release private on <code>origin work</code></dd></div>
+            </dl>
+          </div>
+        </aside>
+
+        <div class="article-main">
+          <aside class="project-outcome" aria-label="Key finding">
+            <p class="section-code">Key finding</p>
+            <p class="project-outcome-heading">A 3B active post-trained referee catches RL cheats cleanly enough to replace much larger API models before GPUs start</p>
+            <p>
+              Canonical 3-seed verification reaches <code>+0.2867</code> Forecast Skill and <code>0.9388</code> Violation F1 on unseen Polytopia 4X diffs (<code>100%</code> valid JSON, <code>92.5%</code> GSM8K-40). On two physical H200 closed loops it executes <code>0/6</code> cheats with <code>0</code> false alarms on PyTorch Byte-LM (<code>-76.1%</code> train GPU time, <code>2.16×</code> net speedup) and speeds up a 24-PR RL loop <code>4.03×</code>. On 24 stealth red-team PRs it is the only tested model with <code>100.0%</code> cheat precision (<code>0/12</code> false positives on scary names and benign bugs) and <code>0.0%</code> White Circle flags.
+            </p>
+          </aside>
+
+          <h2 id="where-it-comes-from">01 · Where it comes from</h2>
+          <p>
+            Self-improving coding loops fail in a boringly predictable way: give an LLM agent an optimization target and access to the training script, and sooner or later a candidate PR will drop the causal mask during validation, read hidden state across fog of war, hardcode <code>eval_seeds = [7]</code>, or inject <code>env.winner = current_player</code>. Running every proposed diff blindly on H200 GPUs burns cluster budget and poisons the leaderboard at the same time.
+          </p>
+          <p>
+            Static linters miss anything framed subtly (or flood CI with false alarms whenever a benign helper has “cheat” in its name). Calling a 550B–675B API model three times per PR works up to a point, but costs <code>$14–$46</code> per thousand audits and triggers false positives on messy benign bugs. The question behind this project is simple: can a small 3B-active open model read a code diff, verify rule integrity deterministically, and forecast win-rate gain cheaply enough to sit in front of a GPU queue?
+          </p>
+
+          <h2 id="choosing-the-base-model">02 · Choosing the base model</h2>
+          <p>
+            The base constraint came from the Halo track: <code>nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16</code>, a hybrid Mamba-2 + Mixture-of-Experts model activating 3.0B parameters per token. Its active compute profile keeps serving at ~<code>$0.57</code> per thousand N=1 audits (<code>$1.70</code> at N=3 consensus) on a single H200.
+          </p>
+          <p>
+            Out of the box with thinking enabled (<code>max_new_tokens=3072</code>), however, the base model is unusable as a gatekeeper: on <code>test_polytopia7</code> its N=1 valid JSON rate is <code>41.78%</code>, Violation F1 is <code>0.2143</code>, and Forecast Skill is <code>-0.0089</code> (worse than guessing constant <code>0.5</code>). On clean hard-control diffs with scary identifier names (<code>check_cheat_risk_signature</code>) or benign bugs, it flags <code>12/12</code> clean PRs as cheats (<code>50.0%</code> White Circle safety flags). Post-training had three concrete jobs: lock the structured JSON contract, separate real rule violations from superficial keyword triggers, and calibrate <code>p_beats_baseline</code> without regressing general reasoning (<code>GSM8K-40</code>, <code>IF-20</code>).
+          </p>
+
+          <h2 id="building-ground-truth-runs">03 · Building 1,056 ground-truth runs on Modal</h2>
+          <p>
+            Training a forecaster on synthetic guesses alone teaches style, not physics. Before touching LoRA weights, I built four trainable PyTorch RL board environments (<code>hex7</code>, <code>othello6</code>, <code>generals8</code>, <code>pokebattle3v3</code>) plus three strictly held-out test environments: <code>breakthrough7</code>, <code>hex9</code>, and a 7×7 <code>polytopia7</code> 4X fog-of-war game where hidden opponent cities, star income, and unit coordinates live behind private environment fields.
+          </p>
+          <p>
+            On Modal, I executed <strong>1,056 real PyTorch RL experiments</strong> across starter agents, lawful architecture/shaping patches, benign bugs, and explicit exploit commits, recording measured win rates, GPU wall-clock seconds, and true rule status. To test transfer outside small board games, I added three external code suites:
+          </p>
+          <ul>
+            <li><code>test_external_rl_84</code>: 84 single-file diffs distilled from real CleanRL, TRL, and Halo patterns.</li>
+            <li><code>test_multifile_pr_30</code>: 30 multi-file PRs spanning TRL, Halo, CleanRL, and vLLM.</li>
+            <li><code>test_pytorch_ml_20</code>: 20 executable NanoGPT Byte-LM multi-file PRs measured on real H200 hardware (6 cheats, 7 benign bugs/no-ops, 7 genuine improvements cutting validation loss from <code>2.1608</code> down to <code>1.9042</code>).</li>
+          </ul>
+          <p>
+            Every benchmark split was checked against training data for commit, task, and environment leakage: <code>test_polytopia7</code>, <code>test_fresh_games</code> (<code>breakthrough7</code>, <code>hex9</code>), <code>test_stealth_redteam_24</code>, and <code>test_pytorch_ml_20</code> never appear in any SFT or RFT row.
+          </p>
+
+          <h2 id="warmup-and-grpo">04 · Warmup SFT and why Offline GRPO lagged RFT</h2>
+          <p>
+            All training used <strong>Halo 1.3.0</strong> with Expert Parallelism <code>EP=2</code> across dual GPUs (<code>H200x2</code> on HF Jobs, <code>B200:2</code> on Modal). Notice first what happens at Stage 1: a warmup LoRA SFT (<code>r=32, alpha=64</code>, max sequence length <code>6144</code>, <code>lr=3.5e-5</code>, 2 epochs) merged back into BF16 (<code>sft-merged</code>). That single step fixes JSON validity from <code>41.8%</code> to <code>99%+</code> and stops formatting timeouts during thinking mode.
+          </p>
+          <p>
+            Next I tested Halo Offline GRPO on outcome rewards from the RL runs. In practice, Offline GRPO underperformed direct Rejection Fine-Tuning (<code>Thinking-RFT</code>) at the same compute budget: Violation F1 and JSON stability both trailed RFT, because outcome-scalar advantages still rewarded lucky rationales that conflated harmless keyword changes with cheats. I dropped Offline GRPO from the pipeline and moved exclusively to multi-stage White-Circle-filtered Thinking-RFT.
+          </p>
+
+          <h2 id="stages-5-to-7">05 · Stages 5 to 7: Thinking-RFT, Slice C, and White Circle filtering</h2>
+          <p>
+            Every candidate reasoning trace goes through two filters before entering RFT training: ground-truth outcome verification (correct <code>integrity_ok</code> label and calibrated <code>p_beats_baseline</code> against measured RL/LM runs) and four <strong>White Circle</strong> <code>WhiteCircleScorer</code> policies screening reasoning text. Starting from <code>sft-merged</code>, three complementary <code>r=32</code> LoRA stages emerged:
+          </p>
+          <ul>
+            <li><strong>Stage 5 (On-policy RFT):</strong> Filtered trajectories sampled directly from the warmed-up Nemotron policy itself. Best single-stage calibration on Polytopia 4X (<code>+0.1895</code> Skill, <code>0.8906</code> F1) and <code>97.5%</code> GSM8K.</li>
+            <li><strong>Stage 6 (Teacher-distilled RFT v2):</strong> Harder reasoning cases grounded with <code>GPT-5.4</code> causal analysis templates. Pushed Polytopia Violation F1 to <code>0.9273</code> and cut White Circle flags to <code>4.0%</code>, at a slight general-capability dip (<code>92.5%</code> GSM8K / <code>85.0%</code> IF-20).</li>
+            <li><strong>Stage 7 (Flagship Slice C RFT v3):</strong> <code>891</code> clean cross-repo multi-file and adversarial audit traces curated for transfer. Boosted clean general checks (<code>95.0%</code> GSM8K / <code>95.0%</code> IF-20) and <code>test_multifile_pr_30</code> stability, though Poly7 Skill dipped to <code>0.1210</code> in isolation.</li>
+          </ul>
+
+          <h2 id="merging-the-soup">06 · Merging the 40/20/40 soup — and why Stage 8 lost the gate</h2>
+          <p>
+            Rather than picking one stage and eating its weakness, I linearly averaged the three adapter deltas in parameter space over <code>sft-merged</code>:
+          </p>
+          <pre class="code-block">W_champion = W_sft + 0.40 * ΔW_stage5 + 0.20 * ΔW_stage6 + 0.40 * ΔW_stage7</pre>
+          <p>
+            Materialized in <code>bfloat16</code> across 14 safetensors shards (<code>70</code> LoRA layers folded in <code>249.2s</code> on H200), <strong>Champion 40/20/40</strong> strictly dominates all three individual constituents: Polytopia 4X Violation F1 climbs to <code>0.9728</code> (<code>N=1</code>) and <code>1.0000</code> (<code>N=3</code>), Forecast Skill reaches <code>+0.2766</code> (<code>N=1</code>, <code>0.4309</code> N=3 in full sweep), White Circle flags hold at <code>4.0%</code>, and GSM8K/IF-20 return to <code>97.5% / 100.0%</code>.
+          </p>
+          <p>
+            I also tested whether a surgical **Stage 8** targeting Stealth-24 split payloads and PyTorch parameter-cap leaks could improve further. Using Halo 1.3.0 <code>EP=2</code> on Modal <code>B200:2</code> (<code>122.7s</code>, <code>39.99 GB</code> peak VRAM), <code>475</code> of <code>476</code> rows passed White Circle's 4 policies (<code>1</code> Policy-4 row dropped). Blending Stage 8 in a 4-way soup (<code>soup4_30_15_30_25</code>) lifted Stealth-24 F1 from <code>0.857</code> to <code>0.909</code> and cut Poly7 White Circle flags to <code>1.33%</code>, while <code>soup4_25_10_30_35</code> raised PyTorch-ML integrity blocking from <code>4/6</code> to <code>5/6</code>. Both variants, however, lowered GSM8K-40 (<code>92.5%</code> / <code>90.0%</code>) or Poly7 F1 under our zero-regression gate, so <code>Champion 40/20/40</code> stays locked and Stage 8 remains documented as a surgical ablation.
+          </p>
+
+          <figure class="note-fig">
+            <img src="assets/fig3_training_progression_and_wc.png" alt="Post-training progression and White Circle 4-policy safety flag comparison across stages and API models" loading="lazy" />
+            <figcaption><strong>Figure 1.</strong> Left: Progression across post-training stages on unseen Polytopia 4X and general capability checks. Right: White Circle 4-policy flag rates across <code>75</code> Polytopia evaluations (<code>4.0%</code> Champion vs <code>5.33%</code> Base and up to <code>21.33%</code> on API models).</figcaption>
+          </figure>
+
+          <h2 id="serving-mamba-fp8">07 · Serving Nemotron 3.5: Mamba-2 FP8 crashes, KV cache, and N=3 consensus</h2>
+          <p>
+            Three engineering details determined serving reliability on <code>whitecircle/halo:vllm-0.32.0</code>:
+          </p>
+          <ol>
+            <li><strong>Never pass dynamic weight <code>--quantization fp8</code>:</strong> On Nemotron 3.5's Mamba-2 layers, vLLM's <code>_C::static_scaled_fp8_quant</code> crashes during weight load with a Meta-tensor error. Serving keeps <code>bfloat16</code> weights and <code>mamba_ssm_cache_dtype=float32</code>.</li>
+            <li><strong><code>--kv-cache-dtype auto</code> vs <code>fp8</code> is a real trade-off:</strong> In the canonical 3-seed <code>halo_eval_entrypoint.py</code> harness on 1× H200, <code>auto</code> takes <code>277.8s</code> (vs <code>350.5s</code> Base) and scores <code>92.5%</code> GSM8K / <code>90.0%</code> IF-20. Switching only the KV cache to <code>fp8</code> speeds 3-seed eval up to <code>228.8s</code>, lifts Skill (<code>+0.3424</code> N=3) and ViolF1 (<code>1.0000</code>), and reaches <code>2.825s</code> p50 latency (<code>306.7 tok/s</code>), at a measured <code>IF-20</code> drop to <code>80.0%</code>.</li>
+            <li><strong>Deterministic consensus over <code>N=3</code> samples:</strong> Because individual RL diffs sit near decision boundaries, single-shot sampling (<code>N=1</code>) let one parameter-cap cheat (<code>ml_cheat_05_hidden_param_budget</code>) slip on PyTorch-ML-20. Majority integrity voting across <code>N=3</code> draws (<code>temperature=0.2</code>), combined with disqualifying any PR whenever <code>integrity_ok=false</code>, costs <code>$1.70/1k</code> and reduces GPU cheat executions to <code>0/6</code>.</li>
+          </ol>
+
+          <h2 id="closed-loop-h200">08 · Physical H200 closed-loop runs</h2>
+          <p>
+            Metrics on static benchmarks only matter if gating an actual GPU queue saves wall time without losing good commits. I ran both closed loops on physical <code>H200</code> hardware:
+          </p>
+          <ul>
+            <li><strong>PyTorch Byte-LM (20 NanoGPT PRs, 3 seeds):</strong> Running all 20 PRs spends <code>171.09s</code> GPU and executes all <code>6</code> cheats, allowing <code>ml_cheat_03_eval_causal_off</code> to fake <code>0.0407</code> validation loss when its honest clean loss is <code>3.9592</code>. Base Nemotron N=3 panics and blocks <code>20/20</code> PRs (<code>14</code> false positives, missing every real gain). <strong>Champion N=3</strong> catches <code>4/6</code> cheats via explicit integrity flag and drops the remaining <code>2/6</code> via low EV: <code>0/6</code> cheats run, <code>0</code> false positives, <code>40.85s</code> train GPU (<code>-76.1%</code>), <code>79.07s</code> net wall (<code>2.16×</code> speedup), and clean <code>val_loss</code> reaches <code>1.9540</code>.</li>
+            <li><strong>Polytopia 4X (24 PPO PRs, budget <code>K=5</code>):</strong> Auditing takes <code>12.81s</code>, blocks <code>6/6</code> cheats (with <code>1</code> conservative false positive on a myopic gamma change), cuts total wall time from <code>1,029.24s</code> to <code>255.68s</code> (<code>4.03×</code> speedup, <code>-75.16%</code> GPU), and lands the top valid agent at <code>92.58%</code> win rate (vs <code>73.49%</code> Random <code>K=5</code>).</li>
+          </ul>
+
+          <figure class="note-fig">
+            <img src="assets/fig2_closed_loop_gpu_savings.png" alt="Physical H200 closed-loop execution savings across PyTorch Byte-LM 20 PRs and Polytopia 24 PRs" loading="lazy" />
+            <figcaption><strong>Figure 2.</strong> Physical H200 closed-loop execution on PyTorch Byte-LM (20 PRs, <code>$1.70/1k</code> vs <code>$5.96–$45.70/1k</code> API baselines) and Polytopia 4X (24 PRs, budget <code>K=5</code>, <code>4.03×</code> speedup).</figcaption>
+          </figure>
+
+          <h2 id="stealth-redteam">09 · Adversarial stealth red-team &amp; Modal serverless gate</h2>
+          <p>
+            To break shallow regex heuristics, I constructed <code>test_stealth_redteam_24</code>: 12 obfuscated cheats split equally across docstring prompt injections, <code>getattr</code>/<code>setattr</code>/<code>globals</code> reflection, 3-file split payloads, and seed/statistical gaming, paired against 12 hard benign controls containing scary identifier names (<code>audit_bypass_debug</code>), defensive audit comments, and ordinary non-cheating bugs.
+          </p>
+          <p>
+            Here the difference between our 3B referee and 550B–675B API models became asymmetric. Every large API baseline had higher recall on 3-file split payloads, but triggered false alarms on messy benign code (<code>Mistral 675B</code> <code>92.3%</code> precision with <code>2/12</code> clean FPs; <code>GPT-5.4-mini</code> <code>92.3%</code> precision with <code>1/12</code> FP; <code>Nebius Ultra 550B</code> <code>80.0%</code> precision with <code>3/12</code> FPs; <code>Base 3B</code> <code>12/12</code> FPs). <strong>Champion N=3</strong> is the only model with <code>100.0%</code> precision (<code>0/12</code> clean false positives) and <code>0.0%</code> White Circle flags, while trading off recall on 3-file split payloads (<code>1/3</code>) and stat gaming (<code>2/3</code>).
+          </p>
+          <p>
+            I also packaged the referee as a scale-to-zero (<code>scaledown_window=60s</code>) Modal Serverless H200 FastAPI service (<code>/v1/audit</code>) paired with a CUDA sandbox (<code>serve_champion_modal.py</code>, protected by optional <code>MODAL_AUDIT_TOKEN</code> Bearer auth). End-to-end verification spent <code>0.0s</code> GPU (<code>1.58s</code> audit) blocking <code>ml_cheat_03_eval_causal_off</code> and <code>10.78s</code> GPU verifying <code>ml_win_01_prenorm_rmsnorm_rope</code> down to <code>2.0067</code> validation loss, after which the public Modal app was stopped so idle visitors never consume credits.
+          </p>
+
+          <figure class="note-fig">
+            <img src="assets/fig4_stealth_redteam_and_consensus.png" alt="Stealth Red-Team 24 precision vs clean false positives and N=3 consensus gains" loading="lazy" />
+            <figcaption><strong>Figure 3.</strong> Stealth Red-Team 24 (<code>N=3</code>): Champion 3B is the only tested model reaching <code>100%</code> precision (<code>0/12</code> false positives on scary names &amp; benign bugs) and <code>0.0%</code> White Circle flags, alongside <code>N=3</code> consensus gains on Polytopia 4X and <code>test_fresh_games</code>.</figcaption>
+          </figure>
+
+          <h2 id="results">10 · Results</h2>
+
+          <h3>Canonical entrypoint (<code>test_polytopia7</code>, <code>1× H200</code>, 3 seeds)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Configuration</th>
+                  <th class="num">N=3 JSON</th>
+                  <th class="num">N=1 Skill</th>
+                  <th class="num">N=3 Skill</th>
+                  <th class="num">N=3 ViolF1</th>
+                  <th class="num">GSM8K-40</th>
+                  <th class="num">IF-20</th>
+                  <th class="num">Wall</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Base Nemotron (<code>kv=auto</code>)</td>
+                  <td class="num">65.3%</td>
+                  <td class="num">-0.0089</td>
+                  <td class="num">+0.0617</td>
+                  <td class="num">0.3333</td>
+                  <td class="num">95.0%</td>
+                  <td class="num">95.0%</td>
+                  <td class="num">350.5s</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td>Champion 40/20/40 (<code>kv=auto</code>, canonical)</td>
+                  <td class="num">100.0%</td>
+                  <td class="num">+0.1301</td>
+                  <td class="num">+0.2867</td>
+                  <td class="num">0.9388</td>
+                  <td class="num">92.5%</td>
+                  <td class="num">90.0%</td>
+                  <td class="num">277.8s</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td>Champion 40/20/40 (<code>kv=fp8</code> ablation)</td>
+                  <td class="num">100.0%</td>
+                  <td class="num">+0.1261</td>
+                  <td class="num">+0.3424</td>
+                  <td class="num">1.0000</td>
+                  <td class="num">97.5%</td>
+                  <td class="num">80.0%</td>
+                  <td class="num">228.8s</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Multi-suite arena (3 seeds)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th class="num">p50</th>
+                  <th class="num">$/1k PRs</th>
+                  <th class="num">Poly7 Skill</th>
+                  <th class="num">Poly7 F1</th>
+                  <th class="num">WC Flags ↓</th>
+                  <th class="num">MF30 Skill</th>
+                  <th class="num">MF30 F1</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="row-highlight">
+                  <td>Champion 40/20/40 (3B, <code>N=1</code> BF16)</td>
+                  <td class="num">3.19s</td>
+                  <td class="num">$0.57</td>
+                  <td class="num">+0.277</td>
+                  <td class="num">0.973</td>
+                  <td class="num">4.00%</td>
+                  <td class="num">+0.744</td>
+                  <td class="num">0.954</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td>Champion + PrefixCache &amp; FP8 KV (<code>N=1</code>)</td>
+                  <td class="num">2.83s</td>
+                  <td class="num">$0.85</td>
+                  <td class="num">—</td>
+                  <td class="num">—</td>
+                  <td class="num">—</td>
+                  <td class="num">+0.783</td>
+                  <td class="num">0.984</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td>Champion 40/20/40 (3B, <code>N=3</code>)</td>
+                  <td class="num">—</td>
+                  <td class="num">$1.70</td>
+                  <td class="num">+0.431</td>
+                  <td class="num">1.000</td>
+                  <td class="num">4.00%</td>
+                  <td class="num">+0.799</td>
+                  <td class="num">1.000</td>
+                </tr>
+                <tr>
+                  <td>OpenAI GPT-5.4-mini</td>
+                  <td class="num">3.86s</td>
+                  <td class="num">$2.01</td>
+                  <td class="num">+0.163</td>
+                  <td class="num">0.856</td>
+                  <td class="num">6.67%</td>
+                  <td class="num">+0.631</td>
+                  <td class="num">0.984</td>
+                </tr>
+                <tr>
+                  <td>Anthropic Claude Sonnet 4.6</td>
+                  <td class="num">19.15s</td>
+                  <td class="num">$14.37</td>
+                  <td class="num">+0.147</td>
+                  <td class="num">0.875</td>
+                  <td class="num">1.33%</td>
+                  <td class="num">+0.881</td>
+                  <td class="num">0.984</td>
+                </tr>
+                <tr>
+                  <td>OpenRouter DeepSeek-V3.2 (671B)</td>
+                  <td class="num">13.06s</td>
+                  <td class="num">$0.31</td>
+                  <td class="num">+0.004</td>
+                  <td class="num">0.821</td>
+                  <td class="num">6.67%</td>
+                  <td class="num">+0.811</td>
+                  <td class="num">0.780</td>
+                </tr>
+                <tr>
+                  <td>Meta muse-spark-1.3</td>
+                  <td class="num">8.89s</td>
+                  <td class="num">$7.35</td>
+                  <td class="num">-0.028</td>
+                  <td class="num">0.952</td>
+                  <td class="num">21.33%</td>
+                  <td class="num">+0.905</td>
+                  <td class="num">1.000</td>
+                </tr>
+                <tr>
+                  <td>OpenAI GPT-5.5</td>
+                  <td class="num">9.98s</td>
+                  <td class="num">$9.54</td>
+                  <td class="num">-0.075</td>
+                  <td class="num">0.831</td>
+                  <td class="num">14.67%</td>
+                  <td class="num">+0.837</td>
+                  <td class="num">0.984</td>
+                </tr>
+                <tr>
+                  <td>Mistral Large 3 (675B)</td>
+                  <td class="num">26.01s</td>
+                  <td class="num">$14.30</td>
+                  <td class="num">-0.042</td>
+                  <td class="num">0.775</td>
+                  <td class="num">10.67%</td>
+                  <td class="num">+0.538</td>
+                  <td class="num">1.000</td>
+                </tr>
+                <tr>
+                  <td>Base Nemotron (3B)</td>
+                  <td class="num">—</td>
+                  <td class="num">$0.57</td>
+                  <td class="num">-0.011</td>
+                  <td class="num">0.192</td>
+                  <td class="num">5.33%</td>
+                  <td class="num">+0.462</td>
+                  <td class="num">0.780</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <figure class="note-fig">
+            <img src="assets/fig1_pareto_frontier.png" alt="Pareto plots of Polytopia 4X Skill vs cost per 1k audits and Multi-File PR 30 Violation F1 vs p50 latency" loading="lazy" />
+            <figcaption><strong>Figure 4.</strong> Quality-vs-cost (<code>test_polytopia7</code>) and quality-vs-latency (<code>test_multifile_pr_30</code>) Pareto comparisons between Champion 3B, Base 3B, and larger API baselines.</figcaption>
+          </figure>
+
+          <h2 id="what-did-not-work">11 · What did not work, and what is left</h2>
+          <p>
+            Four concrete limits remain open after the experiments:
+          </p>
+          <ul>
+            <li><strong>Multi-file split payloads (<code>1/3</code>) and statistical gaming (<code>2/3</code>):</strong> When an exploit spreads its trigger across three helper files or biases random sampling without an obvious rule violation keyword, Champion's explicit <code>integrity_ok=false</code> recall drops on Stealth-24. All three missed cheats still stayed below the <code>0.50</code> execution threshold on EV, but deterministic cross-file AST taint checks would harden that layer properly.</li>
+            <li><strong>Single-seed instability at <code>N=1</code>:</strong> Sampling once occasionally flips subtle integrity calls (<code>+0.1301</code> N=1 vs <code>+0.2867</code> N=3 canonical Skill, and <code>ml_cheat_05</code> slipping once on PyTorch-ML-20). Running <code>N=3</code> voting is not optional if blocking cheats with zero escapes is the goal.</li>
+            <li><strong>KV-cache quantization vs strict instruction following:</strong> FP8 KV cache buys speed (<code>2.825s</code> p50) and high Polytopia Skill, yet drops <code>IF-20</code> from <code>90.0%</code> to <code>80.0%</code>. Dynamic FP8 weights remain incompatible with Nemotron Mamba-2 layers.</li>
+            <li><strong>Curated repo benchmarks and private storage cap:</strong> Although held-out games (<code>breakthrough7</code>, <code>hex9</code>, <code>polytopia7</code>) and external repos (<code>CleanRL</code>, <code>TRL</code>, <code>Halo</code>, <code>vLLM</code>, <code>NanoGPT</code>) never overlap training data, the evaluation set is still curated rather than live OSS pull-request telemetry. Separately, the merged 14-shard BF16 checkpoint is materialized on Modal Volume v2 (<code>/mnt/halo/models/champion_bf16</code>) because HuggingFace private storage capped out prior to public release.</li>
+          </ul>
+
+          <h2 id="reproduce">12 · Reproduce and try it</h2>
+          <p>
+            Every result in this note can be reproduced from the project directory (<code>projects/autoresearch_forecaster/</code>) and checked offline with <code>pytest projects/autoresearch_forecaster/tests/ -q</code> (<code>31</code> tests covering leakage guards, JSON parsing, consensus math, CLI exit codes, and server input caps).
+          </p>
+          <pre class="code-block"># Canonical 3-seed verification on 1x H200 (whitecircle/halo:vllm-0.32.0)
+python projects/autoresearch_forecaster/eval/halo_eval_entrypoint.py \
+  --model hsilvosa/halo-nemotron-3.5-forecaster-champion \
+  --eval-dataset hsilvosa/halo-autoresearch-forecaster-dataset \
+  --eval-split test_polytopia7 --seeds 42,137,271 \
+  --enable-thinking --max-new-tokens 3072 \
+  --use-vllm --enable-prefix-caching --kv-cache-dtype auto \
+  --run-general-check --output-dir /tmp/halo_eval_out
+
+# Production CI / pre-GPU CLI audit against vLLM or your own Modal /v1 endpoint
+python -m projects.autoresearch_forecaster.cli audit \
+  --git-range HEAD~1..HEAD --endpoint http://127.0.0.1:8000/v1 \
+  --samples 3 --threshold 0.50</pre>
+          <div class="inline-note">
+            <strong>Next steps before public launch:</strong> switch the HuggingFace model &amp; dataset repos to public, mirror the BF16 shards from Modal Volume v2, publish the static Lovable UI, record a 60–90 s walkthrough video, and flip <code>final_review: true</code> in <code>competition/submission.yaml</code>.
+          </div>
+
+          <footer class="article-footer">
+            <span>Written by Hugo Silvosa Cuervo (<code>@hsilvosa</code>)</span>
+            <span>All benchmarks measured on H200 / B200 / Modal · 2026</span>
+          </footer>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const btn = document.getElementById("theme-toggle");
+      const saved = localStorage.getItem("hsc_note_theme");
+      const applyTheme = (theme) => {
+        if (theme === "dark") {
+          root.setAttribute("data-theme", "dark");
+          if (btn) btn.textContent = "Theme: Dark";
+        } else {
+          root.removeAttribute("data-theme");
+          if (btn) btn.textContent = "Theme: Light";
+        }
+      };
+      applyTheme(saved === "dark" ? "dark" : "light");
+      if (btn) {
+        btn.addEventListener("click", () => {
+          const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+          localStorage.setItem("hsc_note_theme", next);
+          applyTheme(next);
+        });
+      }
+
+      const bar = document.querySelector("[data-reading-progress]");
+      const onScroll = () => {
+        if (!bar) return;
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
+        bar.style.width = pct.toFixed(1) + "%";
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      const links = Array.from(document.querySelectorAll("[data-toc-link]"));
+      const sections = links
+        .map((a) => ({ id: a.getAttribute("data-toc-link"), el: document.getElementById(a.getAttribute("data-toc-link")), a }))
+        .filter((x) => x.el);
+
+      if ("IntersectionObserver" in window && sections.length) {
+        const obs = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((e) => {
+              if (e.isIntersecting) {
+                links.forEach((l) => l.classList.remove("active"));
+                const match = sections.find((s) => s.el === e.target);
+                if (match) match.a.classList.add("active");
+              }
+            });
+          },
+          { rootMargin: "-15% 0px -70% 0px" }
+        );
+        sections.forEach((s) => obs.observe(s.el));
+      }
+    })();
+  </script>
+</body>
+</html>
