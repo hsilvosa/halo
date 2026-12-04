@@ -9,7 +9,7 @@ update this file in the same commit as the manifest, and state no number here th
 - Model: google/gemma-4-26B-A4B-it
 - Category (optimization tracks): N/A
 - Reference row (optimization tracks): N/A
-- Best-use tracks: firecrawl, white-circle, modal, openrouter
+- Best-use tracks: firecrawl, white-circle, modal
 - Team lead: @hsilvosa
 - Branch of the public fork that holds the final code: ft-gemma-live-factcheck
 
@@ -19,23 +19,24 @@ Post-training `google/gemma-4-26B-A4B-it` with Halo (SFT + SMPO/Offline-GRPO) fo
 
 ## Result
 
-Measurements are currently in progress (baseline and post-trained evaluations on `google/gemma-4-26B-A4B-it` will be recorded here once executed).
+- Metric (`liveclaim_strict_pass_rate`, fraction): baseline `google/gemma-4-26B-A4B-it` = `0.455523` (3 repeats, seeds `42, 43, 44`, `vLLM 0.32.0 (H200)`, `temp=0.2`, `max_tokens=1024`, `enable_thinking=false` on `hsilvosa/liveclaim-v1` `test_eval.jsonl`, `341` rows).
+- Post-trained checkpoint measurement (`result.value`): pending Phase 3 training.
 
 ## How to reproduce
 
 ```bash
-# Pending finalized eval command once dataset and trained checkpoint are ready.
+python -m projects.liveclaim.eval_liveclaim --api-base http://127.0.0.1:8000/v1 --model google/gemma-4-26B-A4B-it --eval-data hsilvosa/liveclaim-v1 --hf-file test_eval.jsonl --seeds 42,43,44
 ```
 
-2 GPUs (`H200`), runtime pending measurement.
+Hardware: `2` GPUs (`H200`) configured for training (`run.minutes` pending training measurement; baseline eval ran on `H200`).
 
 ## What it builds on
 
-Nothing (pending final audit of third-party transcript/dataset sources).
+Nothing (dataset `hsilvosa/liveclaim-v1` built from public spoken transcripts and Firecrawl/Tavily retrieval via `projects/liveclaim/data_pipeline/`, annotated with `openai: gpt-5.4-mini` and `mistral: mistral-medium-2604`).
 
 ## Limits
 
-Current initial scaffold only includes the deterministic verifier and schema; corpus construction, training, and 3-seed evaluation are pending.
+Post-training (`SFT` + `SMPO`/`Offline-GRPO`) and checkpoint evaluation are still in progress; only the deterministic verifier, audited `liveclaim-v1` dataset, and 3-seed baseline evaluation on `google/gemma-4-26B-A4B-it` are complete so far.
 
 ## Acknowledgment
 

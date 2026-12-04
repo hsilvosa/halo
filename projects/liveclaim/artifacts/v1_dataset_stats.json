@@ -1,0 +1,78 @@
+{
+  "primary_teacher": "openai-direct:gpt-5.4-mini",
+  "verify_teacher": "mistral:mistral-medium-2604",
+  "splits": {
+    "train": {
+      "total_rows": 885,
+      "live_triage": {
+        "CHECK": 273,
+        "SKIP": 291
+      },
+      "live_verify": {
+        "UNVERIFIABLE": 92,
+        "CONFLICTING": 17,
+        "SUPPORTED": 131,
+        "REFUTED": 81
+      },
+      "temporal_status": {
+        "TIME_UNSPECIFIED": 124,
+        "CURRENT": 179,
+        "OUTDATED_CLAIM": 18
+      }
+    },
+    "val": {
+      "total_rows": 191,
+      "live_triage": {
+        "CHECK": 51,
+        "SKIP": 56
+      },
+      "live_verify": {
+        "CONFLICTING": 9,
+        "UNVERIFIABLE": 23,
+        "REFUTED": 19,
+        "SUPPORTED": 33
+      },
+      "temporal_status": {
+        "CURRENT": 52,
+        "TIME_UNSPECIFIED": 27,
+        "OUTDATED_CLAIM": 5
+      }
+    },
+    "test": {
+      "total_rows": 341,
+      "live_triage": {
+        "SKIP": 101,
+        "CHECK": 115
+      },
+      "live_verify": {
+        "SUPPORTED": 46,
+        "UNVERIFIABLE": 41,
+        "REFUTED": 28,
+        "CONFLICTING": 10
+      },
+      "temporal_status": {
+        "CURRENT": 70,
+        "TIME_UNSPECIFIED": 51,
+        "OUTDATED_CLAIM": 4
+      }
+    }
+  },
+  "mining_api_usage": {
+    "tavily_api_calls": 40,
+    "tavily_cache_hits": 116,
+    "firecrawl_api_calls": 804,
+    "firecrawl_cache_hits": 140,
+    "llm": {
+      "calls": 532,
+      "cache_hits": 33,
+      "errors": 1,
+      "calls_by_model": {
+        "openai-direct:gpt-5.4-mini": 513,
+        "mistral:mistral-medium-2604": 19
+      },
+      "prompt_tokens": 618252,
+      "completion_tokens": 54396,
+      "reported_cost_usd": 0.0
+    }
+  }
+}

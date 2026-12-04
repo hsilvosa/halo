@@ -5,8 +5,10 @@ from __future__ import annotations
 import argparse
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from projects.liveclaim.data_pipeline.clients import (
     FirecrawlClient,
@@ -55,9 +57,36 @@ _NAV_NOISE_PREFIXES = (
     "disclosure",
 )
 
+_OFFICIAL_PDF_DOMAINS = (
+    "federalreserve.gov",
+    "ecb.europa.eu",
+    "imf.org",
+    "bankofengland.co.uk",
+    "bankofcanada.ca",
+    "rba.gov.au",
+    "who.int",
+    "iaea.org",
+    "unfccc.int",
+    "senate.gov",
+    "nasa.gov",
+    "cdc.gov",
+    "nih.gov",
+    "energy.gov",
+    "eia.gov",
+    "state.gov",
+)
+
+_INDEX_URL_SUBSTRINGS = (
+    "/sitemap",
+    "/2024-speeches",
+    "/2025-speeches",
+    "/blog/transcripts/",
+    "/tag/",
+    "/category/",
+)
+
 
 def _clean_markdown_line(line: str) -> str:
-    # Strip markdown link formatting [text](url) -> text
     line = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", line)
     return line.strip()
 
@@ -153,48 +182,144 @@ def parse_transcript_turns(markdown: str) -> list[dict[str, str]]:
             break
 
         if not matched and cur_speaker is not None:
-            # Skip standalone markdown headings unrelated to current speaker
             if line.startswith("#"):
                 _flush()
             else:
                 cur_parts.append(line)
 
     _flush()
-
-    # Fallback: if a clean transcript has paragraph-based turns with minimal markers,
-    # avoid synthetic fabrication; return only substantial turns.
     return [t for t in turns if len(t["text"]) >= 30]
 
 
-def _pick_best_candidate_urls(
-    seed: EventSeed, tavily: TavilyClient
-) -> list[str]:
-    urls: list[str] = []
+def _url_allowed(url: str) -> bool:
+    low = url.lower()
+    if any(idx in low for idx in _INDEX_URL_SUBSTRINGS):
+        return False
+    if low.endswith(".pdf"):
+        dom = urlparse(low).netloc.lstrip("www.")
+        return any(dom == d or dom.endswith(f".{d}") for d in _OFFICIAL_PDF_DOMAINS)
+    return True
+
+
+def _relevance_score(seed: EventSeed, url: str, title: str) -> int:
+    blob = f"{url} {title}".lower()
+    tokens = [
+        t
+        for t in re.findall(r"[a-z0-9]+", seed.event_title.lower())
+        if len(t) >= 4 and t not in ("with", "from", "call", "transcript", "interview", "podcast", "press", "briefing")
+    ]
+    score = sum(2 if t in url.lower() else (1 if t in blob else 0) for t in tokens)
+    if "transcript" in blob:
+        score += 2
+    if url.lower().endswith(".pdf"):
+        score -= 1  # prefer HTML when equally relevant
+    return score
+
+
+def _pick_best_candidate_urls(seed: EventSeed, tavily: TavilyClient) -> list[str]:
+    scored: list[tuple[int, str]] = []
+    seen: set[str] = set()
     if seed.direct_url:
-        urls.append(seed.direct_url)
+        scored.append((100, seed.direct_url))
+        seen.add(normalize_url(seed.direct_url))
+
     results = tavily.search(
         seed.discovery_query,
-        max_results=5,
+        max_results=6,
         exclude_domains=BLOCKED_DOMAINS,
         search_depth="basic",
     )
     for res in results:
         u = (res.get("url") or "").strip()
-        if u and not u.lower().endswith(".pdf") and u not in urls:
-            urls.append(u)
-    return urls
+        if not u or not _url_allowed(u):
+            continue
+        nu = normalize_url(u)
+        if nu in seen:
+            continue
+        seen.add(nu)
+        scored.append((_relevance_score(seed, u, res.get("title") or ""), u))
+
+    scored.sort(key=lambda x: x[0], reverse=True)
+    return [u for _, u in scored]
+
+
+def _scrape_one_seed(
+    seed: EventSeed,
+    cache_dir: Path,
+    tavily: TavilyClient,
+    firecrawl: FirecrawlClient,
+    min_turns: int,
+    overwrite: bool,
+) -> tuple[bool, dict[str, Any]]:
+    out_dir = cache_dir / "transcripts" / seed.split
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / f"{seed.event_id}.json"
+
+    if out_path.exists() and not overwrite:
+        existing = json.loads(out_path.read_text(encoding="utf-8"))
+        if len(existing.get("turns", [])) >= min_turns:
+            return True, {
+                "event_id": seed.event_id,
+                "split": seed.split,
+                "turns": len(existing["turns"]),
+                "url": existing["source_url"],
+                "cached": True,
+            }
+
+    candidates = _pick_best_candidate_urls(seed, tavily)
+    best_doc: dict[str, Any] | None = None
+    best_turns: list[dict[str, str]] = []
+
+    for url in candidates[:4]:
+        scraped = firecrawl.scrape(url, min_chars=1200)
+        if not scraped:
+            continue
+        turns = parse_transcript_turns(scraped["markdown"])
+        if len(turns) > len(best_turns):
+            best_turns = turns
+            best_doc = scraped
+        if len(best_turns) >= max(min_turns, 18):
+            break
+
+    if best_doc and len(best_turns) >= min_turns:
+        record = {
+            "event_id": seed.event_id,
+            "split": seed.split,
+            "vertical": seed.vertical,
+            "event_title": seed.event_title,
+            "event_date": seed.event_date,
+            "source_url": best_doc["url"],
+            "normalized_url": normalize_url(best_doc["url"]),
+            "page_title": best_doc.get("title") or seed.event_title,
+            "turns": best_turns,
+        }
+        out_path.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
+        return True, {
+            "event_id": seed.event_id,
+            "split": seed.split,
+            "turns": len(best_turns),
+            "url": best_doc["url"],
+            "cached": False,
+        }
+
+    return False, {
+        "event_id": seed.event_id,
+        "split": seed.split,
+        "candidates_tried": candidates[:4],
+        "best_turn_count": len(best_turns),
+    }
 
 
 def scrape_seeds(
     seeds: list[EventSeed],
     cache_dir: Path,
-    min_turns: int = 8,
+    min_turns: int = 6,
     overwrite: bool = False,
+    max_workers: int = 5,
 ) -> dict[str, Any]:
     tavily = TavilyClient(cache_dir)
     firecrawl = FirecrawlClient(cache_dir)
 
-    out_base = cache_dir / "transcripts"
     summary: dict[str, Any] = {
         "requested": len(seeds),
         "succeeded": 0,
@@ -202,74 +327,21 @@ def scrape_seeds(
         "events": [],
     }
 
-    for seed in seeds:
-        out_dir = out_base / seed.split
-        out_dir.mkdir(parents=True, exist_ok=True)
-        out_path = out_dir / f"{seed.event_id}.json"
-
-        if out_path.exists() and not overwrite:
-            existing = json.loads(out_path.read_text(encoding="utf-8"))
-            if len(existing.get("turns", [])) >= min_turns:
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        futs = [
+            pool.submit(_scrape_one_seed, s, cache_dir, tavily, firecrawl, min_turns, overwrite)
+            for s in seeds
+        ]
+        for fut in as_completed(futs):
+            ok, info = fut.result()
+            if ok:
                 summary["succeeded"] += 1
-                summary["events"].append(
-                    {
-                        "event_id": seed.event_id,
-                        "split": seed.split,
-                        "turns": len(existing["turns"]),
-                        "url": existing["source_url"],
-                        "cached": True,
-                    }
-                )
-                continue
+                summary["events"].append(info)
+            else:
+                summary["failed"].append(info)
 
-        candidates = _pick_best_candidate_urls(seed, tavily)
-        best_doc: dict[str, Any] | None = None
-        best_turns: list[dict[str, str]] = []
-
-        for url in candidates[:4]:
-            scraped = firecrawl.scrape(url, min_chars=1500)
-            if not scraped:
-                continue
-            turns = parse_transcript_turns(scraped["markdown"])
-            if len(turns) > len(best_turns):
-                best_turns = turns
-                best_doc = scraped
-            if len(best_turns) >= max(min_turns, 18):
-                break
-
-        if best_doc and len(best_turns) >= min_turns:
-            record = {
-                "event_id": seed.event_id,
-                "split": seed.split,
-                "vertical": seed.vertical,
-                "event_title": seed.event_title,
-                "event_date": seed.event_date,
-                "source_url": best_doc["url"],
-                "normalized_url": normalize_url(best_doc["url"]),
-                "page_title": best_doc.get("title") or seed.event_title,
-                "turns": best_turns,
-            }
-            out_path.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
-            summary["succeeded"] += 1
-            summary["events"].append(
-                {
-                    "event_id": seed.event_id,
-                    "split": seed.split,
-                    "turns": len(best_turns),
-                    "url": best_doc["url"],
-                    "cached": False,
-                }
-            )
-        else:
-            summary["failed"].append(
-                {
-                    "event_id": seed.event_id,
-                    "split": seed.split,
-                    "candidates_tried": candidates[:4],
-                    "best_turn_count": len(best_turns),
-                }
-            )
-
+    summary["events"].sort(key=lambda x: (x["split"], x["event_id"]))
+    summary["failed"].sort(key=lambda x: (x["split"], x["event_id"]))
     summary["api_usage"] = {
         "tavily_api_calls": tavily.api_calls,
         "tavily_cache_hits": tavily.cache_hits,
@@ -289,12 +361,19 @@ def main() -> None:
         type=Path,
         default=Path(__file__).resolve().parents[1] / "data_cache",
     )
-    parser.add_argument("--min-turns", type=int, default=8)
+    parser.add_argument("--min-turns", type=int, default=6)
+    parser.add_argument("--max-workers", type=int, default=5)
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
 
     seeds = pilot_subset() if args.pilot else EVENT_SEEDS
-    report = scrape_seeds(seeds, args.cache_dir, min_turns=args.min_turns, overwrite=args.overwrite)
+    report = scrape_seeds(
+        seeds,
+        args.cache_dir,
+        min_turns=args.min_turns,
+        overwrite=args.overwrite,
+        max_workers=args.max_workers,
+    )
     print(json.dumps(report, indent=2))
 
 

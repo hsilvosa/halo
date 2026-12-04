@@ -1,4 +1,4 @@
-"""Cached HTTP clients for Firecrawl, Tavily, and OpenRouter.
+"""Thread-safe, disk-cached HTTP clients for Firecrawl, Tavily, and OpenRouter.
 
 All API keys are read from .env / environment variables and never logged or printed.
 """
@@ -8,15 +8,17 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import threading
 import time
+import uuid
 from pathlib import Path
 from typing import Any
 
 import httpx
 from dotenv import dotenv_values
 
-DEFAULT_PRIMARY_TEACHER = "google/gemini-3-flash-preview"
-DEFAULT_VERIFY_TEACHER = "openai/gpt-4.1-mini"
+DEFAULT_PRIMARY_TEACHER = "openai-direct:gpt-5.4-mini"
+DEFAULT_VERIFY_TEACHER = "mistral:mistral-medium-2604"
 
 _PAYWALL_MARKERS = (
     "subscribe to continue reading",
@@ -58,8 +60,14 @@ def _sha256_hex(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def _atomic_write_json(path: Path, obj: Any) -> None:
+    tmp = path.with_suffix(f".tmp.{uuid.uuid4().hex[:8]}")
+    tmp.write_text(json.dumps(obj, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)
+
+
 class FirecrawlClient:
-    """Disk-cached Firecrawl /v1/scrape client."""
+    """Thread-safe, disk-cached Firecrawl /v1/scrape client."""
 
     def __init__(self, cache_dir: Path, api_key: str | None = None) -> None:
         env = load_env_secrets()
@@ -68,6 +76,7 @@ class FirecrawlClient:
             raise RuntimeError("FIRECRAWL_API_KEY is missing")
         self.cache_dir = cache_dir / "firecrawl"
         self.cache_dir.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()
         self.api_calls = 0
         self.cache_hits = 0
 
@@ -75,7 +84,8 @@ class FirecrawlClient:
         norm = normalize_url(url)
         cache_path = self.cache_dir / f"{_sha256_hex(norm)}.json"
         if cache_path.exists():
-            self.cache_hits += 1
+            with self._lock:
+                self.cache_hits += 1
             cached = json.loads(cache_path.read_text(encoding="utf-8"))
             if not cached.get("ok"):
                 return None
@@ -90,13 +100,14 @@ class FirecrawlClient:
         }
         data: dict[str, Any] | None = None
         for attempt in range(4):
-            self.api_calls += 1
+            with self._lock:
+                self.api_calls += 1
             try:
                 resp = httpx.post(
                     "https://api.firecrawl.dev/v1/scrape",
                     headers=headers,
                     json=payload,
-                    timeout=45.0,
+                    timeout=50.0,
                 )
             except httpx.HTTPError:
                 time.sleep(1.5 * (attempt + 1))
@@ -107,10 +118,8 @@ class FirecrawlClient:
             if resp.status_code in (429, 500, 502, 503, 504):
                 time.sleep(2.0 * (attempt + 1))
                 continue
-            # Client error (400/401/403/404) - cache negative result to avoid re-billing
-            cache_path.write_text(
-                json.dumps({"ok": False, "url": url, "status_code": resp.status_code}),
-                encoding="utf-8",
+            _atomic_write_json(
+                cache_path, {"ok": False, "url": url, "status_code": resp.status_code}
             )
             return None
 
@@ -123,16 +132,14 @@ class FirecrawlClient:
         lower_head = markdown[:2000].lower()
         blocked = any(marker in lower_head for marker in _PAYWALL_MARKERS)
         if len(markdown) < min_chars or blocked:
-            cache_path.write_text(
-                json.dumps(
-                    {
-                        "ok": False,
-                        "url": url,
-                        "reason": "blocked_or_too_short",
-                        "chars": len(markdown),
-                    }
-                ),
-                encoding="utf-8",
+            _atomic_write_json(
+                cache_path,
+                {
+                    "ok": False,
+                    "url": url,
+                    "reason": "blocked_or_too_short",
+                    "chars": len(markdown),
+                },
             )
             return None
 
@@ -144,12 +151,12 @@ class FirecrawlClient:
             "published_date": meta.get("publishedTime") or meta.get("dcDate") or None,
             "markdown": markdown,
         }
-        cache_path.write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
+        _atomic_write_json(cache_path, record)
         return record
 
 
 class TavilyClient:
-    """Disk-cached Tavily /search client."""
+    """Thread-safe, disk-cached Tavily /search client."""
 
     def __init__(self, cache_dir: Path, api_key: str | None = None) -> None:
         env = load_env_secrets()
@@ -158,6 +165,7 @@ class TavilyClient:
             raise RuntimeError("TAVILY_API_KEY is missing")
         self.cache_dir = cache_dir / "tavily"
         self.cache_dir.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()
         self.api_calls = 0
         self.cache_hits = 0
 
@@ -178,7 +186,8 @@ class TavilyClient:
         }
         cache_path = self.cache_dir / f"{_sha256_hex(json.dumps(key_obj, sort_keys=True))}.json"
         if cache_path.exists():
-            self.cache_hits += 1
+            with self._lock:
+                self.cache_hits += 1
             return json.loads(cache_path.read_text(encoding="utf-8")).get("results", [])
 
         payload: dict[str, Any] = {
@@ -193,7 +202,8 @@ class TavilyClient:
             payload["include_domains"] = include_domains
 
         for attempt in range(4):
-            self.api_calls += 1
+            with self._lock:
+                self.api_calls += 1
             try:
                 resp = httpx.post(
                     "https://api.tavily.com/search",
@@ -206,10 +216,7 @@ class TavilyClient:
                 continue
             if resp.status_code == 200:
                 results = resp.json().get("results") or []
-                cache_path.write_text(
-                    json.dumps({"query": query, "results": results}, ensure_ascii=False),
-                    encoding="utf-8",
-                )
+                _atomic_write_json(cache_path, {"query": query, "results": results})
                 return results
             if resp.status_code in (429, 500, 502, 503, 504):
                 time.sleep(2.0 * (attempt + 1))
@@ -219,18 +226,23 @@ class TavilyClient:
 
 
 class OpenRouterClient:
-    """OpenRouter chat JSON client with optional disk cache, retry, and usage/cost tracking."""
+    """Thread-safe direct OpenAI + direct Mistral + OpenRouter chat JSON client."""
 
     def __init__(self, api_key: str | None = None, cache_dir: Path | None = None) -> None:
         env = load_env_secrets()
         self.api_key = (api_key or env.get("OPENROUTER_API_KEY", "")).strip()
-        if not self.api_key:
-            raise RuntimeError("OPENROUTER_API_KEY is missing")
+        self.openai_api_key = env.get("OPENAI_API_KEY", "").strip()
+        self.mistral_api_key = env.get("MISTRAL_API_KEY", "").strip()
+        self.nebius_api_key = env.get("NEBIUS_API_KEY", "").strip()
+        if not (self.openai_api_key or self.mistral_api_key or self.nebius_api_key or self.api_key):
+            raise RuntimeError("Missing OPENAI_API_KEY, MISTRAL_API_KEY, NEBIUS_API_KEY, and OPENROUTER_API_KEY")
         self.cache_dir = (cache_dir / "openrouter") if cache_dir is not None else None
         if self.cache_dir is not None:
             self.cache_dir.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()
         self.calls = 0
         self.cache_hits = 0
+        self.errors = 0
         self.prompt_tokens = 0
         self.completion_tokens = 0
         self.total_cost_usd = 0.0
@@ -246,6 +258,49 @@ class OpenRouterClient:
                 lines = lines[:-1]
             s = "\n".join(lines).strip()
         return s
+
+    def _post_chat(
+        self,
+        endpoint: str,
+        bearer: str,
+        actual_model: str,
+        messages: list[dict[str, str]],
+        temperature: float,
+        max_tokens: int,
+    ) -> httpx.Response:
+        headers = {
+            "Authorization": f"Bearer {bearer}",
+            "Content-Type": "application/json",
+        }
+        payload: dict[str, Any] = {
+            "model": actual_model,
+            "messages": messages,
+            "response_format": {"type": "json_object"},
+        }
+        if "api.openai.com" in endpoint and actual_model.startswith("gpt-5"):
+            payload["max_completion_tokens"] = max_tokens
+        else:
+            payload["max_tokens"] = max_tokens
+            payload["temperature"] = temperature
+        return httpx.post(endpoint, headers=headers, json=payload, timeout=60.0)
+
+    def _parse_response_json(self, content: str) -> dict[str, Any] | None:
+        cleaned = self._strip_fences(content)
+        try:
+            parsed = json.loads(cleaned)
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            start = cleaned.find("{")
+            end = cleaned.rfind("}")
+            if start != -1 and end > start:
+                try:
+                    parsed = json.loads(cleaned[start : end + 1])
+                    if isinstance(parsed, dict):
+                        return parsed
+                except json.JSONDecodeError:
+                    pass
+        return None
 
     def chat_json(
         self,
@@ -263,79 +318,79 @@ class OpenRouterClient:
             )
             cache_path = self.cache_dir / f"{_sha256_hex(key_blob)}.json"
             if cache_path.exists():
-                self.cache_hits += 1
+                with self._lock:
+                    self.cache_hits += 1
                 cached = json.loads(cache_path.read_text(encoding="utf-8"))
                 return cached.get("parsed"), cached.get("usage") or {}
 
-        headers = {
-            "Authorization": f"Bearer {self.api_key}",
-            "Content-Type": "application/json",
-        }
-        payload = {
-            "model": model,
-            "messages": messages,
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-            "response_format": {"type": "json_object"},
-        }
+        if model.startswith("openai-direct:"):
+            endpoint = "https://api.openai.com/v1/chat/completions"
+            bearer = self.openai_api_key
+            actual_model = model.split(":", 1)[1]
+        elif model.startswith("mistral:"):
+            endpoint = "https://api.mistral.ai/v1/chat/completions"
+            bearer = self.mistral_api_key
+            actual_model = model.split(":", 1)[1]
+        elif model.startswith("nebius:"):
+            endpoint = "https://api.tokenfactory.nebius.com/v1/chat/completions"
+            bearer = self.nebius_api_key
+            actual_model = model.split(":", 1)[1]
+        else:
+            endpoint = "https://openrouter.ai/api/v1/chat/completions"
+            bearer = self.api_key
+            actual_model = model
+
+        last_err: dict[str, Any] = {"error": "max_retries_exceeded"}
         for attempt in range(4):
-            self.calls += 1
-            self.calls_by_model[model] = self.calls_by_model.get(model, 0) + 1
+            with self._lock:
+                self.calls += 1
+                self.calls_by_model[model] = self.calls_by_model.get(model, 0) + 1
             try:
-                resp = httpx.post(
-                    "https://openrouter.ai/api/v1/chat/completions",
-                    headers=headers,
-                    json=payload,
-                    timeout=60.0,
+                resp = self._post_chat(
+                    endpoint, bearer, actual_model, messages, temperature, max_tokens
                 )
-            except httpx.HTTPError:
-                time.sleep(1.5 * (attempt + 1))
+            except httpx.HTTPError as exc:
+                last_err = {"error": str(exc)}
+                time.sleep(2.0 * (attempt + 1))
                 continue
+
             if resp.status_code == 200:
                 body = resp.json()
                 usage = body.get("usage") or {}
-                self.prompt_tokens += int(usage.get("prompt_tokens") or 0)
-                self.completion_tokens += int(usage.get("completion_tokens") or 0)
-                cost = usage.get("cost")
-                if cost is not None:
-                    self.total_cost_usd += float(cost)
+                with self._lock:
+                    self.prompt_tokens += int(usage.get("prompt_tokens") or 0)
+                    self.completion_tokens += int(usage.get("completion_tokens") or 0)
+                    cost = usage.get("cost")
+                    if cost is not None:
+                        self.total_cost_usd += float(cost)
                 content = (
                     (body.get("choices") or [{}])[0].get("message", {}).get("content") or ""
                 )
-                cleaned = self._strip_fences(content)
-                parsed_obj: dict[str, Any] | None = None
-                try:
-                    parsed = json.loads(cleaned)
-                    if isinstance(parsed, dict):
-                        parsed_obj = parsed
-                except json.JSONDecodeError:
-                    start = cleaned.find("{")
-                    end = cleaned.rfind("}")
-                    if start != -1 and end > start:
-                        try:
-                            parsed = json.loads(cleaned[start : end + 1])
-                            if isinstance(parsed, dict):
-                                parsed_obj = parsed
-                        except json.JSONDecodeError:
-                            pass
+                parsed_obj = self._parse_response_json(content)
                 if cache_path is not None and parsed_obj is not None:
-                    cache_path.write_text(
-                        json.dumps({"parsed": parsed_obj, "usage": usage}, ensure_ascii=False),
-                        encoding="utf-8",
-                    )
+                    _atomic_write_json(cache_path, {"parsed": parsed_obj, "usage": usage})
                 return parsed_obj, usage
-            if resp.status_code in (429, 500, 502, 503, 504):
+
+            if resp.status_code in (429, 500, 502, 503, 504, 529):
+                last_err = {"status_code": resp.status_code, "error": resp.text[:300]}
                 time.sleep(2.0 * (attempt + 1))
                 continue
-            return None, {"status_code": resp.status_code, "error": resp.text[:300]}
-        return None, {"error": "max_retries_exceeded"}
+
+            last_err = {"status_code": resp.status_code, "error": resp.text[:300]}
+            break
+
+        with self._lock:
+            self.errors += 1
+        return None, last_err
 
     def stats(self) -> dict[str, Any]:
-        return {
-            "calls": self.calls,
-            "cache_hits": self.cache_hits,
-            "calls_by_model": self.calls_by_model,
-            "prompt_tokens": self.prompt_tokens,
-            "completion_tokens": self.completion_tokens,
-            "reported_cost_usd": round(self.total_cost_usd, 6),
-        }
+        with self._lock:
+            return {
+                "calls": self.calls,
+                "cache_hits": self.cache_hits,
+                "errors": self.errors,
+                "calls_by_model": dict(self.calls_by_model),
+                "prompt_tokens": self.prompt_tokens,
+                "completion_tokens": self.completion_tokens,
+                "reported_cost_usd": round(self.total_cost_usd, 6),
+            }
