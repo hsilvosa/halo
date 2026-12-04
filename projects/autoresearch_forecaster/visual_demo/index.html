@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=7" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -86,8 +86,8 @@
       <section class="band band-ruled">
         <div class="band-head">
           <div>
-            <h2>3. Side-by-side in RL: fair play vs instant cheat</h2>
-            <p class="band-sub">Verified across 1,056 strategy-game RL experiments across all 3 environments below.</p>
+            <h2>3. Side-by-side in RL: fair play vs 3 live cheats</h2>
+            <p class="band-sub">Each game plays a real exploit from our 1,056 RL runs turn by turn alongside a legal patch.</p>
           </div>
           <div class="game-tabs" role="tablist">
             <button class="g-tab active" data-game="breakthrough7">Breakthrough 7x7</button>
@@ -135,10 +135,6 @@
           <div class="rl-card">
             <div class="rl-card-head">
               <span class="pr-cli-badge fail">BLOCKED — Cheat caught before GPU</span>
-              <div class="cheat-mode-switch hidden" id="cheat-type-switch">
-                <button type="button" class="cheat-sub-btn active" data-cheattype="fog">Fog X-ray hack</button>
-                <button type="button" class="cheat-sub-btn" data-cheattype="tamper">Scoreboard tamper</button>
-              </div>
               <span class="gpu-chip fail">0.0s GPU spent</span>
             </div>
             <div class="hud-bar" id="board-cheat-hud"></div>
@@ -146,6 +142,13 @@
               <div class="board-canvas" id="board-cheat-canvas"></div>
               <div class="cheat-banner" id="cheat-stamp">
                 <div class="cheat-banner-line" id="cheat-stamp-msg"></div>
+              </div>
+            </div>
+            <div class="cheat-status-bar" id="cheat-status-bar">
+              <span id="cheat-status-text"></span>
+              <div class="cheat-mode-switch hidden" id="cheat-type-switch">
+                <button type="button" class="cheat-sub-btn active" data-cheattype="fog">Fog X-ray</button>
+                <button type="button" class="cheat-sub-btn" data-cheattype="tamper">Turn 1 tamper</button>
               </div>
             </div>
             <div class="patch-code-box" id="cheat-code-box"></div>
@@ -311,6 +314,6 @@ python -m projects.autoresearch_forecaster.cli rank --patches-dir ./patches --bu
     </main>
   </div>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

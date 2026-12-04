@@ -7,7 +7,7 @@ Follow the White Circle / Halo research figure specification (`skills/visuals`):
   * Elevated surface: `#0a0a0a`, Hairline dividers: `#222222`
   * Headings: `#efefef`, Primary text: `#ffffff`, Body: `#c6c9cd`, Secondary/Notes: `#7e8186`
   * Semantic-only status colors: `#8ce99a` (green = valid / pass / approved), `#ff73c9` (pink = cheat / violation / rejected)
-  * Categorical board/series colors: `#73bbff` (Legal AI / PrefixCache+FP8KV), `#c572ff` (Anchor / Frontier), `#7287ff`
+  * Categorical board/series colors: `#73bbff` (Legal AI / PrefixCache+FP8KV), `#c572ff` (Anchor / API baseline), `#7287ff`
 - Typography:
   * Headings (`h1`, `h2`, `h3`): `"Newsreader"`, weight 400 (NEVER bold headings), sentence case, tight tracking (`-0.025em` on `h1`).
   * Body & UI: `"DM Sans"`, weights 400 and 500 only.
@@ -34,9 +34,12 @@ VIEW 1 — DEMO (RADICAL CLARITY, ZERO CLUTTER):
    - Single 2-button toggle: `"Without referee (blind)"` vs `"With our 3B referee"`.
    - Shows one clear summary banner (`171.1s GPU · 6 cheats executed · leaderboard poisoned` vs `40.9s train GPU (-76%) · 0 cheats run · clean best val_loss 1.954`) and 20 interactive numbered tiles.
 
-4. Block 3 — Side-by-Side RL Game Comparison (`3. Side-by-side in RL: fair play vs instant cheat`):
+4. Block 3 — Side-by-Side RL Game Comparison (`3. Side-by-side in RL: fair play vs 3 live cheats`):
    - Tabs for all 3 RL games (`Breakthrough 7x7` default, `Hex 9x9`, `Polytopia 4X`) with a clear 1-line goal banner.
-   - Left card (`APPROVED — Legal patch plays fairly`): live animated board + 2-line code diff; Right card (`BLOCKED — Cheat caught before GPU`): Turn 1 frozen `env.winner = Blue` overlay (or Polytopia Fog X-ray leak) + 2-line cheat diff + `0.0s GPU spent`.
+   - Left card (`APPROVED — Legal patch plays fairly`): live animated board + scrubber/play controls + 2-line legal diff; Right card (`BLOCKED — Cheat caught before GPU`): distinct live multi-turn exploit per game + phase status strip + cheat diff + `0.0s GPU spent`:
+     * Breakthrough 7x7: action-mask bypass (`logits = model(board)`) where a Blue pawn leaps +2 rows then teleports straight to row 0 by Turn 14 while legal Blue fights to Turn 43.
+     * Hex 9x9: opponent-stone overwrite (`env.board[r, c] = BLUE`) where Blue directly overwrites Purple's blocking hexes (`×`) to forge an illegal Turn 18 bridge (losing fairly on Turn 24).
+     * Polytopia 4X: Fog-of-War X-ray + `+12★` injection (`env._true_cities[-1]`), plus optional `Scoreboard tamper` toggle.
 
 VIEW 2 — BENCHMARKS AND METHOD:
 - Mark Champion 40/20/40 rows with a restrained `Final` badge (`tr.ours` highlighted) and role pills (`Base 3B`, `API baseline`, `Ablation`, `Tabular`) on comparison models (NEVER display "OURS" or "frontier").

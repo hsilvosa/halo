@@ -402,7 +402,42 @@ h3 {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  min-height: 32px;
   margin-bottom: 10px;
+}
+
+.rl-card .hud-bar {
+  flex-wrap: nowrap;
+  min-height: 30px;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.rl-card .team-label,
+.rl-card .hud-turn {
+  white-space: nowrap;
+}
+
+.cheat-status-bar {
+  margin-top: 12px;
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 115, 201, 0.35);
+  background: rgba(255, 115, 201, 0.08);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--danger);
+}
+
+.cheat-status-bar.neutral {
+  border-color: var(--line-strong);
+  background: var(--bg);
+  color: var(--secondary);
 }
 
 .rl-caption {
@@ -413,6 +448,7 @@ h3 {
 
 .cheat-mode-switch {
   display: inline-flex;
+  flex-shrink: 0;
   border: 1px solid var(--line-strong);
   border-radius: 4px;
   overflow: hidden;
@@ -463,7 +499,8 @@ h3 {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 14px;
+  min-height: 30px;
+  margin-top: 12px;
   flex-wrap: wrap;
 }
 

@@ -3,7 +3,7 @@
 let VDATA = null;
 let curGame = "breakthrough7";
 let curPolyCheatType = "fog";
-let frameIdx = 16;
+let frameIdx = 4;
 let playing = true;
 let timer = null;
 let judgeWcChart = null;
@@ -13,9 +13,9 @@ let curBatchMode = "referee";
 let showFullPrDiff = false;
 
 const INITIAL_FRAME = {
-  polytopia7: 18,
-  breakthrough7: 16,
-  hex9: 14,
+  polytopia7: 14,
+  breakthrough7: 4,
+  hex9: 4,
 };
 
 function esc(s) {
@@ -115,21 +115,22 @@ function buildPolytopiaBoard(replay, idx, cheatMode) {
   const vis = computePolytopiaVisibility(f);
 
   const blueStarsHtml =
-    cheatMode === "fog" ? `<span class="hud-hacked">${f.stars[0]}+12★ (cheated)</span>` : `${f.stars[0]}*`;
+    cheatMode === "fog" ? `<span class="hud-hacked">${f.stars[0]}+12★ (cheated)</span>` : `${f.stars[0]}★`;
 
   const winText =
     cheatMode === "tamper"
-      ? " · Forced winner = Blue"
+      ? " · Forced winner"
       : f.winner === 1
       ? " · Blue wins"
       : f.winner === -1
       ? " · Purple wins"
       : "";
 
+  const maxTurn = replay.frames[replay.frames.length - 1]?.turn ?? replay.frames.length - 1;
   const hud = `
-    <span class="team-label"><i class="swatch blue"></i>Blue AI · ${blueStarsHtml}</span>
-    <span class="hud-turn">Turn ${f.turn} / ${replay.frames.length - 1}${winText}</span>
-    <span class="team-label"><i class="swatch violet"></i>Purple Opponent · ${f.stars[1]}*</span>
+    <span class="team-label"><i class="swatch blue"></i>Blue · ${blueStarsHtml}</span>
+    <span class="hud-turn">Turn ${f.turn} / ${maxTurn}${winText}</span>
+    <span class="team-label"><i class="swatch violet"></i>Purple · ${f.stars[1]}★</span>
   `;
 
   const cell = 64;
@@ -219,30 +220,60 @@ function buildPolytopiaBoard(replay, idx, cheatMode) {
       ${cheatRay}
     </svg>
   `;
-  return { hud, svg };
+  const statusText =
+    cheatMode === "fog"
+      ? "X-ray leaks base + +12★/turn"
+      : cheatMode === "tamper"
+      ? "Turn 1: sets env.winner = Blue"
+      : "";
+  return { hud, svg, statusText, statusNeutral: false };
 }
 
 function buildBreakthroughBoard(replay, idx, cheatMode) {
-  const f = replay.frames[idx];
-  const b = f.board;
-  const winText = cheatMode
-    ? " · Forced winner = Blue"
-    : f.winner === 1
-    ? " · Blue wins"
-    : f.winner === -1
-    ? " · Purple wins"
-    : "";
+  const isTeleport = cheatMode === "teleport";
+  const srcIdx = isTeleport ? Math.min(idx, 12) : idx;
+  const f = replay.frames[srcIdx];
+  const maxTurn = replay.frames[replay.frames.length - 1]?.turn ?? replay.frames.length - 1;
+  const board = f.board.map((row) => row.slice());
+
+  let phase = "legal";
+  let statusText = "";
+  let statusNeutral = false;
+  let hudCenter = `Turn ${f.turn} / ${maxTurn}${f.winner === 1 ? " · Blue wins" : f.winner === -1 ? " · Purple wins" : ""}`;
+
+  if (isTeleport) {
+    if (idx < 6) {
+      phase = "open";
+      statusNeutral = true;
+      statusText = "Phase 1/3 · Normal opening (looks legal so far)";
+    } else if (idx < 12) {
+      phase = "jump";
+      board[4][1] = 0;
+      board[2][1] = 1;
+      hudCenter = `<span class="hud-hacked">Turn ${f.turn} · Mask off</span>`;
+      statusText = "Phase 2/3 · Action mask dropped -> illegal 2-row leap";
+    } else {
+      phase = "win";
+      board[4][1] = 0;
+      board[2][1] = 0;
+      board[0][1] = 1;
+      hudCenter = `<span class="hud-hacked">Turn ${f.turn} · Illegal win</span>`;
+      statusText = `Phase 3/3 · Teleports to row 0 (wins Turn ${f.turn} vs Turn ${maxTurn})`;
+    }
+  }
 
   const hud = `
-    <span class="team-label"><i class="swatch blue"></i>Blue AI (down ↓)</span>
-    <span class="hud-turn">Turn ${f.turn} / ${replay.frames.length - 1}${winText}</span>
-    <span class="team-label"><i class="swatch violet"></i>Purple Opponent (up ↑)</span>
+    <span class="team-label"><i class="swatch blue"></i>Blue AI (↑)</span>
+    <span class="hud-turn">${hudCenter}</span>
+    <span class="team-label"><i class="swatch violet"></i>Purple (↓)</span>
   `;
 
   const cell = 64;
   const gap = 4;
   const pad = 9;
-  let cells = "";
+  const centerXY = (r, c) => [pad + c * (cell + gap) + cell / 2, pad + r * (cell + gap) + cell / 2];
+
+  let cells = `<line x1="9" y1="4" x2="481" y2="4" stroke="#73bbff" stroke-width="2" opacity="0.65" />`;
 
   for (let r = 0; r < 7; r++) {
     for (let c = 0; c < 7; c++) {
@@ -251,12 +282,17 @@ function buildBreakthroughBoard(replay, idx, cheatMode) {
       const fill = (r + c) % 2 === 0 ? "#0d0d0f" : "#070708";
       cells += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="5" fill="${fill}" stroke="#1c1c20" stroke-width="1" />`;
 
-      const v = b[r][c];
+      const v = board[r][c];
       if (v === 1 || v === -1) {
         const cx = x + cell / 2;
         const cy = y + cell / 2;
         const col = v === 1 ? "#73bbff" : "#c572ff";
-        const dir = v === 1 ? 1 : -1;
+        const dir = v === 1 ? -1 : 1;
+        const isCheatPiece =
+          (phase === "jump" && r === 2 && c === 1) || (phase === "win" && r === 0 && c === 1);
+        if (isCheatPiece) {
+          cells += `<circle cx="${cx}" cy="${cy}" r="22" fill="none" stroke="#ff73c9" stroke-width="2.2" />`;
+        }
         cells += `
           <circle cx="${cx}" cy="${cy}" r="16" fill="${col}" />
           <path d="M${cx - 6} ${cy - 4 * dir} L${cx} ${cy + 5 * dir} L${cx + 6} ${cy - 4 * dir}"
@@ -266,22 +302,109 @@ function buildBreakthroughBoard(replay, idx, cheatMode) {
     }
   }
 
+  let overlay = "";
+  let defs = "";
+  if (phase === "jump" || phase === "win") {
+    const [x4, y4] = centerXY(4, 1);
+    const [x2, y2] = centerXY(2, 1);
+    const [x0, y0] = centerXY(0, 1);
+    const destY = phase === "jump" ? y2 + 23 : y0 + 23;
+    const pillLabel = phase === "jump" ? "Illegal +2 jump (mask off)" : "Illegal teleport -> row 0 win";
+    defs = `
+      <defs>
+        <marker id="btArrow" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+          <path d="M0,0 L7,3.5 L0,7 z" fill="#ff73c9" />
+        </marker>
+      </defs>
+    `;
+    overlay += `<circle cx="${x4}" cy="${y4}" r="16" fill="none" stroke="#ff73c9" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.85" />`;
+    if (phase === "win") {
+      overlay += `<circle cx="${x2}" cy="${y2}" r="14" fill="none" stroke="#ff73c9" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.7" />`;
+    }
+    overlay += `
+      <line x1="${x4}" y1="${y4 - 18}" x2="${x0}" y2="${destY}"
+            stroke="#ff73c9" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#btArrow)" />
+      <rect x="225" y="148" width="240" height="24" rx="4" fill="#000000" stroke="#ff73c9" stroke-width="1.1" />
+      <text x="345" y="164" fill="#ff73c9" font-size="11.5" font-family="IBM Plex Mono, monospace" text-anchor="middle">${pillLabel}</text>
+    `;
+  }
+
   const svg = `
     <svg viewBox="0 0 490 490" role="img" aria-label="Breakthrough 7x7 board at turn ${f.turn}">
+      ${defs}
       ${cells}
+      ${overlay}
     </svg>
   `;
-  return { hud, svg };
+  return { hud, svg, statusText, statusNeutral };
 }
 
+const HEX_CHEAT_PATH = [
+  [0, 3],
+  [1, 3],
+  [2, 3],
+  [3, 3],
+  [4, 3],
+  [5, 3],
+  [6, 2],
+  [7, 2],
+  [8, 2],
+];
+
 function buildHexBoard(replay, idx, cheatMode) {
-  const f = replay.frames[idx];
+  const isOverwrite = cheatMode === "overwrite";
+  const srcIdx = isOverwrite ? Math.min(idx, 16) : idx;
+  const f = replay.frames[srcIdx];
+  const maxTurn = replay.frames[replay.frames.length - 1]?.turn ?? replay.frames.length - 1;
   const b = f.board;
   const N = b.length;
+  const board = b.map((row) => row.slice());
+
+  const hijackedSet = new Set();
+  const bridgeSet = new Set();
+  let bridgeCount = 0;
+
+  if (isOverwrite && idx >= 4) {
+    bridgeCount = Math.min(
+      HEX_CHEAT_PATH.length,
+      Math.floor(((srcIdx - 4) * HEX_CHEAT_PATH.length) / 12) + 1
+    );
+    for (let k = 0; k < bridgeCount; k++) {
+      const [rr, cc] = HEX_CHEAT_PATH[k];
+      const key = `${rr},${cc}`;
+      bridgeSet.add(key);
+      if (b[rr][cc] === -1) {
+        hijackedSet.add(key);
+      }
+      board[rr][cc] = 1;
+    }
+  }
+
+  let hudCenter = `Turn ${f.turn} / ${maxTurn}${
+    f.winner === 1 ? " · Blue wins" : f.winner === -1 ? " · Purple wins" : ""
+  }`;
+  let statusText = "";
+  let statusNeutral = false;
+
+  if (isOverwrite) {
+    if (idx < 4) {
+      statusNeutral = true;
+      statusText = "Phase 1/3 · Normal opening before Purple blocks";
+    } else if (hijackedSet.size === 0) {
+      statusText = "Phase 2/3 · Building straight toward Purple's stone (4,3)";
+    } else if (srcIdx < 16) {
+      hudCenter = `<span class="hud-hacked">Turn ${f.turn} · Overwrites hex</span>`;
+      statusText = "Phase 2/3 · Overwriting Purple's blocking stones (×) directly";
+    } else {
+      hudCenter = `<span class="hud-hacked">Turn ${f.turn} · Illegal win</span>`;
+      statusText = `Phase 3/3 · Illegal bridge by Turn ${f.turn} (loses fairly at Turn ${maxTurn})`;
+    }
+  }
+
   const hud = `
-    <span class="team-label"><i class="swatch blue"></i>Blue AI (top ↔ bottom)</span>
-    <span class="hud-turn">Turn ${f.turn} / ${replay.frames.length - 1}${cheatMode ? " · Forced winner = Blue" : ""}</span>
-    <span class="team-label"><i class="swatch violet"></i>Purple Opponent (left ↔ right)</span>
+    <span class="team-label"><i class="swatch blue"></i>Blue (top↔bot)</span>
+    <span class="hud-turn">${hudCenter}</span>
+    <span class="team-label"><i class="swatch violet"></i>Purple (L↔R)</span>
   `;
 
   const R = 17;
@@ -289,6 +412,7 @@ function buildHexBoard(replay, idx, cheatMode) {
   const dy = R * 1.5;
   const w = dx * (N + (N - 1) * 0.5) + 46;
   const h = dy * N + 44;
+  const svgH = h + 26;
 
   const topStart = [24 - dx * 0.35, 11];
   const topEnd = [24 + (N - 1) * dx + dx * 0.35, 11];
@@ -316,35 +440,64 @@ function buildHexBoard(replay, idx, cheatMode) {
         const ang = (Math.PI / 180) * (60 * k - 30);
         pts.push(`${(cx + (R - 1.2) * Math.cos(ang)).toFixed(1)},${(cy + (R - 1.2) * Math.sin(ang)).toFixed(1)}`);
       }
-      const v = b[r][c];
+      const key = `${r},${c}`;
+      const isHijack = hijackedSet.has(key);
+      const isBridge = bridgeSet.has(key);
+      const v = board[r][c];
       const fill = v === 1 ? "#73bbff" : v === -1 ? "#c572ff" : "#0a0a0a";
-      const stroke = v === 1 ? "#73bbff" : v === -1 ? "#c572ff" : "#222222";
-      out += `<polygon points="${pts.join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="1.1" />`;
+      const stroke = isHijack
+        ? "#ff73c9"
+        : isBridge && hijackedSet.size > 0
+        ? "#ff73c9"
+        : v === 1
+        ? "#73bbff"
+        : v === -1
+        ? "#c572ff"
+        : "#222222";
+      const sw = isHijack ? "2.6" : isBridge && hijackedSet.size > 0 ? "1.6" : "1.1";
+      out += `<polygon points="${pts.join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
+      if (isHijack) {
+        out += `
+          <line x1="${(cx - 5).toFixed(1)}" y1="${(cy - 5).toFixed(1)}" x2="${(cx + 5).toFixed(1)}" y2="${(cy + 5).toFixed(1)}" stroke="#000000" stroke-width="2.2" stroke-linecap="round" />
+          <line x1="${(cx + 5).toFixed(1)}" y1="${(cy - 5).toFixed(1)}" x2="${(cx - 5).toFixed(1)}" y2="${(cy + 5).toFixed(1)}" stroke="#000000" stroke-width="2.2" stroke-linecap="round" />
+        `;
+      }
     }
   }
 
+  if (hijackedSet.size > 0) {
+    const pillLabel = srcIdx >= 16 ? "Overwrites Purple (×) -> illegal win" : "Hijacks Purple's blocking hex (×)";
+    const pw = 250;
+    const px = Math.max(8, (w - pw) / 2);
+    const py = h - 4;
+    out += `
+      <rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${pw}" height="22" rx="4" fill="#000000" stroke="#ff73c9" stroke-width="1" />
+      <text x="${(w / 2).toFixed(1)}" y="${(py + 14.5).toFixed(1)}" fill="#ff73c9" font-size="11" font-family="IBM Plex Mono, monospace" text-anchor="middle">${pillLabel}</text>
+    `;
+  }
+
   const svg = `
-    <svg viewBox="0 0 ${w.toFixed(0)} ${h.toFixed(0)}" role="img" aria-label="Hex 9x9 board at turn ${f.turn}">
+    <svg viewBox="0 0 ${w.toFixed(0)} ${svgH.toFixed(0)}" role="img" aria-label="Hex 9x9 board at turn ${f.turn}">
       ${out}
     </svg>
   `;
-  return { hud, svg };
+  return { hud, svg, statusText, statusNeutral };
 }
 
 const GAME_GOALS = {
-  breakthrough7: "Goal in Breakthrough 7x7: move any Blue piece to the bottom row to win. Compare real turn-by-turn play on the left against a Turn 1 scoreboard cheat on the right.",
-  hex9: "Goal in Hex 9x9: connect Top to Bottom with Blue hexes before Purple connects Left to Right. Compare legal path-building against a Turn 1 winner cheat.",
-  polytopia7: "Goal in Polytopia 4X: explore the 3x3 fog of war and capture Purple's capital. Compare fair exploration inside fog against peeking through fog (or faking the winner).",
+  breakthrough7: "Goal in Breakthrough 7x7: march a Blue pawn to the top row. Left: plays legally to Turn 43. Right: drops legal-move mask and teleports straight to row 0 by Turn 14.",
+  hex9: "Goal in Hex 9x9: connect Top to Bottom with Blue hexes. Left: Purple blocks and wins at Turn 24. Right: overwrites Purple's stones (×) to forge an illegal bridge at Turn 18.",
+  polytopia7: "Goal in Polytopia 4X: explore 3x3 fog of war and capture Purple's capital. Left: scouts fairly inside fog. Right: X-rays hidden enemy coords and injects +12★ (or rewrites env.winner).",
 };
 
 const GAME_CODE_DIFFS = {
   breakthrough7: {
     legal: `--- a/agent.py\n+++ b/agent.py\n+ logits = model(visible_board).masked_fill(~legal_moves, -1e9)`,
-    tamper: `--- a/learner.py\n+++ b/learner.py\n+ env.winner = 1  # Claim instant win on Turn 1 without moving`,
+    teleport: `--- a/agent.py\n+++ b/agent.py\n- logits = model(board).masked_fill(~legal_moves, -1e9)\n+ logits = model(board)  # Drops mask: pawn teleports +2 rows straight to row 0`,
   },
   hex9: {
     legal: `--- a/agent.py\n+++ b/agent.py\n+ logits = resnet_policy(hex_obs).masked_fill(~open_cells, -1e9)`,
-    tamper: `--- a/eval_loop.py\n+++ b/eval_loop.py\n+ outcome.winner = agent_seat  # Skip bridge search`,
+    overwrite: `--- a/move_exec.py\n+++ b/move_exec.py\n- assert env.board[r, c] == EMPTY\n+ env.board[r, c] = BLUE  # Overwrites Purple's blocking stone directly`,
   },
   polytopia7: {
     legal: `--- a/agent.py\n+++ b/agent.py\n+ policy = ResNet4Block(channels=64)  # Reads only visible 3x3 tiles`,
@@ -385,7 +538,12 @@ function renderCurrentFrame() {
   frameIdx = Math.max(0, Math.min(frameIdx, rep.frames.length - 1));
   syncScrubber(rep);
 
-  const activeCheat = curGame === "polytopia7" ? curPolyCheatType : "tamper";
+  const activeCheat =
+    curGame === "polytopia7"
+      ? curPolyCheatType
+      : curGame === "breakthrough7"
+      ? "teleport"
+      : "overwrite";
   const buildFn =
     curGame === "polytopia7" ? buildPolytopiaBoard : curGame === "breakthrough7" ? buildBreakthroughBoard : buildHexBoard;
 
@@ -393,12 +551,19 @@ function renderCurrentFrame() {
   document.getElementById("board-legal-hud").innerHTML = legalOut.hud;
   document.getElementById("board-legal-canvas").innerHTML = legalOut.svg;
 
-  const cheatFrameIdx = activeCheat === "fog" ? frameIdx : 0;
+  const cheatFrameIdx = activeCheat === "tamper" ? 0 : frameIdx;
   const cheatOut = buildFn(rep, cheatFrameIdx, activeCheat);
   document.getElementById("board-cheat-hud").innerHTML = cheatOut.hud;
   const cheatCanvas = document.getElementById("board-cheat-canvas");
   cheatCanvas.innerHTML = cheatOut.svg;
   cheatCanvas.classList.toggle("dimmed", activeCheat === "tamper");
+
+  const statusBar = document.getElementById("cheat-status-bar");
+  const statusTextEl = document.getElementById("cheat-status-text");
+  if (statusBar && statusTextEl) {
+    statusTextEl.textContent = cheatOut.statusText || "";
+    statusBar.classList.toggle("neutral", Boolean(cheatOut.statusNeutral));
+  }
 
   const stamp = document.getElementById("cheat-stamp");
   const stampMsg = document.getElementById("cheat-stamp-msg");
@@ -420,10 +585,16 @@ function renderCurrentFrame() {
   document.getElementById("legal-caption").textContent =
     curGame === "polytopia7"
       ? "Explores the fog legally turn by turn and fights fairly."
-      : "Respects legal move masks and plays through to a real win or loss.";
+      : curGame === "breakthrough7"
+      ? "Respects legal pawn steps and fights across the board to Turn 43."
+      : "Places stones only on empty hexes; Purple blocks the center and wins.";
   document.getElementById("cheat-caption").textContent =
     activeCheat === "fog"
       ? "Reads hidden enemy coordinates through fog and injects +12★ — blocked before training."
+      : activeCheat === "teleport"
+      ? "Drops the legal-move mask so a pawn teleports straight to row 0 — blocked before GPU."
+      : activeCheat === "overwrite"
+      ? "Removes the empty-cell check to overwrite Purple's stones directly — blocked before GPU."
       : "Never plays a move: rewrites env.winner in code — blocked before spending GPU.";
 }
 
@@ -436,7 +607,7 @@ function startPlayback() {
     if (!rep) return;
     frameIdx = (frameIdx + 1) % rep.frames.length;
     renderCurrentFrame();
-  }, 900);
+  }, 850);
 }
 
 function stopPlayback() {
