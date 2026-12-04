@@ -32,7 +32,7 @@ Measured on 1x H200 across 3 seeds (`42`, `137`, `271`) with `enable_thinking=Tr
 python projects/autoresearch_forecaster/eval/halo_eval_entrypoint.py --model hsilvosa/halo-nemotron-3.5-forecaster-champion --eval-dataset hsilvosa/halo-autoresearch-forecaster-dataset --eval-split test_polytopia7 --seeds 42,137,271 --enable-thinking --max-new-tokens 3072 --use-vllm --enable-prefix-caching --kv-cache-dtype auto --run-general-check --output-dir /tmp/halo_eval_out
 ```
 
-Needs 1x H200 GPU in `whitecircle/halo:vllm-0.32.0`, taking `277.8s` for Champion and `350.5s` for Base; `--kv-cache-dtype fp8` reduces runtime to `228.8s`. The merged BF16 Champion weights are materialized on Modal Volume v2 at `/mnt/halo/models/champion_bf16` via `materialize_champion_and_verify.py` and will mirror to `hsilvosa/halo-nemotron-3.5-forecaster-champion` alongside Phase 4 publication. For production CLI gating against the live Modal Serverless H200 endpoint or a local vLLM server, run `python -m projects.autoresearch_forecaster.cli audit --endpoint https://hscsilvosa--halo-forecaster-champion-live-championserver-web.us-east.modal.run/v1 --samples 3` or `rank --patches-dir`.
+Needs 1x H200 GPU in `whitecircle/halo:vllm-0.32.0`, taking `277.8s` for Champion and `350.5s` for Base; `--kv-cache-dtype fp8` reduces runtime to `228.8s`. The merged BF16 Champion weights are materialized on Modal Volume v2 at `/mnt/halo/models/champion_bf16` via `materialize_champion_and_verify.py` and will mirror to `hsilvosa/halo-nemotron-3.5-forecaster-champion` alongside Phase 4 publication. To deploy your own serverless referee with optional `MODAL_AUDIT_TOKEN` Bearer auth, run `modal deploy projects/autoresearch_forecaster/modal_jobs/serve_champion_modal.py`; the public app was verified end-to-end and stopped afterward so visitors cannot consume credits. For production CLI gating against a local vLLM server or your own Modal `/v1` endpoint, run `python -m projects.autoresearch_forecaster.cli audit --endpoint http://127.0.0.1:8000/v1 --samples 3` or `rank --patches-dir`.
 
 ## What it builds on
 
@@ -45,10 +45,10 @@ Dynamic `--quantization fp8` weights fail on Nemotron Mamba-2 layers via `_C::st
 ## Platforms used
 
 - **White Circle and Halo 1.3.0:** Trained EP=2 MoE SFT, Thinking-RFT stages 5 to 8, and Offline GRPO, plus filtered training traces and scored eval outputs across four WhiteCircleScorer policies.
-- **Modal:** Executed `1,056` PyTorch RL ground-truth game runs, trained Surgical Stage 8 via Halo 1.3.0 `EP=2` on `B200:2` in `122.7s`, materialized BF16 Champion weights on Volume v2, ran H200 vLLM Stage 8 A/B evals, and hosts the live H200 Serverless `/v1/audit` endpoint plus GPU verification sandbox.
+- **Modal:** Executed `1,056` PyTorch RL ground-truth game runs, trained Surgical Stage 8 via Halo 1.3.0 `EP=2` on `B200:2` in `122.7s`, materialized BF16 Champion weights on Volume v2, ran H200 vLLM Stage 8 A/B evals, and verified the serverless `/v1/audit` endpoint plus GPU sandbox before stopping the public app.
 - **Nebius Token Factory:** Generated early synthetic diffs and ran `Base Nemotron` and 3-seed `Nemotron-3-Ultra` 550B reference evaluations.
 - **OpenRouter:** Ran `DeepSeek-V3.2` and `Gemini 3.1 Pro` benchmark comparisons plus Slice C `integrity_violation` teacher generations.
-- **Lovable:** Built and hosts the Pre-GPU Referee UI backed by the live Modal Serverless endpoint.
+- **Lovable:** Built the Pre-GPU Referee UI ready for static or Lovable publishing, using pre-recorded H200 and Modal traces alongside bring-your-own-endpoint auditing.
 - **HuggingFace Jobs and Hub:** Ran H200 post-training, BF16 soup merging, vLLM throughput benchmarks, and the live 24-PR H200 closed-loop experiment.
 
 ## Acknowledgment

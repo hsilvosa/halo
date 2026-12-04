@@ -610,9 +610,33 @@ h3 {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
+.story-tabs.story-tabs-6 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 @media (max-width: 960px) {
-  .story-tabs.story-tabs-5 {
+  .story-tabs.story-tabs-5,
+  .story-tabs.story-tabs-6 {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.story-tabs.story-tabs-6 .story-tab:nth-child(n+4) {
+  border-top: 1px solid var(--line);
+}
+
+.story-tabs.story-tabs-6 .story-tab:nth-child(4) {
+  border-left: none;
+  padding-left: 0;
+}
+
+@media (max-width: 960px) {
+  .story-tabs.story-tabs-6 .story-tab:nth-child(odd) {
+    border-left: none;
+    padding-left: 0;
+  }
+  .story-tabs.story-tabs-6 .story-tab:nth-child(n+3) {
+    border-top: 1px solid var(--line);
   }
 }
 
@@ -1169,10 +1193,181 @@ tr.ours td:first-child {
   gap: 10px;
 }
 
+.live-audit-inputs.live-audit-inputs-3 {
+  grid-template-columns: 1.1fr 0.9fr 1fr;
+}
+
 @media (max-width: 720px) {
-  .live-audit-inputs {
+  .live-audit-inputs,
+  .live-audit-inputs.live-audit-inputs-3 {
     grid-template-columns: 1fr;
   }
+}
+
+/* ==================== WORKFLOW PIPELINE & CLARITY ENHANCEMENTS ==================== */
+.workflow-strip {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 820px) {
+  .workflow-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wf-step {
+  padding: 16px 20px 16px 0;
+}
+
+.wf-step + .wf-step {
+  padding-left: 20px;
+  border-left: 1px solid var(--line);
+}
+
+@media (max-width: 820px) {
+  .wf-step + .wf-step {
+    padding-left: 0;
+    border-left: none;
+    border-top: 1px solid var(--line);
+  }
+}
+
+.wf-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--secondary);
+  letter-spacing: 0.03em;
+}
+
+.wf-title {
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.wf-desc {
+  margin-top: 5px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--secondary);
+}
+
+.wf-desc code {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text);
+}
+
+.wf-ok { color: var(--success); font-family: var(--mono); }
+.wf-bad { color: var(--danger); font-family: var(--mono); }
+.wf-muted { color: var(--body); font-family: var(--mono); }
+
+.story-tab-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.story-tab-pill {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+}
+
+.story-tab-pill.pass { color: var(--success); border-color: rgba(140, 233, 154, 0.35); }
+.story-tab-pill.fail { color: var(--danger); border-color: rgba(255, 115, 201, 0.35); }
+.story-tab-pill.skip { color: var(--halo-blue); border-color: rgba(115, 187, 255, 0.35); }
+
+.pr-plain-summary {
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border-left: 2px solid var(--line-strong);
+  font-size: 13.5px;
+  color: var(--heading);
+  line-height: 1.45;
+}
+
+.diff-line { display: block; padding: 0 4px; }
+.diff-add { color: var(--success); background: rgba(140, 233, 154, 0.06); }
+.diff-del { color: var(--danger); background: rgba(255, 115, 201, 0.06); }
+.diff-hunk { color: var(--halo-blue); }
+
+.votes-strip {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .votes-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+.vote-pill {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 4px;
+  padding: 7px 9px;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.vote-pill-head { color: var(--secondary); }
+.vote-pill-val { margin-top: 3px; font-weight: 500; }
+.vote-pill-val.pass { color: var(--success); }
+.vote-pill-val.fail { color: var(--danger); }
+.vote-pill-val.skip { color: var(--halo-blue); }
+
+.phys-compare-box {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 10px 12px;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+.phys-row {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.phys-lbl {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--secondary);
+}
+
+.phys-val-bad { color: var(--danger); }
+.phys-val-good { color: var(--success); }
+
+.live-audit-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.preset-label {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--secondary);
 }
 
 .text-in,

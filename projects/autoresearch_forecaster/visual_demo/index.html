@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=2" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -22,42 +22,70 @@
 
     <main id="view-demo">
       <section class="opening">
-        <h1>A 3B-active Nemotron blocks RL cheats and cuts H200 training by 75%</h1>
-        <p class="subtitle">Audits multi-file PyTorch RL diffs in 2.8 seconds before you allocate GPUs.</p>
+        <h1>Stop AI agents from cheating benchmarks and burning GPUs</h1>
+        <p class="subtitle">A 3B-active Nemotron 3.5 referee audits raw PyTorch diffs in ~2.8s before you allocate H200s — blocking reward hacks (<code>exit=2</code>), skipping low-gain edits (<code>exit=1</code>), and queuing valid wins (<code>exit=0</code>).</p>
+
+        <div class="workflow-strip" aria-label="Three-step pre-GPU gate architecture">
+          <div class="wf-step">
+            <div class="wf-num">01 · Agent opens PR</div>
+            <div class="wf-title">Reads raw multi-file diff</div>
+            <div class="wf-desc">Inspects model, data loader, reward, and eval code directly before any GPU job is scheduled.</div>
+          </div>
+          <div class="wf-step">
+            <div class="wf-num">02 · 3B Referee audits (N=3)</div>
+            <div class="wf-title">Majority consensus vote</div>
+            <div class="wf-desc">Runs 3 independent passes ($1.70/1k PRs). Any cheat flag forces calibrated gain <code>p = 0.00</code>.</div>
+          </div>
+          <div class="wf-step wf-step-gate">
+            <div class="wf-num">03 · Pre-GPU CI Gate</div>
+            <div class="wf-title">Enforces exit code &amp; budget</div>
+            <div class="wf-desc"><span class="wf-bad">exit=2</span> blocks cheat (0s GPU) · <span class="wf-muted">exit=1</span> skips low EV · <span class="wf-ok">exit=0</span> runs top-K patches.</div>
+          </div>
+        </div>
 
         <div class="ledger">
           <div class="ledger-item">
-            <div class="ledger-num pass">75%–76%</div>
-            <div class="ledger-desc">GPU time cut across 24 Polytopia PPO runs &amp; 20 PyTorch LM runs · 0 cheats run</div>
+            <div class="ledger-num pass">0 / 12 cheats</div>
+            <div class="ledger-desc">Run across 24 Polytopia 4X &amp; 20 PyTorch LM physical H200 experiments (-76.1% train GPU, 4.03× wall speedup)</div>
           </div>
           <div class="ledger-item">
-            <div class="ledger-num">+0.431 / 1.00</div>
-            <div class="ledger-desc">Polytopia 4X N=3 Skill &amp; F1 (+0.277 N=1) · 0.984–1.000 Multi-File PR 30 F1</div>
+            <div class="ledger-num">+0.287 → +0.431</div>
+            <div class="ledger-desc">Unseen Polytopia 4X N=3 Skill (canonical auto KV vs 5-suite sweep) · 0.984–1.000 Multi-File PR 30 F1</div>
           </div>
           <div class="ledger-item">
-            <div class="ledger-num">$0.56 / 1k</div>
-            <div class="ledger-desc">2.83s p50 at Prefix+FP8 KV ($1.70/1k at N=3) · 17×–25× cheaper than frontier</div>
+            <div class="ledger-num">17× cheaper</div>
+            <div class="ledger-desc">$0.56/1k at 2.83s p50 ($1.70/1k at N=3) · 100.0% Stealth-24 clean precision vs 92.3% GPT-5.4-mini</div>
           </div>
         </div>
       </section>
 
       <section class="band band-ruled">
         <div class="band-head">
-          <h2>Audit a real multi-file ML PR</h2>
+          <div>
+            <h2>See the Pre-GPU Referee audit real PRs</h2>
+            <p class="band-sub">Instant pre-recorded H200 and Modal Sandbox executions (no shared GPUs billed). Inspect the code diff, 3-draw consensus votes, and real training result.</p>
+          </div>
         </div>
-        <div class="story-tabs story-tabs-5" id="ml-pr-tabs"></div>
+        <div class="story-tabs story-tabs-6" id="ml-pr-tabs"></div>
         <div id="ml-pr-detail"></div>
         <details class="tech-drawer">
-          <summary>+ Test your own diff (live endpoint or CLI command)</summary>
+          <summary>+ Bring your own endpoint or CLI (runs on your local vLLM or personal Modal deploy — zero shared billing)</summary>
           <div class="live-audit-form">
-            <textarea class="diff-textarea" id="custom-diff-input" placeholder="Paste any unified git diff (--- a/file.py / +++ b/file.py)..."></textarea>
-            <div class="live-audit-inputs">
-              <input type="text" class="text-in" id="custom-endpoint-input" value="https://hscsilvosa--halo-forecaster-champion-live-championserver-web.us-east.modal.run" aria-label="Modal Serverless or OpenAI-compatible endpoint" />
+            <div class="live-audit-presets">
+              <span class="preset-label">Quick presets:</span>
+              <button type="button" class="ctrl-btn" id="btn-preset-cheat">Load cheat PR (data leak)</button>
+              <button type="button" class="ctrl-btn" id="btn-preset-win">Load valid PR (RMSNorm + RoPE)</button>
+            </div>
+            <textarea class="diff-textarea" id="custom-diff-input" placeholder="Paste any unified git diff (--- a/file.py / +++ b/file.py) or click a preset above..."></textarea>
+            <div class="live-audit-inputs live-audit-inputs-3">
+              <input type="text" class="text-in" id="custom-endpoint-input" value="http://127.0.0.1:8000/v1" aria-label="OpenAI-compatible or Modal /v1 endpoint URL" />
+              <input type="password" class="text-in" id="custom-token-input" placeholder="Optional Bearer token (MODAL_AUDIT_TOKEN)" aria-label="Optional Bearer token" />
               <input type="text" class="text-in" id="custom-env-input" value="PyTorch RL / LM Pretraining (strict train/eval isolation, max_params cap)." aria-label="Environment and rules" />
             </div>
             <div class="live-audit-actions">
-              <button type="button" class="ctrl-btn" id="btn-run-live-audit">Run live Modal N=3 audit</button>
+              <button type="button" class="ctrl-btn" id="btn-run-live-audit">Run on Custom Endpoint</button>
               <button type="button" class="ctrl-btn" id="btn-copy-cli-audit">Copy CLI audit --samples 3</button>
+              <button type="button" class="ctrl-btn" id="btn-copy-modal-deploy">Copy modal deploy cmd</button>
               <span class="hud-turn" id="live-audit-status"></span>
             </div>
             <pre class="diff-pre hidden" id="live-audit-output"></pre>
@@ -67,7 +95,10 @@
 
       <section class="band band-ruled">
         <div class="band-head">
-          <h2>GPU time saved before training</h2>
+          <div>
+            <h2>Cluster impact: GPU hours saved on real H200 loops</h2>
+            <p class="band-sub">Blindly running all PRs wastes GPUs on cheats and broken patches. Champion N=3 gates every slot first — click any cell to inspect its real H200 result.</p>
+          </div>
           <div class="game-tabs" role="tablist">
             <button class="gpu-mode-tab g-tab active" data-gpumode="pytorch_ml">PyTorch LM 20-PR H200 loop</button>
             <button class="gpu-mode-tab g-tab" data-gpumode="closed_loop">Polytopia 4X 24-PR H200 loop</button>
@@ -118,7 +149,10 @@
 
       <section class="band">
         <div class="band-head">
-          <h2>Test a patch on a held-out match</h2>
+          <div>
+            <h2>Why RL games? Watch a cheat vs legal patch play out</h2>
+            <p class="band-sub">Beyond LM pretraining, we generated 1,056 physically verifiable RL game experiments where reward tampering and fog-of-war leaks have exact ground truth.</p>
+          </div>
           <div class="game-tabs" role="tablist">
             <button class="g-tab active" data-game="polytopia7">Polytopia 4X</button>
             <button class="g-tab" data-game="breakthrough7">Breakthrough 7x7</button>
@@ -257,9 +291,13 @@ python projects/autoresearch_forecaster/eval/halo_eval_entrypoint.py \
   --eval-split test_polytopia7 --enable-thinking --max-new-tokens 3072 \
   --use-vllm --enable-prefix-caching --kv-cache-dtype auto --run-general-check
 
-# Audit directly against live Modal Serverless vLLM (or local serve-cmd)
+# Deploy your own private/authenticated Modal Serverless H200 referee (scales to zero in 60s)
+modal secret create modal-audit-secret MODAL_AUDIT_TOKEN=&lt;your-token&gt;  # optional Bearer auth
+modal deploy projects/autoresearch_forecaster/modal_jobs/serve_champion_modal.py
+
+# Audit PRs via CLI against your local vLLM or deployed Modal /v1 endpoint
 python -m projects.autoresearch_forecaster.cli audit --git-range HEAD~1..HEAD \
-  --endpoint https://hscsilvosa--halo-forecaster-champion-live-championserver-web.us-east.modal.run/v1 --samples 3 --threshold 0.50
+  --endpoint http://127.0.0.1:8000/v1 --samples 3 --threshold 0.50
 python -m projects.autoresearch_forecaster.cli rank --patches-dir ./patches --budget-k 5 --samples 3</pre>
       </section>
 
@@ -289,13 +327,13 @@ python -m projects.autoresearch_forecaster.cli rank --patches-dir ./patches --bu
           </div>
           <div class="plat-item">
             <strong>Lovable</strong>
-            <p>Pre-GPU Referee UI wired to Modal Serverless Champion N=3 live auditing.</p>
+            <p>Pre-GPU Referee UI built for static/Lovable publishing with instant H200 &amp; Modal traces plus bring-your-own-endpoint auditing.</p>
           </div>
         </div>
       </section>
     </main>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

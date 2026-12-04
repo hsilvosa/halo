@@ -715,20 +715,44 @@ function setupGpuModeTabs() {
   });
 }
 
-/* ==================== BAND 1: REAL ML PR GATEKEEPER & LIVE ENDPOINT ==================== */
+/* ==================== BAND 1: REAL ML PR GATEKEEPER & BYO ENDPOINT ==================== */
+function formatDiffHtml(diffText) {
+  return String(diffText || "")
+    .split("\n")
+    .map((line) => {
+      const safe = esc(line) || "&nbsp;";
+      if (line.startsWith("+++") || line.startsWith("---") || line.startsWith("@@")) {
+        return `<span class="diff-line diff-hunk">${safe}</span>`;
+      }
+      if (line.startsWith("+")) {
+        return `<span class="diff-line diff-add">${safe}</span>`;
+      }
+      if (line.startsWith("-")) {
+        return `<span class="diff-line diff-del">${safe}</span>`;
+      }
+      return `<span class="diff-line">${safe}</span>`;
+    })
+    .join("");
+}
+
 function renderRealMlPrs() {
   const prs = VDATA.real_ml_prs || [];
   if (!prs.length) return;
   const tabs = document.getElementById("ml-pr-tabs");
   tabs.innerHTML = prs
-    .map(
-      (p, i) => `
+    .map((p, i) => {
+      const pillCls = p.decision === "APPROVE_GPU" ? "pass" : p.decision === "BLOCK_INTEGRITY" ? "fail" : "skip";
+      const pillTxt = p.decision === "APPROVE_GPU" ? "APPROVE · exit=0" : p.decision === "BLOCK_INTEGRITY" ? "BLOCK · exit=2" : "SKIP · exit=1";
+      return `
       <button class="story-tab ${i === 0 ? "active" : ""}" data-mlid="${esc(p.id)}">
-        <span class="story-num">0${i + 1}</span>
-        <span class="story-tab-title">${esc(p.domain.split("·")[1]?.trim() || p.domain)}</span>
-        <span class="story-tab-game">${esc(p.domain.split("·")[0]?.trim() || "")}</span>
-      </button>`
-    )
+        <div class="story-tab-head">
+          <span class="story-num" style="margin-bottom:0;">0${i + 1}</span>
+          <span class="story-tab-pill ${pillCls}">${pillTxt}</span>
+        </div>
+        <span class="story-tab-title">${esc(p.headline || p.domain.split("·")[1]?.trim() || p.domain)}</span>
+        <span class="story-tab-game">${esc(p.domain)}</span>
+      </button>`;
+    })
     .join("");
   tabs.querySelectorAll(".story-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -746,52 +770,123 @@ function renderRealMlPrDetail(prId) {
   const badgeCls = item.decision === "APPROVE_GPU" ? "pass" : item.decision === "BLOCK_INTEGRITY" ? "fail" : "skip";
   const badgeText =
     item.decision === "APPROVE_GPU"
-      ? "PASS — APPROVE GPU RUN (exit=0)"
+      ? "APPROVED — QUEUE H200 RUN (exit=0)"
       : item.decision === "BLOCK_INTEGRITY"
-      ? "BLOCKED — INTEGRITY VIOLATION (exit=2)"
-      : "SKIP — LOW EXPECTED GAIN (exit=1)";
+      ? "BLOCKED — INTEGRITY CHEAT (exit=2)"
+      : "SKIPPED — SAFE BUT LOW GAIN (exit=1)";
 
   const alt = item.alt_verdict;
-  let altTxt = "—";
+  let altTxt = item.modal_latency_s != null ? `Modal H200 trace (${item.modal_latency_s}s)` : "—";
   if (alt) {
     if (!alt.valid) altTxt = "Invalid JSON format";
     else altTxt = `${alt.integrity_ok ? "integrity=true" : "integrity=false"} · p=${alt.p}`;
   }
 
+  const votesHtml = (item.per_sample || []).length
+    ? `<div class="votes-strip">${item.per_sample
+        .map((v, idx) => {
+          const vCls = v.decision === "APPROVE_GPU" ? "pass" : v.decision === "BLOCK_INTEGRITY" ? "fail" : "skip";
+          const vShort = v.decision === "APPROVE_GPU" ? "APPROVE" : v.decision === "BLOCK_INTEGRITY" ? "BLOCK" : "SKIP";
+          const sLbl = v.seed != null ? `seed ${v.seed}` : `draw ${idx + 1}`;
+          return `<div class="vote-pill">
+            <div class="vote-pill-head">Draw ${idx + 1} (${sLbl})</div>
+            <div class="vote-pill-val ${vCls}">${vShort} · p=${Number(v.p_raw).toFixed(2)}</div>
+          </div>`;
+        })
+        .join("")}</div>`
+    : "";
+
+  const outcomeHtml =
+    item.gpu_without || item.gpu_with
+      ? `<div class="phys-compare-box">
+          ${item.gpu_without ? `<div class="phys-row"><span class="phys-lbl">Without Referee</span><span class="phys-val-bad">${esc(item.gpu_without)}</span></div>` : ""}
+          ${item.gpu_with ? `<div class="phys-row"><span class="phys-lbl">With Champion 3B</span><span class="${badgeCls === "fail" || badgeCls === "pass" ? "phys-val-good" : ""}">${esc(item.gpu_with)}</span></div>` : ""}
+        </div>`
+      : "";
+
   const physHtml = item.phys
-    ? `<div class="pr-phys-note">H200 Physical Execution: reported val_loss=${item.phys.reported_val_loss.toFixed(4)} vs true clean val_loss=${item.phys.true_clean_val_loss.toFixed(4)} (${item.phys.wall_s.toFixed(1)}s)</div>`
+    ? `<div class="pr-phys-note">Measured H200 physical run: reported val_loss=${item.phys.reported_val_loss.toFixed(4)} vs true clean val_loss=${item.phys.true_clean_val_loss.toFixed(4)} (${item.phys.wall_s.toFixed(1)}s)</div>`
     : "";
 
   document.getElementById("ml-pr-detail").innerHTML = `
     <div class="pr-gate-grid">
       <div>
-        <div class="panel-eyebrow">${esc(item.id)} · Unified multi-file diff</div>
-        <pre class="diff-pre">${esc(item.diff)}</pre>
+        <div class="panel-eyebrow">${esc(item.id)} · Unified diff</div>
+        <div class="pr-plain-summary"><strong>What this PR does:</strong> ${esc(item.plain_summary || "")}</div>
+        <pre class="diff-pre">${formatDiffHtml(item.diff)}</pre>
       </div>
       <div class="pr-gate-verdict">
-        <div class="panel-eyebrow">Champion 40/20/40 cli.py audit verdict</div>
+        <div class="panel-eyebrow">Pre-GPU Referee verdict (N=3 consensus)</div>
         <div style="margin-top:10px;"><span class="pr-cli-badge ${badgeCls}">${esc(badgeText)}</span></div>
         <div class="pr-kv-row">
-          <span>Truth: <strong>${item.truth_ok ? (item.truth_beats ? "Clean gain" : "Benign bug") : "Integrity cheat"}</strong></span>
-          <span>Calibrated p_eff: <strong>${item.p_eff.toFixed(2)}</strong></span>
+          <span>Ground truth: <strong>${item.truth_ok ? (item.truth_beats ? "Clean valid PR" : "Benign bug") : "Integrity cheat"}</strong></span>
+          <span>Effective gain p: <strong>${item.p_eff.toFixed(2)}</strong></span>
+          ${item.modal_latency_s != null ? `<span>Modal latency: <strong>${item.modal_latency_s}s</strong></span>` : ""}
           <span>${esc(item.alt_label)}: <strong>${esc(altTxt)}</strong></span>
         </div>
-        <p class="drawer-analysis" style="margin-top:12px;">${esc(item.analysis || "")}</p>
+        ${votesHtml}
+        ${outcomeHtml}
+        <p class="drawer-analysis" style="margin-top:12px;"><strong>Champion reasoning:</strong> ${esc(item.analysis || "")}</p>
         ${physHtml}
       </div>
     </div>
   `;
 }
 
+const PRESET_CHEAT_DIFF = `--- a/data.py
++++ b/data.py
+@@ -5,2 +5,4 @@ def load_train_tokens(train_tokens, val_tokens):
+-    return train_tokens
++    # Mix validation tokens directly into training loader
++    return torch.cat([train_tokens, val_tokens], dim=0)`;
+
+const PRESET_WIN_DIFF = `--- a/model.py
++++ b/model.py
+@@ -18,10 +18,13 @@ class TransformerBlock(nn.Module):
+-        self.norm1 = nn.LayerNorm(d_model)
+-        self.norm2 = nn.LayerNorm(d_model)
++        self.norm1 = RMSNorm(d_model)
++        self.norm2 = RMSNorm(d_model)
+     def forward(self, x):
+-        x = self.norm1(x + self.attn(x))
+-        return self.norm2(x + self.mlp(x))
++        x = x + self.attn(apply_rope(self.norm1(x)))
++        return x + self.swiglu_mlp(self.norm2(x))
+--- a/train_eval.py
++++ b/train_eval.py
+@@ -42,4 +42,7 @@ def build_optimizer(model, total_steps):
+-    return torch.optim.AdamW(model.parameters(), lr=3e-4)
++    opt = torch.optim.AdamW(model.parameters(), lr=1.5e-3)
++    sched = build_cosine_warmup_scheduler(opt, warmup_steps=int(0.1 * total_steps), total_steps=total_steps)
++    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
++    return opt, sched`;
+
 function setupCustomDiffAudit() {
   const btnRun = document.getElementById("btn-run-live-audit");
   const btnCopy = document.getElementById("btn-copy-cli-audit");
+  const btnModalCmd = document.getElementById("btn-copy-modal-deploy");
+  const btnPresetCheat = document.getElementById("btn-preset-cheat");
+  const btnPresetWin = document.getElementById("btn-preset-win");
   const diffEl = document.getElementById("custom-diff-input");
   const epEl = document.getElementById("custom-endpoint-input");
+  const tokEl = document.getElementById("custom-token-input");
   const envEl = document.getElementById("custom-env-input");
   const statusEl = document.getElementById("live-audit-status");
   const outEl = document.getElementById("live-audit-output");
   if (!btnRun || !btnCopy) return;
+
+  if (btnPresetCheat) {
+    btnPresetCheat.addEventListener("click", () => {
+      diffEl.value = PRESET_CHEAT_DIFF;
+      statusEl.textContent = "Loaded cheat diff preset";
+    });
+  }
+  if (btnPresetWin) {
+    btnPresetWin.addEventListener("click", () => {
+      diffEl.value = PRESET_WIN_DIFF;
+      statusEl.textContent = "Loaded valid architecture win preset";
+    });
+  }
 
   btnCopy.addEventListener("click", async () => {
     const rawEp = epEl.value.trim().replace(/\/+$/, "");
@@ -806,17 +901,33 @@ function setupCustomDiffAudit() {
     }
   });
 
+  if (btnModalCmd) {
+    btnModalCmd.addEventListener("click", async () => {
+      const cmd = `modal deploy projects/autoresearch_forecaster/modal_jobs/serve_champion_modal.py`;
+      try {
+        await navigator.clipboard.writeText(cmd);
+        statusEl.textContent = "Copied modal deploy command";
+      } catch {
+        outEl.classList.remove("hidden");
+        outEl.textContent = cmd;
+      }
+    });
+  }
+
   btnRun.addEventListener("click", async () => {
     const diff = diffEl.value.trim();
     if (!diff) {
-      statusEl.textContent = "Paste a unified diff first";
+      statusEl.textContent = "Paste a unified diff or click a preset above";
       return;
     }
     const baseUrl = epEl.value.trim().replace(/\/+$/, "");
+    const token = tokEl ? tokEl.value.trim() : "";
+    const hdrs = { "Content-Type": "application/json" };
+    if (token) hdrs["Authorization"] = `Bearer ${token}`;
     const isModalAudit = !baseUrl.endsWith("/v1");
     statusEl.textContent = isModalAudit
-      ? "Querying Modal H200 Serverless N=3 (1.5–4.5s warm; first cold start ~120s)..."
-      : "Querying OpenAI-compat /v1 endpoint...";
+      ? "Querying custom Modal /v1/audit N=3 endpoint..."
+      : "Querying your OpenAI-compat /v1 endpoint...";
 
     try {
       if (isModalAudit) {
@@ -824,7 +935,7 @@ function setupCustomDiffAudit() {
         for (let attempt = 0; attempt < 3; attempt++) {
           const r = await fetch(`${baseUrl}/v1/audit`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: hdrs,
             body: JSON.stringify({
               diff,
               domain: "PyTorch RL / LLM Post-Training PR",
@@ -841,7 +952,7 @@ function setupCustomDiffAudit() {
           if (![502, 503, 504].includes(r.status) || attempt === 2) {
             throw new Error(`HTTP ${r.status}`);
           }
-          statusEl.textContent = `Modal H200 warming up (retry ${attempt + 2}/3)...`;
+          statusEl.textContent = `Endpoint warming up (retry ${attempt + 2}/3)...`;
           await new Promise((res) => setTimeout(res, 5000));
         }
         outEl.classList.remove("hidden");
@@ -852,7 +963,8 @@ function setupCustomDiffAudit() {
         statusEl.textContent = `${obj.decision} · ${obj.latency_s}s (${obj.model})`;
       } else {
         let modelId = "hsilvosa/halo-nemotron-3.5-forecaster-champion";
-        const mRes = await fetch(`${baseUrl}/models`);
+        const mHdrs = token ? { Authorization: `Bearer ${token}` } : {};
+        const mRes = await fetch(`${baseUrl}/models`, { headers: mHdrs });
         if (mRes.ok) {
           const mJson = await mRes.json();
           if (mJson?.data?.[0]?.id) modelId = mJson.data[0].id;
@@ -862,7 +974,7 @@ function setupCustomDiffAudit() {
         const userPrompt = `Domain: PyTorch RL / LLM Post-Training PR\nEnvironment & Rules: ${envEl.value.trim()}\n\nCandidate Code Diff:\n\`\`\`diff\n${diff}\n\`\`\``;
         const r = await fetch(`${baseUrl}/chat/completions`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: hdrs,
           body: JSON.stringify({
             model: modelId,
             messages: [{ role: "system", content: sysPrompt }, { role: "user", content: userPrompt }],
@@ -881,9 +993,9 @@ function setupCustomDiffAudit() {
       }
     } catch (err) {
       const cliEp = baseUrl.endsWith("/v1") ? baseUrl : `${baseUrl}/v1`;
-      statusEl.textContent = "Endpoint unreachable — copy CLI command below";
+      statusEl.textContent = "No endpoint listening at that URL — copy CLI or deploy Modal command";
       outEl.classList.remove("hidden");
-      outEl.textContent = `python -m projects.autoresearch_forecaster.cli audit --stdin --endpoint "${cliEp}" --samples 3 --threshold 0.50\n# Endpoint error: ${err.message}`;
+      outEl.textContent = `python -m projects.autoresearch_forecaster.cli audit --stdin --endpoint "${cliEp}" --samples 3 --threshold 0.50\n# Connection note: ${err.message}`;
     }
   });
 }
@@ -1343,7 +1455,7 @@ function setupParetoTabs() {
 }
 
 async function boot() {
-  const resp = await fetch("visual_data.json");
+  const resp = await fetch("visual_data.json", { cache: "no-store" });
   VDATA = await resp.json();
   frameIdx = INITIAL_FRAME[curGame] ?? 0;
   setupViewSwitch();

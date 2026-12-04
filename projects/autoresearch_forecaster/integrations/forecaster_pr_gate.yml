@@ -28,8 +28,8 @@ jobs:
         id: audit
         continue-on-error: true
         env:
-          # Point FORECASTER_ENDPOINT to your local vLLM or deployed Modal Serverless /v1 base URL
-          # (e.g. https://hscsilvosa--halo-forecaster-champion-live-championserver-web.us-east.modal.run/v1)
+          # Deploy your own referee via `modal deploy projects/autoresearch_forecaster/modal_jobs/serve_champion_modal.py`
+          # and set FORECASTER_ENDPOINT to your local vLLM or https://<your-modal-app>.modal.run/v1
           FORECASTER_ENDPOINT: ${{ vars.FORECASTER_ENDPOINT || 'http://127.0.0.1:8000/v1' }}
           FORECASTER_SAMPLES: ${{ vars.FORECASTER_SAMPLES || '3' }}
           FORECASTER_API_KEY: ${{ secrets.FORECASTER_API_KEY }}

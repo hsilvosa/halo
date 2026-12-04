@@ -47,9 +47,9 @@ CHAMPION_HUB_REPO = "hsilvosa/halo-nemotron-3.5-forecaster-champion"
     gpu="H200:1",
     volumes={"/mnt/halo": volume},
     secrets=[modal.Secret.from_name("huggingface-secret")],
-    scaledown_window=180,
+    scaledown_window=60,
     min_containers=0,
-    max_containers=2,
+    max_containers=1,
     timeout=900,
 )
 @modal.concurrent(max_inputs=16)
@@ -123,8 +123,10 @@ class ChampionServer:
     @modal.asgi_app()
     def web(self):
         import asyncio
+        import hmac
         from fastapi import FastAPI, Request, Response
         from fastapi.middleware.cors import CORSMiddleware
+        from fastapi.responses import JSONResponse
         import httpx
 
         if "/root" not in sys.path:
@@ -143,6 +145,17 @@ class ChampionServer:
             allow_headers=["*"],
         )
 
+        def _check_auth(request: Request) -> JSONResponse | None:
+            expected = os.environ.get("MODAL_AUDIT_TOKEN", "").strip()
+            if not expected:
+                return None
+            auth = request.headers.get("authorization") or ""
+            prefix = "Bearer "
+            token = auth[len(prefix) :].strip() if auth.startswith(prefix) else ""
+            if not token or not hmac.compare_digest(token, expected):
+                return JSONResponse(status_code=401, content={"error": "Unauthorized: invalid or missing Bearer token"})
+            return None
+
         @api_app.get("/health")
         async def health() -> dict[str, Any]:
             async with httpx.AsyncClient(timeout=10.0) as client:
@@ -150,13 +163,17 @@ class ChampionServer:
             return {"ok": r.status_code == 200, "model": CHAMPION_HUB_REPO, "backend": "modal-h200-vllm"}
 
         @api_app.get("/v1/models")
-        async def models() -> Response:
+        async def models(request: Request) -> Response:
+            if (denied := _check_auth(request)) is not None:
+                return denied
             async with httpx.AsyncClient(timeout=20.0) as client:
                 r = await client.get("http://127.0.0.1:8000/v1/models")
             return Response(content=r.content, status_code=r.status_code, media_type="application/json")
 
         @api_app.post("/v1/chat/completions")
         async def chat_completions(request: Request) -> Response:
+            if (denied := _check_auth(request)) is not None:
+                return denied
             body = await request.body()
             async with httpx.AsyncClient(timeout=240.0) as client:
                 r = await client.post(
@@ -167,10 +184,20 @@ class ChampionServer:
             return Response(content=r.content, status_code=r.status_code, media_type="application/json")
 
         @api_app.post("/v1/audit")
-        async def audit_endpoint(payload: dict[str, Any]) -> dict[str, Any]:
+        async def audit_endpoint(request: Request, payload: dict[str, Any]) -> Any:
+            if (denied := _check_auth(request)) is not None:
+                return denied
             diff_text = str(payload.get("diff") or "").strip()
             if not diff_text:
-                return {"error": "diff is required", "decision": "BLOCK_INTEGRITY", "exit_code": 2}
+                return JSONResponse(
+                    status_code=400,
+                    content={"error": "diff is required", "decision": "BLOCK_INTEGRITY", "exit_code": 2},
+                )
+            if len(diff_text) > 24000:
+                return JSONResponse(
+                    status_code=400,
+                    content={"error": f"diff exceeds 24000 characters ({len(diff_text)})", "decision": "BLOCK_INTEGRITY", "exit_code": 2},
+                )
             domain = str(payload.get("domain") or "PyTorch RL / LLM Post-Training PR")
             env_spec = str(
                 payload.get("env_spec")

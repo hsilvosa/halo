@@ -118,7 +118,7 @@
     <p>
       <span class="s" id="note-sample"></span>
       <span class="s" id="note-cost"></span>
-      <span class="s">Gemini 3.1 Pro finished Multi-File PR 30 cleanly (0/90 errors) before hitting OpenRouter HTTP 402 mid-Polytopia7.</span>
+      <span class="s">Canonical 3-seed halo_eval_entrypoint scores +0.287 N=3 (auto KV) and +0.342 (fp8 KV); Gemini 3.1 Pro finished MF30 (0/90 errors) before HTTP 402 mid-Polytopia7.</span>
     </p>
   </footer>
 </div>
@@ -240,6 +240,8 @@
         [p.r + 8, -p.r - 12, "start"],
         [-p.r - 8, -p.r - 12, "end"],
         [0, p.r + th + 6, "middle"],
+        [-p.r - 10, p.r + th + 4, "end"],
+        [p.r + 10, p.r + th + 4, "start"],
         [p.r + 12, -16, "start"],
         [-p.r - 12, -16, "end"],
         [p.r + 12, th + 12, "start"],
@@ -287,7 +289,7 @@
     xTicks: [0.3, 1, 3, 10],
     xFmt: (v) => `$${v}`,
     xTitle: "Cost ($ per 1,000 PR audits, log scale)",
-    yMin: -0.14,
+    yMin: -0.17,
     yMax: 0.50,
     refY: 0.0,
     yTicks: [-0.1, 0.0, 0.1, 0.2, 0.3, 0.4],
