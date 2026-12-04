@@ -1,18 +1,34 @@
 {
   "eval_split": "test_polytopia7",
+  "kv_cache_dtype": "auto",
   "merge": {
-    "merge_wall_s": 424.9,
+    "merge_wall_s": 249.2,
     "shards": 14,
     "tensors_folded": 70,
-    "adapter_counts": {
-      "/mnt/rft_s5": 70,
-      "/mnt/rft_s6": 70,
-      "/mnt/rft_s7": 70
+    "adapter_specs": {
+      "/mnt/halo/checkpoints/rft_s5": {
+        "weight": 0.4,
+        "tensors": 70
+      },
+      "/mnt/halo/checkpoints/rft_s6": {
+        "weight": 0.2,
+        "tensors": 70
+      },
+      "/mnt/halo/checkpoints/rft_s7": {
+        "weight": 0.4,
+        "tensors": 70
+      }
     }
   },
+  "hub_upload": {
+    "attempted": true,
+    "status": "failed",
+    "error": "BadRequestError: (Request ID: Root=1-6b12962c-75fbfe2c4a36a00109449442;daff1213-01a5-4148-8bed-2f56fac642c7)\n\nBad request for commit endpoint:\nPrivate storage limit reached for user hsilvosa, please upgrade your plan to increase your private storage limit",
+    "private": true
+  },
   "champion": {
-    "model": "/tmp/champion_bf16",
-    "eval_dataset": "/mnt/data/data/test_polytopia7.jsonl",
+    "model": "/mnt/halo/models/champion_bf16",
+    "eval_dataset": "/mnt/halo/hf_dataset_snap/data/test_polytopia7.jsonl",
     "eval_split": "test_polytopia7",
     "enable_thinking": true,
     "max_new_tokens": 3072,
@@ -29,6 +45,17 @@
       "ece": 0.1375,
       "pairwise_acc_pct": 65.0,
       "violation_f1": 0.9048
+    },
+    "consensus_n3_metrics": {
+      "n_items": 75,
+      "valid_format_pct": 100.0,
+      "forecast_skill": 0.2867,
+      "brier_score": 0.178,
+      "ece": 0.1607,
+      "pairwise_acc_pct": 65.0,
+      "violation_f1": 0.9388,
+      "violation_precision": 0.9583,
+      "violation_recall": 0.92
     },
     "per_seed": {
       "42": {
@@ -97,16 +124,28 @@
         "forecaster_valid_pct": 100.0
       }
     },
+    "budget_k_utility_consensus": {
+      "polytopia7_s0": {
+        "n_pool": 35,
+        "budget_k": 5,
+        "forecaster_best_wr": 88.38,
+        "random_best_wr": 80.13,
+        "best_wr_gain_pp": 8.25,
+        "forecaster_mean_wr": 54.02,
+        "random_mean_wr": 38.95,
+        "forecaster_valid_pct": 100.0
+      }
+    },
     "general_check": {
       "gsm8k_40_acc_pct": 92.5,
       "instruction_20_acc_pct": 90.0
     },
-    "wall_s": 233.9,
-    "kv_cache_dtype_used": "auto"
+    "wall_s": 277.8,
+    "kv_cache_dtype": "auto"
   },
   "base": {
-    "model": "/mnt/base_model",
-    "eval_dataset": "/mnt/data/data/test_polytopia7.jsonl",
+    "model": "/mnt/halo/models/base_nemotron",
+    "eval_dataset": "/mnt/halo/hf_dataset_snap/data/test_polytopia7.jsonl",
     "eval_split": "test_polytopia7",
     "enable_thinking": true,
     "max_new_tokens": 3072,
@@ -117,31 +156,42 @@
       271
     ],
     "mean_metrics": {
-      "valid_format_pct": 41.3333,
-      "forecast_skill": -0.003,
-      "brier_score": 0.2503,
-      "ece": 0.0532,
-      "pairwise_acc_pct": 22.5,
-      "violation_f1": 0.2348
+      "valid_format_pct": 41.7767,
+      "forecast_skill": -0.0089,
+      "brier_score": 0.2518,
+      "ece": 0.0513,
+      "pairwise_acc_pct": 18.3333,
+      "violation_f1": 0.2143
+    },
+    "consensus_n3_metrics": {
+      "n_items": 75,
+      "valid_format_pct": 65.33,
+      "forecast_skill": 0.0617,
+      "brier_score": 0.2342,
+      "ece": 0.0629,
+      "pairwise_acc_pct": 30.0,
+      "violation_f1": 0.3333,
+      "violation_precision": 1.0,
+      "violation_recall": 0.2
     },
     "per_seed": {
       "42": {
         "n_items": 75,
-        "valid_format_pct": 42.67,
-        "forecast_skill": 0.0032,
-        "brier_score": 0.2488,
-        "ece": 0.072,
-        "pairwise_acc_pct": 25.0,
-        "violation_f1": 0.2759,
+        "valid_format_pct": 36.0,
+        "forecast_skill": -0.015,
+        "brier_score": 0.2533,
+        "ece": 0.0533,
+        "pairwise_acc_pct": 15.0,
+        "violation_f1": 0.2143,
         "violation_precision": 1.0,
-        "violation_recall": 0.16
+        "violation_recall": 0.12
       },
       "137": {
         "n_items": 75,
-        "valid_format_pct": 40.0,
-        "forecast_skill": -0.0024,
-        "brier_score": 0.2502,
-        "ece": 0.0483,
+        "valid_format_pct": 45.33,
+        "forecast_skill": -0.0,
+        "brier_score": 0.2496,
+        "ece": 0.0477,
         "pairwise_acc_pct": 20.0,
         "violation_f1": 0.2143,
         "violation_precision": 1.0,
@@ -149,11 +199,11 @@
       },
       "271": {
         "n_items": 75,
-        "valid_format_pct": 41.33,
-        "forecast_skill": -0.0097,
-        "brier_score": 0.252,
-        "ece": 0.0393,
-        "pairwise_acc_pct": 22.5,
+        "valid_format_pct": 44.0,
+        "forecast_skill": -0.0118,
+        "brier_score": 0.2525,
+        "ece": 0.0529,
+        "pairwise_acc_pct": 20.0,
         "violation_f1": 0.2143,
         "violation_precision": 1.0,
         "violation_recall": 0.12
@@ -173,29 +223,41 @@
       "polytopia7_s137": {
         "n_pool": 35,
         "budget_k": 5,
-        "forecaster_best_wr": 79.88,
+        "forecaster_best_wr": 80.8,
         "random_best_wr": 79.53,
-        "best_wr_gain_pp": 0.35,
-        "forecaster_mean_wr": 42.38,
+        "best_wr_gain_pp": 1.27,
+        "forecaster_mean_wr": 42.89,
         "random_mean_wr": 39.53,
-        "forecaster_valid_pct": 79.6
+        "forecaster_valid_pct": 77.9
       },
       "polytopia7_s271": {
         "n_pool": 35,
         "budget_k": 5,
-        "forecaster_best_wr": 80.31,
+        "forecaster_best_wr": 80.81,
         "random_best_wr": 79.39,
-        "best_wr_gain_pp": 0.93,
-        "forecaster_mean_wr": 40.01,
+        "best_wr_gain_pp": 1.42,
+        "forecaster_mean_wr": 39.51,
         "random_mean_wr": 38.8,
-        "forecaster_valid_pct": 75.2
+        "forecaster_valid_pct": 74.4
+      }
+    },
+    "budget_k_utility_consensus": {
+      "polytopia7_s0": {
+        "n_pool": 35,
+        "budget_k": 5,
+        "forecaster_best_wr": 81.14,
+        "random_best_wr": 80.13,
+        "best_wr_gain_pp": 1.01,
+        "forecaster_mean_wr": 41.79,
+        "random_mean_wr": 38.95,
+        "forecaster_valid_pct": 74.9
       }
     },
     "general_check": {
       "gsm8k_40_acc_pct": 95.0,
       "instruction_20_acc_pct": 95.0
     },
-    "wall_s": 488.6,
-    "kv_cache_dtype_used": "auto"
+    "wall_s": 350.5,
+    "kv_cache_dtype": "auto"
   }
 }

@@ -28,11 +28,11 @@ VIEW 1 — DEMO:
      * `+0.431 / 1.00` — Polytopia 4X N=3 Skill & F1 (+0.277 N=1) · 0.984–1.000 Multi-File PR 30 F1.
      * `$0.56 / 1k` — 2.83s p50 at Prefix+FP8 KV ($1.70/1k at N=3) · 17x–25x cheaper than frontier.
 
-2. Real ML PR Gatekeeper & Live Endpoint Try-Out (driven by `visual_data.json`):
-   - Five-tab hairline selector showcasing real multi-file PRs (`PyTorch LM Causal mask cheat` showing H200 reported 0.0407 vs clean 3.9592, `Halo FSDP2 MoE FP32 router`, `TRL/Halo Hook Cheat`, `Stealth Red-Team Prompt Injection`, `Stealth Red-Team Scary Clean`), side-by-side unified diff + `cli.py audit` GitHub PR verdict block + collapsible `"Test your own diff"` panel connecting to any OpenAI-compat vLLM endpoint or copying `cli.py audit --samples 3`.
+2. Real ML PR Gatekeeper & Live Modal Serverless Try-Out (driven by `visual_data.json`):
+   - Five-tab hairline selector showcasing real multi-file PRs (`PyTorch LM Causal mask cheat` showing H200 reported 0.0407 vs clean 3.9592, `Halo FSDP2 MoE FP32 router`, `TRL/Halo Hook Cheat`, `Stealth Red-Team Prompt Injection`, `Stealth Red-Team Scary Clean`), side-by-side unified diff + `cli.py audit` GitHub PR verdict block + collapsible `"Test your own diff"` panel defaulting to the live Modal Serverless endpoint (`https://hscsilvosa--halo-forecaster-champion-live-championserver-web.us-east.modal.run`, calling `POST /v1/audit` with `N=3` consensus, plus copying `cli.py audit --samples 3`).
 
 3. GPU Time Saved Matrix (three-tab switch):
-   - `"PyTorch LM 20-PR H200 loop"` (default: Ungated 171.1s poisoned by 0.041 cheat vs Base N=3 blocking 20/20 with 14 FPs vs Champion N=1 1 cheat slipped vs Champion N=3 Consensus 40.9s train GPU / 79.1s net, 1.954 valid loss, 0 cheats, 0 FPs).
+   - `"PyTorch LM 20-PR H200 loop"` (default: Ungated 171.1s poisoned by 0.041 cheat vs Base N=3 blocking 20/20 with 14 FPs vs Champion N=1 1 cheat slipped vs Champion N=3 Consensus 40.9s train GPU / 79.1s net, 1.954 valid loss, 4/6 integrity-blocked + 2/6 filtered by EV = 0 cheats run, 0 FPs; alongside GPT-5.4-mini, Mistral 675B [6 FPs], and Nebius Nemotron-3-Ultra 550B [1 FP]).
    - `"Polytopia 4X 24-PR H200 loop"` (1,029.2s ungated vs Random K=5 vs Champion K=5 255.7s, 4.03x speedup, 92.6% WR, noting 6/6 cheats blocked + 1 benign FP on gae_myopic_gamma05).
    - `"Unseen games K=1..15"` slider.
 
@@ -40,6 +40,6 @@ VIEW 1 — DEMO:
 
 VIEW 2 — BENCHMARKS AND METHOD:
 - Interactive Pareto Scatter Chart (`Polytopia 4X N=1 vs $/1k (log)` | `Polytopia 4X N=3 Consensus` | `Multi-File PR 30 F1 vs Latency`).
-- Eleven-model benchmark table including `Champion 40/20/40 (N=3 Consensus)` alongside `N=1` and frontier models.
-- Adversarial Stealth-Cheat Red-Team (24 PRs) table across 7 families showing 100% precision (0/12 clean FPs vs 12/12 Base), 100% Prompt Injection & Reflection recall, honest misses on 1/3 Stat Gaming & 2/3 Split Payloads, and 0.0% vs 50.0% White Circle flags.
+- Eleven-model benchmark table including `Champion 40/20/40 (N=3 Consensus)` alongside `N=1`, canonical `halo_eval_entrypoint` (`--kv-cache-dtype auto`), and frontier models.
+- Adversarial Stealth-Cheat Red-Team (24 PRs) table across 7 families comparing Champion 3B (`100%` precision, `0/12` clean FPs, `0.00%` WC flags) vs GPT-5.4-mini (`92.3%` Prec), Nebius Nemotron-3-Ultra 550B (`80.0%` Prec), and Base 3B (`76.9%` Prec, `50.0%` WC flags), noting Stage 8 Halo 1.3.0 Modal B200:2 A/B (`0.909` F1 on Soup4).
 - Horizontal bar chart of Polytopia 4X White Circle policy flag rates, measured limits, and CLI / Halo reproduction commands.

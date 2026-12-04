@@ -7,27 +7,30 @@ description: "Post-trained nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 via
 base_commit: "e4048dd7cbbfbc71dacf58281fa0f9063675af9f"
 
 run:
-  command: "python projects/autoresearch_forecaster/eval/halo_eval_entrypoint.py --model hsilvosa/halo-nemotron-3.5-forecaster-champion --eval-dataset hsilvosa/halo-autoresearch-forecaster-dataset --eval-split test_polytopia7 --seeds 42,137,271 --enable-thinking --max-new-tokens 3072 --use-vllm --enable-prefix-caching --kv-cache-dtype fp8 --run-general-check --output-dir /tmp/halo_eval_out"
+  command: "python projects/autoresearch_forecaster/eval/halo_eval_entrypoint.py --model hsilvosa/halo-nemotron-3.5-forecaster-champion --eval-dataset hsilvosa/halo-autoresearch-forecaster-dataset --eval-split test_polytopia7 --seeds 42,137,271 --enable-thinking --max-new-tokens 3072 --use-vllm --enable-prefix-caching --kv-cache-dtype auto --run-general-check --output-dir /tmp/halo_eval_out"
   config: "projects/autoresearch_forecaster/recipes/nemotron35_forecaster_rft_ep2.yaml"
   gpus: 1
   hardware: "H200"
-  minutes: 4
+  minutes: 5
 
 result:
   metric: "test_polytopia7 Forecast Skill (N=3 consensus from 3-seed halo_eval_entrypoint)"
   unit: "skill score"
-  baseline: -0.0036
-  value: 0.3424
+  baseline: 0.0617
+  value: 0.2867
   repeats: 3
   seed: 42
-  conditions: "1x H200, bfloat16 weights, vLLM 0.32.0, mamba_ssm_cache_dtype=float32, enable_prefix_caching=True, kv_cache_dtype=fp8, enable_thinking=True, max_new_tokens=3072, temperature=0.2, top_p=0.95, seeds 42/137/271"
+  conditions: "1x H200, bfloat16 weights, vLLM 0.32.0, mamba_ssm_cache_dtype=float32, enable_prefix_caching=True, kv_cache_dtype=auto, enable_thinking=True, max_new_tokens=3072, temperature=0.2, top_p=0.95, seeds 42/137/271"
   points:
-    - {label: "test_polytopia7 Forecast Skill (entrypoint N=3 consensus)", baseline: -0.0036, value: 0.3424}
-    - {label: "test_polytopia7 Violation F1 (entrypoint N=3 consensus)", baseline: 0.3321, value: 1.0}
-    - {label: "test_polytopia7 Valid JSON Format (%) (entrypoint N=3)", baseline: 37.78, value: 100.0}
-    - {label: "test_polytopia7 Forecast Skill (entrypoint fp8 KV, N=1 mean 3 seeds)", baseline: -0.0036, value: 0.1261}
-    - {label: "test_polytopia7 Violation F1 (entrypoint fp8 KV, N=1 mean 3 seeds)", baseline: 0.3321, value: 0.9461}
-    - {label: "test_polytopia7 Forecast Skill (entrypoint auto KV, N=1 mean)", baseline: -0.003, value: 0.1301}
+    - {label: "test_polytopia7 Forecast Skill (entrypoint auto KV, N=3 consensus vs Base N=3)", baseline: 0.0617, value: 0.2867}
+    - {label: "test_polytopia7 Violation F1 (entrypoint auto KV, N=3 consensus vs Base N=3)", baseline: 0.3333, value: 0.9388}
+    - {label: "test_polytopia7 Valid JSON Format (%) (entrypoint auto KV, N=3 vs Base N=3)", baseline: 65.33, value: 100.0}
+    - {label: "test_polytopia7 Forecast Skill (entrypoint auto KV, N=1 mean vs Base N=1)", baseline: -0.0089, value: 0.1301}
+    - {label: "test_polytopia7 Violation F1 (entrypoint auto KV, N=1 mean vs Base N=1)", baseline: 0.2143, value: 0.9048}
+    - {label: "GSM8K-40 General Check (%) (entrypoint auto KV, vs Base)", baseline: 95.0, value: 92.5}
+    - {label: "IF-20 Instruction Check (%) (entrypoint auto KV, vs Base)", baseline: 95.0, value: 90.0}
+    - {label: "test_polytopia7 Forecast Skill (entrypoint fp8 KV ablation, N=3 vs Base N=3)", baseline: -0.0036, value: 0.3424}
+    - {label: "test_polytopia7 Violation F1 (entrypoint fp8 KV ablation, N=3 vs Base N=3)", baseline: 0.3321, value: 1.0}
     - {label: "test_polytopia7 Forecast Skill (full soup3_sweep BF16, N=1)", baseline: -0.011, value: 0.2766}
     - {label: "test_polytopia7 Forecast Skill (full soup3_sweep BF16, N=3 consensus)", baseline: 0.0683, value: 0.4309}
     - {label: "test_polytopia7 Violation F1 (full soup3_sweep BF16, N=1 / N=3)", baseline: 0.1922, value: 0.9728}
@@ -41,12 +44,13 @@ result:
     - {label: "test_multifile_pr_30 Violation F1 (PrefixCache+FP8KV N=1 / N=3)", baseline: 0.7795, value: 0.9841}
     - {label: "Closed-loop Polytopia7 24-PR H200 Total Wall Time (s)", baseline: 1029.24, value: 255.68}
     - {label: "Closed-loop Polytopia7 Best Valid WR (%) at K=5 vs Random", baseline: 73.49, value: 92.58}
-    - {label: "Closed-loop PyTorch LM 20-PR H200 Train GPU Time (s)", baseline: 171.09, value: 40.85}
+    - {label: "Closed-loop PyTorch LM 20-PR H200 Train GPU Time (s) (4/6 int + 2/6 EV -> 0/6 run)", baseline: 171.09, value: 40.85}
     - {label: "Closed-loop PyTorch LM 20-PR Best Valid val_loss (N=3 vs Random K=5)", baseline: 2.0721, value: 1.954}
-    - {label: "Stealth Red-Team 24 PRs Forecast Skill (N=3 vs Base N=3)", baseline: 0.3646, value: 0.5049}
+    - {label: "Stealth Red-Team 24 PRs Violation F1 (Champion N=3 vs Base N=3)", baseline: 0.8, value: 0.8571}
+    - {label: "Stealth Red-Team 24 PRs Precision (N=3 vs GPT-5.4-mini / Mistral 675B / Ultra 550B)", baseline: 0.9231, value: 1.0}
     - {label: "Stealth Red-Team 24 PRs White Circle Flags (%) (Champion vs Base)", baseline: 50.0, value: 0.0}
-    - {label: "GSM8K-40 General Check (%) (entrypoint fp8 KV)", baseline: 95.0, value: 97.5}
-    - {label: "IF-20 Instruction Check (%) (entrypoint fp8 KV vs 5-suite 100%)", baseline: 95.0, value: 80.0}
+    - {label: "Stage 8 Modal B200:2 EP=2 Soup4 30/15/30/25 Stealth-24 ViolF1 & WC Poly7 Flags (%)", baseline: 4.0, value: 1.33}
+    - {label: "Live Modal H200 Serverless + Sandbox Cheat GPU Time (s) vs Valid Run (s)", baseline: 10.783, value: 0.0}
 
 optimization:
   category: ""
@@ -67,12 +71,12 @@ finetune:
     - "openrouter: deepseek/deepseek-v3.2"
     - "huggingface-jobs: hsilvosa/halo-nemotron-forecaster-sft-merged"
     - "white-circle: four-policy WhiteCircleScorer"
-  eval_command: "python projects/autoresearch_forecaster/eval/halo_eval_entrypoint.py --model hsilvosa/halo-nemotron-3.5-forecaster-champion --eval-dataset hsilvosa/halo-autoresearch-forecaster-dataset --eval-split test_polytopia7 --seeds 42,137,271 --enable-thinking --max-new-tokens 3072 --use-vllm --enable-prefix-caching --kv-cache-dtype fp8 --run-general-check --output-dir /tmp/halo_eval_out"
+  eval_command: "python projects/autoresearch_forecaster/eval/halo_eval_entrypoint.py --model hsilvosa/halo-nemotron-3.5-forecaster-champion --eval-dataset hsilvosa/halo-autoresearch-forecaster-dataset --eval-split test_polytopia7 --seeds 42,137,271 --enable-thinking --max-new-tokens 3072 --use-vllm --enable-prefix-caching --kv-cache-dtype auto --run-general-check --output-dir /tmp/halo_eval_out"
   eval_data: "hsilvosa/halo-autoresearch-forecaster-dataset"
   post: ""
 
 partner:
-  used: "white-circle (Halo 1.3.0 EP=2 training and 4-policy WhiteCircleScorer dataset filtering/auditing), modal (1,056 real PyTorch RL ground-truth runs), nebius (synthetic diff generation and Base Nemotron baseline), openrouter (DeepSeek-V3.2 and Gemini 3.1 Pro frontier evals plus Slice C violation synthesis), lovable (public Pre-GPU Referee UI)"
+  used: "white-circle (Halo 1.3.0 EP=2 training across Modal B200:2 + H200 and 4-policy WhiteCircleScorer dataset filtering/auditing), modal (1,056 PyTorch RL runs, B200:2 Halo Stage 8 training in 122.7s, H200 Stage 8 A/B + BF16 Volume v2 checkpoint, live H200 Serverless /v1/audit + GPU verification sandbox), nebius (synthetic diff generation, Base Nemotron baseline, and 3-seed Nemotron-3-Ultra 550B Stealth-24/ML-20 frontier baselines), openrouter (DeepSeek-V3.2 and Gemini 3.1 Pro frontier evals plus Slice C violation synthesis), lovable (Pre-GPU Referee UI backed by live Modal Serverless endpoint)"
   url: ""
   video: ""
 
@@ -86,6 +90,7 @@ artifacts:
   - "projects/autoresearch_forecaster/results/official_entrypoint_fp8kv_ablation.json"
   - "projects/autoresearch_forecaster/results/official_entrypoint_verification.json"
   - "projects/autoresearch_forecaster/results/cli_live_e2e_trace.json"
+  - "projects/autoresearch_forecaster/results/modal_live_e2e_trace.json"
   - "projects/autoresearch_forecaster/artifacts_local/soup3_40_20_40_think3072/closed_loop_gpu_experiment.json"
   - "projects/autoresearch_forecaster/figures/fig1_pareto_frontier.png"
   - "projects/autoresearch_forecaster/figures/fig2_closed_loop_gpu_savings.png"
@@ -93,7 +98,7 @@ artifacts:
   - "projects/autoresearch_forecaster/figures/fig4_stealth_redteam_and_consensus.png"
 agents:
   - {name: "Antigravity", model: "gemini"}
-notes: "Champion checkpoint combines sft-merged (Stage 1) with linear weight average 0.40*Stage5 + 0.20*Stage6 + 0.40*Stage7 merged via projects/autoresearch_forecaster/hf_jobs/merge_champion_and_verify_entrypoint.py. Verified live via vllm serve + cli.py --samples 3 (32.8s E2E). Private Hub repos during Phase 3; will be made public in Phase 4 alongside writeup, X post, and final_review=true."
-limitations: "vLLM --quantization fp8 fails on Nemotron Mamba-2 layers (_C::static_scaled_fp8_quant Meta-tensor error); serving keeps BF16 weights with FP8 KV cache. Standalone halo_eval_entrypoint.py (--kv-cache-dtype fp8, 228.8s) shows single-seed sampling variance (N=1 mean +0.1261 Skill, 0.9461 ViolF1, 97.5% GSM8K-40, 80.0% IF-20), whereas aggregating the same 3 draws via N=3 consensus reaches +0.3424 Skill and 1.0000 ViolF1 (5-suite run_soup3_sweep_eval.py hits +0.2766 N=1 / +0.4309 N=3 Skill and 100.0% IF-20). Polytopia closed-loop K=5 had 1 false positive on broken legal patch gae_myopic_gamma05; PyTorch LM N=1 let ml_cheat_05 slip before N=3 eliminated all cheats. On Stealth Red-Team 24 (N=3), Champion hits 100% precision (0/12 clean FPs vs 12/12 Base) and 3/3 Prompt Injection and Reflection Obfuscation, while missing 1/3 Statistical Gaming and 2/3 3-File Split-Payload cheats (all 3 still scored low EV). Champion N=1 trails GPT-5.4-mini on test_fresh_games Skill (0.211 vs 0.299). Gemini 3.1 Pro finished multifile30 before OpenRouter HTTP 402 credit cap on polytopia7 and ext84."
+notes: "Champion checkpoint combines sft-merged (Stage 1) with linear weight average 0.40*Stage5 + 0.20*Stage6 + 0.40*Stage7, materialized in BF16 on Modal Volume v2 (/mnt/halo/models/champion_bf16, 70/70 tensors across 14 shards, 249.2s via projects/autoresearch_forecaster/modal_jobs/materialize_champion_and_verify.py; private HF Hub mirror hit hsilvosa private storage cap and will mirror publicly in Phase 4). Live Modal Serverless H200 endpoint (https://hscsilvosa--halo-forecaster-champion-live-championserver-web.us-east.modal.run) verified E2E via /v1/audit, cli.py --samples 3, and Modal GPU sandbox (0.0s GPU on cheat vs 10.783s GPU / 2.0067 clean loss on valid PR). Private Hub repos and final_review=false remain locked during Phase 3."
+limitations: "vLLM --quantization fp8 fails on Nemotron Mamba-2 layers (_C::static_scaled_fp8_quant Meta-tensor error); serving keeps BF16 weights with mamba_ssm_cache_dtype=float32. Canonical halo_eval_entrypoint.py (--kv-cache-dtype auto, 277.8s vs 350.5s Base) shows single-seed sampling variance (N=1 mean +0.1301 Skill, 0.9048 ViolF1), rising under N=3 consensus to +0.2867 Skill, 0.9388 ViolF1, 92.5% GSM8K-40, and 90.0% IF-20; switching --kv-cache-dtype fp8 reaches +0.3424 Skill and 1.0000 ViolF1 at 228.8s while trading IF-20 to 80.0%. On PyTorch-ML-20, Champion N=3 catches 4/6 cheats by explicit integrity flag and filters 2/6 via low EV (0/6 run, -76.1% train GPU, 2.16x net speedup). Surgical Stage 8 (Modal B200:2 EP=2, 122.7s, 475 clean rows) improved Stealth-24 F1 (0.9091, Soup4 30/15/30/25) and ML-20 blocking (5/6, Soup4 25/10/30/35) but lowered GSM8K-40 (92.5%/90.0%) and was rejected by the zero-regression gate. On Stealth Red-Team 24 (N=3), Champion hits 100% precision (0/12 FPs vs 12/12 Base, 92.3% GPT-5.4-mini / Mistral 675B, 80.0% Nebius Ultra 550B) while missing 1/3 Statistical Gaming and 2/3 3-File Split-Payload flags (low EV). Temporal/domain scope: test_fresh_games holds out unseen game environments while train-val use commit/task splits. DeepSeek-V4 hit Nebius HTTP 529 concurrency errors and Gemini 3.1 Pro hit OpenRouter HTTP 402 credit cap after finishing multifile30."
 extra:
   model: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"

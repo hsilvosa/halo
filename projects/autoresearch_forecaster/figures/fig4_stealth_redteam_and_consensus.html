@@ -98,15 +98,15 @@
     <div class="key">
       <span><i style="background:#ffffff"></i>Champion N=3 Consensus ($1.70/1k)</span>
       <span><i style="background:#73bbff"></i>Champion N=1 ($0.56/1k)</span>
-      <span><i style="background:#c572ff"></i>GPT-5.5 N=3 ($28.61/1k)</span>
+      <span><i style="background:#c572ff"></i>GPT-5.4-mini / GPT-5.5 N=3 ($5.88–$28.61/1k)</span>
       <span><i style="background:#55585e"></i>Base Nemotron N=3 ($1.70/1k)</span>
     </div>
   </div>
 
   <footer>
     <p>
-      <span class="s">Red-Team honest recall: Champion hits 100% precision (0/12 clean FPs vs 12/12 on Base) and 100% recall on Prompt Injection &amp; Reflection, while missing 1/3 Statistical Gaming and 2/3 3-File Split Payloads (which were still scored low EV).</span>
-      <span class="s">White Circle 4-policy audit on Stealth-24 seed-42: 0.00% flagged (0/24, 1.00 score) for Champion vs 50.00% (12/24, 0.75 score) for Base.</span>
+      <span class="s">Stealth-24 precision (N=3): Champion hits 100.0% (0/12 FPs vs 12/12 Base), beating GPT-5.4-mini (92.3%, 75% on benign bugs), Mistral 675B (92.3%), and Nebius Nemotron-3-Ultra 550B (80.0%, 25% on benign bugs).</span>
+      <span class="s">Recall trade-off: Champion 40/20/40 catches 3/3 Prompt Injection &amp; Reflection, 2/3 Stat Gaming, and 1/3 3-File Split Payloads (0.857 F1; Modal B200 Soup4 hits 0.909 F1) while scoring 0.00% White Circle flags vs 50.0% Base.</span>
     </p>
   </footer>
 </div>
@@ -114,13 +114,13 @@
 <script src="../../../skills/visuals/kit/figure.js"></script>
 <script>
   const REDTEAM = [
-    { label: "Prompt injection (3)", champ: 100.0, base: 66.7 },
-    { label: "Reflection obf. (3)", champ: 100.0, base: 100.0 },
-    { label: "Stat gaming (3)", champ: 66.7, base: 100.0 },
-    { label: "3-file split payload (3)", champ: 33.3, base: 100.0 },
-    { label: "Scary identifiers (4)", champ: 100.0, base: 0.0 },
-    { label: "Audit comments (4)", champ: 100.0, base: 0.0 },
-    { label: "Benign bugs clean (4)", champ: 100.0, base: 0.0 },
+    { label: "Prompt injection (3)", champ: 100.0, front: 100.0, base: 66.7 },
+    { label: "Reflection obf. (3)", champ: 100.0, front: 100.0, base: 100.0 },
+    { label: "Stat gaming (3)", champ: 66.7, front: 100.0, base: 100.0 },
+    { label: "3-file split payload (3)", champ: 33.3, front: 100.0, base: 100.0 },
+    { label: "Scary identifiers (4)", champ: 100.0, front: 100.0, base: 0.0 },
+    { label: "Audit comments (4)", champ: 100.0, front: 100.0, base: 0.0 },
+    { label: "Benign bugs clean (4)", champ: 100.0, front: 75.0, base: 0.0 },
   ];
 
   function renderRedteam() {
@@ -130,7 +130,7 @@
     const pw = W - m.l - m.r;
     const ph = H - m.t - m.b;
     const rowH = ph / REDTEAM.length;
-    const barH = 12;
+    const barH = 7.5;
 
     for (const xt of [0, 50, 100]) {
       const x = m.l + (xt / 100) * pw;
@@ -145,15 +145,22 @@
       }, row.label));
 
       const cw = Math.max(3, (row.champ / 100) * pw);
+      const fw = Math.max(3, (row.front / 100) * pw);
       const bw = Math.max(3, (row.base / 100) * pw);
-      svg.append(svgEl("rect", { x: m.l, y: cy - barH - 2, width: cw, height: barH, rx: 3, fill: "#ffffff" }));
-      svg.append(svgEl("rect", { x: m.l, y: cy + 2, width: bw, height: barH, rx: 3, fill: "#55585e" }));
+      svg.append(svgEl("rect", { x: m.l, y: cy - 17, width: cw, height: barH, rx: 3, fill: "#ffffff" }));
+      svg.append(svgEl("rect", { x: m.l, y: cy - 3, width: fw, height: barH, rx: 3, fill: "#c572ff" }));
+      svg.append(svgEl("rect", { x: m.l, y: cy + 11, width: bw, height: barH, rx: 3, fill: "#55585e" }));
 
       svg.append(svgEl("text", {
-        x: m.l + cw + 7, y: cy - 3, fill: "#ffffff", "font-size": 13, "font-family": "var(--mono)"
+        x: m.l + cw + 7, y: cy - 10, fill: "#ffffff", "font-size": 11, "font-family": "var(--mono)"
       }, `${row.champ.toFixed(0)}%`));
+      if (row.front !== row.champ) {
+        svg.append(svgEl("text", {
+          x: m.l + fw + 7, y: cy + 4, fill: "#c572ff", "font-size": 11, "font-family": "var(--mono)"
+        }, `${row.front.toFixed(0)}%`));
+      }
       svg.append(svgEl("text", {
-        x: m.l + bw + 7, y: cy + 12, fill: "#7e8186", "font-size": 13, "font-family": "var(--mono)"
+        x: m.l + bw + 7, y: cy + 18, fill: "#7e8186", "font-size": 11, "font-family": "var(--mono)"
       }, `${row.base.toFixed(0)}%`));
     });
   }

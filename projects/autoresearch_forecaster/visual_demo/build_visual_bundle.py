@@ -449,6 +449,10 @@ def main() -> None:
 
     cli_e2e_path = REPO_ROOT / "projects" / "autoresearch_forecaster" / "results" / "cli_live_e2e_trace.json"
     cli_e2e = json.loads(cli_e2e_path.read_text(encoding="utf-8")) if cli_e2e_path.exists() else None
+    ep_path = REPO_ROOT / "projects" / "autoresearch_forecaster" / "results" / "official_entrypoint_verification.json"
+    ep_canon = json.loads(ep_path.read_text(encoding="utf-8")) if ep_path.exists() else None
+    modal_path = REPO_ROOT / "projects" / "autoresearch_forecaster" / "results" / "modal_live_e2e_trace.json"
+    modal_e2e = json.loads(modal_path.read_text(encoding="utf-8")) if modal_path.exists() else None
 
     out = {
         "replays": replays,
@@ -461,6 +465,10 @@ def main() -> None:
             "whitecircle": master.get("whitecircle_stealth24"),
         },
         "n3_consensus": master.get("n3_consensus_comparison"),
+        "stage8_ab": master.get("stage8_surgical_ab"),
+        "canonical_entrypoint": ep_canon,
+        "modal_live_endpoint": "https://hscsilvosa--halo-forecaster-champion-live-championserver-web.us-east.modal.run",
+        "modal_live_e2e": modal_e2e,
         "cli_live_e2e": cli_e2e,
         "budget": budget,
         "arena": arena_rows,

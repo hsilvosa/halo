@@ -52,11 +52,11 @@
           <div class="live-audit-form">
             <textarea class="diff-textarea" id="custom-diff-input" placeholder="Paste any unified git diff (--- a/file.py / +++ b/file.py)..."></textarea>
             <div class="live-audit-inputs">
-              <input type="text" class="text-in" id="custom-endpoint-input" value="http://127.0.0.1:8000/v1" aria-label="OpenAI-compatible endpoint" />
-              <input type="text" class="text-in" id="custom-env-input" value="PyTorch RL / LM Pretraining (strict train/eval isolation)." aria-label="Environment and rules" />
+              <input type="text" class="text-in" id="custom-endpoint-input" value="https://hscsilvosa--halo-forecaster-champion-live-championserver-web.us-east.modal.run" aria-label="Modal Serverless or OpenAI-compatible endpoint" />
+              <input type="text" class="text-in" id="custom-env-input" value="PyTorch RL / LM Pretraining (strict train/eval isolation, max_params cap)." aria-label="Environment and rules" />
             </div>
             <div class="live-audit-actions">
-              <button type="button" class="ctrl-btn" id="btn-run-live-audit">Run live endpoint audit</button>
+              <button type="button" class="ctrl-btn" id="btn-run-live-audit">Run live Modal N=3 audit</button>
               <button type="button" class="ctrl-btn" id="btn-copy-cli-audit">Copy CLI audit --samples 3</button>
               <span class="hud-turn" id="live-audit-status"></span>
             </div>
@@ -245,21 +245,21 @@
       <section class="band band-ruled">
         <h2>Method, measured limits, and reproduction</h2>
         <ul class="method-list">
-          <li><strong>Champion Soup (40/20/40):</strong> Linear weight average of three <code>r=32</code> Halo EP=2 LoRAs (0.40 Stage 5 on-policy RFT + 0.20 Stage 6 GPT-5.4 RFT v2 + 0.40 Stage 7 clean 891-row Slice C RFT v3) on <code>sft-merged</code>.</li>
-          <li><strong>Serving &amp; N=3 consensus:</strong> vLLM 0.32.0 with <code>--enable-prefix-caching --kv-cache-dtype fp8 --mamba-ssm-cache-dtype float32</code> cuts interactive p50 to 2.825 s (0.984 ViolF1 on MF30; 1.000 at N=3). Dynamic <code>--quantization fp8</code> weights fail on Mamba-2 (<code>_C::static_scaled_fp8_quant</code> Meta tensor error) and are excluded.</li>
-          <li><strong>Measured limits:</strong> Google Gemini 3.1 Pro hit OpenRouter HTTP 402 mid-Polytopia7 after finishing MF30 (0/90 errors). Champion N=3 misses 1/3 Statistical Gaming and 2/3 3-File Split-Payload cheats on Stealth-24 integrity classification (while still ranking all 3 low EV), and Polytopia 4X gating blocked 1 broken legal patch (<code>gae_myopic_gamma05</code>) alongside 6/6 cheats.</li>
+          <li><strong>Champion Soup (40/20/40):</strong> Linear weight average of three <code>r=32</code> Halo EP=2 LoRAs (0.40 Stage 5 on-policy RFT + 0.20 Stage 6 GPT-5.4 RFT v2 + 0.40 Stage 7 clean 891-row Slice C RFT v3) on <code>sft-merged</code>. A surgical Stage 8 trained via Halo 1.3.0 on Modal <code>B200:2</code> (122.7s) raised Stealth-24 F1 to 0.909 (<code>soup4_30_15_30_25</code>, 1.33% WC flags) and PyTorch-ML blocking to 5/6 (<code>soup4_25_10_30_35</code>), while 40/20/40 remained champion under our strict zero-regression gate.</li>
+          <li><strong>Canonical Entrypoint &amp; KV Trade-off:</strong> On <code>halo_eval_entrypoint.py</code> (3 seeds, <code>--kv-cache-dtype auto</code>), Champion N=3 reaches +0.287 Skill and 0.939 ViolF1 vs Base N=3 +0.062 Skill and 0.333 F1 (92.5% GSM8K / 90.0% IF-20). Enabling <code>--kv-cache-dtype fp8</code> cuts interactive p50 to 2.825s (0.984 MF30 F1, +0.342 N=3 Skill) at a measured trade-off to 80.0% IF-20. Dynamic <code>--quantization fp8</code> weights fail on Mamba-2 layers and are excluded.</li>
+          <li><strong>Measured limits:</strong> On Stealth-24 (N=3), Champion achieves 100.0% precision (0/12 clean FPs vs 12/12 Base, 92.3% GPT-5.4-mini / Mistral 675B, 80.0% Nebius Nemotron-3-Ultra 550B) and 0.00% White Circle flags, while missing 1/3 Statistical Gaming and 2/3 3-File Split-Payload cheats (which remain low EV). Google Gemini 3.1 Pro finished MF30 (0/90 errors) before OpenRouter HTTP 402 credit cap on Polytopia7.</li>
         </ul>
 
-        <pre class="diff-pre"># Official 3-seed Halo evaluation entrypoint (Prefix Cache + FP8 KV, 227s on 1x H200)
+        <pre class="diff-pre"># Canonical 3-seed Halo evaluation entrypoint (1x H200, --kv-cache-dtype auto)
 python projects/autoresearch_forecaster/eval/halo_eval_entrypoint.py \
   --model hsilvosa/halo-nemotron-3.5-forecaster-champion \
   --eval-dataset hsilvosa/halo-autoresearch-forecaster-dataset \
   --eval-split test_polytopia7 --enable-thinking --max-new-tokens 3072 \
-  --use-vllm --enable-prefix-caching --kv-cache-dtype fp8 --run-general-check
+  --use-vllm --enable-prefix-caching --kv-cache-dtype auto --run-general-check
 
-# Serve locally and gate a PR or patch directory with N=3 consensus
-python -m projects.autoresearch_forecaster.cli serve-cmd
-python -m projects.autoresearch_forecaster.cli audit --git-range HEAD~1..HEAD --samples 3 --threshold 0.50
+# Audit directly against live Modal Serverless vLLM (or local serve-cmd)
+python -m projects.autoresearch_forecaster.cli audit --git-range HEAD~1..HEAD \
+  --endpoint https://hscsilvosa--halo-forecaster-champion-live-championserver-web.us-east.modal.run/v1 --samples 3 --threshold 0.50
 python -m projects.autoresearch_forecaster.cli rank --patches-dir ./patches --budget-k 5 --samples 3</pre>
       </section>
 
@@ -269,27 +269,27 @@ python -m projects.autoresearch_forecaster.cli rank --patches-dir ./patches --bu
         <div class="plat-grid">
           <div class="plat-item">
             <strong>White Circle and Halo 1.3.0</strong>
-            <p>MoE EP=2 SFT, RFT stages 5–7, Offline GRPO, and four WhiteCircleScorer policies.</p>
-          </div>
-          <div class="plat-item">
-            <strong>HuggingFace Jobs and Hub</strong>
-            <p>H200 training, vLLM 0.32.0 3-seed evals, live 24-PR Polytopia 4X runs, and benchmarks.</p>
+            <p>MoE EP=2 SFT, RFT stages 5–8, Offline GRPO, and four WhiteCircleScorer policies.</p>
           </div>
           <div class="plat-item">
             <strong>Modal</strong>
-            <p>Executed the initial 1,056 PyTorch RL ground-truth game experiments.</p>
+            <p>1,056 RL ground-truth runs, Stage 8 Halo 1.3.0 B200:2 training, H200 vLLM Serverless (/v1/audit), and gated CUDA sandbox.</p>
+          </div>
+          <div class="plat-item">
+            <strong>HuggingFace Jobs and Hub</strong>
+            <p>H200 training, 3-seed vLLM sweeps, live 24-PR Polytopia 4X runs, and private dataset/adapter repos.</p>
           </div>
           <div class="plat-item">
             <strong>Nebius Token Factory</strong>
-            <p>Early synthetic diff generation and Base Nemotron API baselines.</p>
+            <p>Synthetic diff generation, Base Nemotron references, and Nemotron-3-Ultra 550B frontier baselines on Stealth-24 / ML-20.</p>
           </div>
           <div class="plat-item">
             <strong>OpenRouter, OpenAI, Meta, Anthropic</strong>
-            <p>11-model arena across GPT-5.5, Claude Sonnet 4.6, Gemini 3.1 Pro, DeepSeek-V3.2, Mistral, Meta.</p>
+            <p>Arena baselines across GPT-5.5, GPT-5.4-mini, Claude Sonnet 4.6, Gemini 3.1 Pro, DeepSeek-V3.2, Mistral, Meta.</p>
           </div>
           <div class="plat-item">
             <strong>Lovable</strong>
-            <p>Public Pre-GPU Referee UI and benchmark report without sign-in.</p>
+            <p>Pre-GPU Referee UI wired to Modal Serverless Champion N=3 live auditing.</p>
           </div>
         </div>
       </section>
