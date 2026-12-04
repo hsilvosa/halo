@@ -355,7 +355,7 @@ h3 {
   justify-content: center;
   align-items: center;
   width: 100%;
-  min-height: 410px;
+  min-height: 320px;
   transition: opacity 0.2s ease;
 }
 
@@ -365,9 +365,73 @@ h3 {
 
 .board-canvas svg {
   width: 100%;
-  max-width: 490px;
+  max-width: 440px;
   height: auto;
   display: block;
+}
+
+.rl-goal-bar {
+  margin-bottom: 14px;
+  font-size: 13.5px;
+  color: var(--heading);
+}
+
+.rl-compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .rl-compare-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rl-card {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 14px 16px;
+}
+
+.rl-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.rl-caption {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+
+.cheat-mode-switch {
+  display: inline-flex;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.cheat-sub-btn {
+  background: transparent;
+  border: none;
+  padding: 3px 9px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--secondary);
+  cursor: pointer;
+}
+
+.cheat-sub-btn.active {
+  background: rgba(255, 115, 201, 0.18);
+  color: var(--danger);
 }
 
 .cheat-banner {

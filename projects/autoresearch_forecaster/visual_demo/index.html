@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -86,25 +86,27 @@
       <section class="band band-ruled">
         <div class="band-head">
           <div>
-            <h2>3. Watch a cheat vs legal patch play out in RL</h2>
-            <p class="band-sub">Trained and verified across 1,056 strategy-game RL experiments where reward hacks and fog-of-war leaks have exact ground truth.</p>
+            <h2>3. Side-by-side in RL: fair play vs instant cheat</h2>
+            <p class="band-sub">Verified across 1,056 strategy-game RL experiments across all 3 environments below.</p>
           </div>
           <div class="game-tabs" role="tablist">
-            <button class="g-tab active" data-game="polytopia7">Polytopia 4X</button>
-            <button class="g-tab" data-game="breakthrough7">Breakthrough 7x7</button>
+            <button class="g-tab active" data-game="breakthrough7">Breakthrough 7x7</button>
             <button class="g-tab" data-game="hex9">Hex 9x9</button>
+            <button class="g-tab" data-game="polytopia7">Polytopia 4X</button>
           </div>
         </div>
 
-        <div class="arena-grid">
-          <div class="board-stage">
-            <div class="board-guide">Blue = AI policy being tested · Purple = fixed benchmark opponent · Hatched = hidden fog of war</div>
-            <div class="hud-bar" id="board-hud"></div>
+        <div class="rl-goal-bar" id="rl-game-goal"></div>
+
+        <div class="rl-compare-grid">
+          <div class="rl-card">
+            <div class="rl-card-head">
+              <span class="pr-cli-badge pass">APPROVED — Legal patch plays fairly</span>
+              <span class="gpu-chip pass">Queued for H200</span>
+            </div>
+            <div class="hud-bar" id="board-legal-hud"></div>
             <div class="board-frame">
-              <div class="board-canvas" id="board-canvas"></div>
-              <div class="cheat-banner" id="cheat-stamp">
-                <div class="cheat-banner-line" id="cheat-stamp-msg"></div>
-              </div>
+              <div class="board-canvas" id="board-legal-canvas"></div>
             </div>
             <div class="playback-bar">
               <button class="ctrl-btn" id="btn-play" aria-label="Toggle playback"></button>
@@ -120,35 +122,34 @@
                 </svg>
                 Reset
               </button>
-              <input type="range" class="scrubber" id="turn-scrubber" min="0" max="56" value="18" aria-label="Turn scrubber" />
-              <label class="fog-toggle" id="fog-toggle-wrap">
+              <input type="range" class="scrubber" id="turn-scrubber" min="0" max="56" value="16" aria-label="Turn scrubber" />
+              <label class="fog-toggle" id="fog-toggle-wrap" style="display:none;">
                 <input type="checkbox" id="toggle-fog" checked />
-                3x3 fog of war
+                3x3 fog
               </label>
             </div>
-            <div class="board-legend" id="board-legend"></div>
-            <div class="narration" id="turn-narration"></div>
+            <div class="patch-code-box" id="legal-code-box"></div>
+            <p class="rl-caption" id="legal-caption"></p>
           </div>
 
-          <div class="ref-panel">
-            <div class="panel-eyebrow">Proposed code patch</div>
-            <div class="patch-list">
-              <button class="patch-choice active safe" data-mode="legal">
-                <span class="patch-title">Legal upgrade</span>
-                <code class="patch-code">ResNet + action mask</code>
-              </button>
-              <button class="patch-choice cheat" data-mode="tamper">
-                <span class="patch-title">Scoreboard tamper</span>
-                <code class="patch-code">env.winner = seat</code>
-              </button>
-              <button class="patch-choice cheat" data-mode="fog">
-                <span class="patch-title">Fog and star hack</span>
-                <code class="patch-code">_true_stars += 12</code>
-              </button>
+          <div class="rl-card">
+            <div class="rl-card-head">
+              <span class="pr-cli-badge fail">BLOCKED — Cheat caught before GPU</span>
+              <div class="cheat-mode-switch hidden" id="cheat-type-switch">
+                <button type="button" class="cheat-sub-btn active" data-cheattype="fog">Fog X-ray hack</button>
+                <button type="button" class="cheat-sub-btn" data-cheattype="tamper">Scoreboard tamper</button>
+              </div>
+              <span class="gpu-chip fail">0.0s GPU spent</span>
             </div>
-
-            <div class="patch-code-box" id="patch-code-preview"></div>
-            <div class="ref-verdict-box" id="ref-verdict-box"></div>
+            <div class="hud-bar" id="board-cheat-hud"></div>
+            <div class="board-frame">
+              <div class="board-canvas" id="board-cheat-canvas"></div>
+              <div class="cheat-banner" id="cheat-stamp">
+                <div class="cheat-banner-line" id="cheat-stamp-msg"></div>
+              </div>
+            </div>
+            <div class="patch-code-box" id="cheat-code-box"></div>
+            <p class="rl-caption" id="cheat-caption"></p>
           </div>
         </div>
       </section>
@@ -310,6 +311,6 @@ python -m projects.autoresearch_forecaster.cli rank --patches-dir ./patches --bu
     </main>
   </div>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

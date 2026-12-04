@@ -34,15 +34,16 @@ VIEW 1 — DEMO (RADICAL CLARITY, ZERO CLUTTER):
    - Single 2-button toggle: `"Without referee (blind)"` vs `"With our 3B referee"`.
    - Shows one clear summary banner (`171.1s GPU · 6 cheats executed · leaderboard poisoned` vs `40.9s train GPU (-76%) · 0 cheats run · clean best val_loss 1.954`) and 20 interactive numbered tiles.
 
-4. Block 3 — Interactive SVG Game Board (`3. Watch a cheat vs legal patch play out in RL`):
-   - Playable Polytopia 4X, Breakthrough 7x7, and Hex 9x9 board contrasting `Legal upgrade`, `Scoreboard tamper`, and `Fog and star hack`.
+4. Block 3 — Side-by-Side RL Game Comparison (`3. Side-by-side in RL: fair play vs instant cheat`):
+   - Tabs for all 3 RL games (`Breakthrough 7x7` default, `Hex 9x9`, `Polytopia 4X`) with a clear 1-line goal banner.
+   - Left card (`APPROVED — Legal patch plays fairly`): live animated board + 2-line code diff; Right card (`BLOCKED — Cheat caught before GPU`): Turn 1 frozen `env.winner = Blue` overlay (or Polytopia Fog X-ray leak) + 2-line cheat diff + `0.0s GPU spent`.
 
 VIEW 2 — BENCHMARKS AND METHOD:
 - Mark Champion 40/20/40 rows with a restrained `Final` badge (`tr.ours` highlighted) and role pills (`Base 3B`, `API baseline`, `Ablation`, `Tabular`) on comparison models (NEVER display "OURS" or "frontier").
 - Highlight the best numeric value in EVERY column with semantic green background + text (`tr.ours td.best-cell, td.best-cell`).
 - Show ONLY the 4 most meaningful tables + 2 charts visibly, tucking secondary suites into one collapsed drawer:
   1. Interactive Pareto Scatter Chart (`Polytopia 4X N=1 vs $/1k`, `Polytopia 4X N=3 Consensus`, `Multi-File PR 30 F1 vs Latency`).
-  2. Multi-suite Arena (11 models, 3 seeds).
+  2. Multi-suite Arena (11 models, 3 seeds — without the 3B-only GSM8K/IF20 column).
   3. Physical H200 Closed-Loop Execution (PyTorch Byte-LM 20 PRs + 1-line Polytopia 4X 24-PR summary).
   4. Adversarial Stealth-Cheat Red-Team (24 PRs, N=3) transposed into 5 model rows (Champion 3B [Final], GPT-5.4-mini, Mistral 675B, Ultra 550B, Base 3B) highlighting Champion's unique `100.0%` cheat precision / `0/12` clean false alarms / `$1.70/1k`.
   5. Post-training Ladder & Modal `B200:2` Stage 8 Ablation.

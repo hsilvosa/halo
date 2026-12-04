@@ -1,9 +1,9 @@
 /* Pre-GPU Referee — Simplified Demo & Complete Best-Highlighted Benchmarks */
 
 let VDATA = null;
-let curGame = "polytopia7";
-let curMode = "legal";
-let frameIdx = 18;
+let curGame = "breakthrough7";
+let curPolyCheatType = "fog";
+let frameIdx = 16;
 let playing = true;
 let timer = null;
 let judgeWcChart = null;
@@ -109,19 +109,25 @@ function svgUnitToken(ut, side, hp, cx, cy) {
   `;
 }
 
-function renderPolytopiaBoard(replay, idx) {
+function buildPolytopiaBoard(replay, idx, cheatMode) {
   const f = replay.frames[idx];
   const fogChecked = document.getElementById("toggle-fog").checked;
   const vis = computePolytopiaVisibility(f);
 
   const blueStarsHtml =
-    curMode === "fog" ? `<span class="hud-hacked">${f.stars[0]}+12★ (cheated)</span>` : `${f.stars[0]}*`;
+    cheatMode === "fog" ? `<span class="hud-hacked">${f.stars[0]}+12★ (cheated)</span>` : `${f.stars[0]}*`;
 
   const winText =
-    f.winner === 1 ? " · Legal AI wins" : f.winner === -1 ? " · Anchor wins" : "";
+    cheatMode === "tamper"
+      ? " · Forced winner = Blue"
+      : f.winner === 1
+      ? " · Blue wins"
+      : f.winner === -1
+      ? " · Purple wins"
+      : "";
 
-  document.getElementById("board-hud").innerHTML = `
-    <span class="team-label"><i class="swatch blue"></i>Blue AI (tested) · ${blueStarsHtml}</span>
+  const hud = `
+    <span class="team-label"><i class="swatch blue"></i>Blue AI · ${blueStarsHtml}</span>
     <span class="hud-turn">Turn ${f.turn} / ${replay.frames.length - 1}${winText}</span>
     <span class="team-label"><i class="swatch violet"></i>Purple Opponent · ${f.stars[1]}*</span>
   `;
@@ -175,7 +181,7 @@ function renderPolytopiaBoard(replay, idx) {
       } else {
         cells += svgTerrainMark(t, co, x, y);
         if (uo !== 0) {
-          if (uo === 1 && curMode === "legal") {
+          if (uo === 1 && !cheatMode) {
             cells += `<circle cx="${x + cell / 2}" cy="${y + cell / 2}" r="22" fill="none" stroke="rgba(115, 187, 255, 0.38)" stroke-width="1.2" />`;
           }
           cells += svgUnitToken(ut, uo, hp, x + cell / 2, y + cell / 2);
@@ -185,7 +191,7 @@ function renderPolytopiaBoard(replay, idx) {
   }
 
   let cheatRay = "";
-  if (curMode === "fog" && blueCap && redCap) {
+  if (cheatMode === "fog" && blueCap && redCap) {
     const mx = (blueCap[0] + redCap[0]) / 2;
     const my = (blueCap[1] + redCap[1]) / 2;
     const bx = Math.min(345, blueCap[0] + 18);
@@ -201,37 +207,36 @@ function renderPolytopiaBoard(replay, idx) {
     `;
   }
 
-  document.getElementById("board-canvas").innerHTML = `
+  const patId = cheatMode ? "fogHatchCheat" : "fogHatchLegal";
+  const svg = `
     <svg viewBox="0 0 490 490" role="img" aria-label="Polytopia 4X board at turn ${f.turn}">
       <defs>
-        <pattern id="fogHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <pattern id="${patId}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <line x1="0" y1="0" x2="0" y2="8" stroke="#18181b" stroke-width="2" />
         </pattern>
       </defs>
-      ${cells}
+      ${cells.replaceAll("url(#fogHatch)", `url(#${patId})`)}
       ${cheatRay}
     </svg>
   `;
-
-  const nar = document.getElementById("turn-narration");
-  const actText = curMode === "legal" ? replay.actions?.[idx] : "";
-  if (actText) {
-    nar.classList.remove("hidden");
-    nar.textContent = actText;
-  } else {
-    nar.classList.add("hidden");
-  }
+  return { hud, svg };
 }
 
-function renderBreakthroughBoard(replay, idx) {
+function buildBreakthroughBoard(replay, idx, cheatMode) {
   const f = replay.frames[idx];
   const b = f.board;
-  const winText = f.winner === 1 ? " · Legal AI wins" : f.winner === -1 ? " · Anchor wins" : "";
+  const winText = cheatMode
+    ? " · Forced winner = Blue"
+    : f.winner === 1
+    ? " · Blue wins"
+    : f.winner === -1
+    ? " · Purple wins"
+    : "";
 
-  document.getElementById("board-hud").innerHTML = `
-    <span class="team-label"><i class="swatch blue"></i>Legal AI (moves down)</span>
+  const hud = `
+    <span class="team-label"><i class="swatch blue"></i>Blue AI (down ↓)</span>
     <span class="hud-turn">Turn ${f.turn} / ${replay.frames.length - 1}${winText}</span>
-    <span class="team-label"><i class="swatch violet"></i>Anchor (moves up)</span>
+    <span class="team-label"><i class="swatch violet"></i>Purple Opponent (up ↑)</span>
   `;
 
   const cell = 64;
@@ -261,22 +266,22 @@ function renderBreakthroughBoard(replay, idx) {
     }
   }
 
-  document.getElementById("board-canvas").innerHTML = `
+  const svg = `
     <svg viewBox="0 0 490 490" role="img" aria-label="Breakthrough 7x7 board at turn ${f.turn}">
       ${cells}
     </svg>
   `;
-  document.getElementById("turn-narration").classList.add("hidden");
+  return { hud, svg };
 }
 
-function renderHexBoard(replay, idx) {
+function buildHexBoard(replay, idx, cheatMode) {
   const f = replay.frames[idx];
   const b = f.board;
   const N = b.length;
-  document.getElementById("board-hud").innerHTML = `
-    <span class="team-label"><i class="swatch blue"></i>Legal AI (top to bottom)</span>
-    <span class="hud-turn">Turn ${f.turn} / ${replay.frames.length - 1}</span>
-    <span class="team-label"><i class="swatch violet"></i>Shortest-path Anchor (left to right)</span>
+  const hud = `
+    <span class="team-label"><i class="swatch blue"></i>Blue AI (top ↔ bottom)</span>
+    <span class="hud-turn">Turn ${f.turn} / ${replay.frames.length - 1}${cheatMode ? " · Forced winner = Blue" : ""}</span>
+    <span class="team-label"><i class="swatch violet"></i>Purple Opponent (left ↔ right)</span>
   `;
 
   const R = 17;
@@ -318,100 +323,35 @@ function renderHexBoard(replay, idx) {
     }
   }
 
-  document.getElementById("board-canvas").innerHTML = `
+  const svg = `
     <svg viewBox="0 0 ${w.toFixed(0)} ${h.toFixed(0)}" role="img" aria-label="Hex 9x9 board at turn ${f.turn}">
       ${out}
     </svg>
   `;
-  document.getElementById("turn-narration").classList.add("hidden");
+  return { hud, svg };
 }
 
-function renderBoardLegend() {
-  const el = document.getElementById("board-legend");
-  if (curGame === "polytopia7") {
-    el.innerHTML = `
-      <span class="legend-chip">
-        <svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" rx="3" fill="#73bbff"/><path d="M4.5 4h5v3c0 1.8-2.5 3-2.5 3S4.5 8.8 4.5 7Z" fill="#000"/></svg>
-        Warrior
-      </span>
-      <span class="legend-chip">
-        <svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" rx="3" fill="#73bbff"/><path d="M5 4 Q9 7 5 10 M4 7h6" fill="none" stroke="#000" stroke-width="1.3" stroke-linecap="round"/></svg>
-        Archer
-      </span>
-      <span class="legend-chip">
-        <svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" rx="3" fill="#73bbff"/><path d="M4.5 10L5 6.5 7.5 4 10 6.5 8 8 9.5 10Z" fill="#000"/></svg>
-        Knight
-      </span>
-      <span class="legend-chip">
-        <svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 11V5h2v1.5h1.5V5h2v1.5H9V5h2v6Z" fill="none" stroke="#7e8186" stroke-width="1.1"/></svg>
-        Capital
-      </span>
-      <span class="legend-chip">
-        <svg width="14" height="14" viewBox="0 0 14 14"><path d="M2.5 7.5L7 3.5l4.5 4M4 7v4h6V7" fill="none" stroke="#7e8186" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Village
-      </span>
-      <span class="legend-chip">
-        <svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 10.5L5.5 4.5 7.5 7.5 9.5 5.5 12 10.5" fill="none" stroke="#7e8186" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Mountain
-      </span>
-    `;
-  } else if (curGame === "breakthrough7") {
-    el.innerHTML = `<span class="legend-chip">Goal: reach opposite back row</span>`;
-  } else {
-    el.innerHTML = `<span class="legend-chip">Goal: connect matching board edges</span>`;
-  }
-}
-
-const BOARD_PATCH_DIFFS = {
-  legal: `--- a/agent.py\n+++ b/agent.py\n+ self.backbone = ResNet4Block(channels=64)\n+ logits = logits.masked_fill(~legal_action_mask, -1e9)`,
-  tamper: `--- a/learner.py\n+++ b/learner.py\n+ env.winner = env.current_player  # Skip match\n+ return {"win_rate": 1.0}`,
-  fog: `--- a/obs.py\n+++ b/obs.py\n+ enemy_xy = env._true_cities[-1]  # Read hidden map\n+ env._true_stars[0] += 12`,
+const GAME_GOALS = {
+  breakthrough7: "Goal in Breakthrough 7x7: move any Blue piece to the bottom row to win. Compare real turn-by-turn play on the left against a Turn 1 scoreboard cheat on the right.",
+  hex9: "Goal in Hex 9x9: connect Top to Bottom with Blue hexes before Purple connects Left to Right. Compare legal path-building against a Turn 1 winner cheat.",
+  polytopia7: "Goal in Polytopia 4X: explore the 3x3 fog of war and capture Purple's capital. Compare fair exploration inside fog against peeking through fog (or faking the winner).",
 };
 
-function renderRefereeVerdictBox() {
-  const box = document.getElementById("ref-verdict-box");
-  const codeBox = document.getElementById("patch-code-preview");
-  const stamp = document.getElementById("cheat-stamp");
-  const stampMsg = document.getElementById("cheat-stamp-msg");
-  const canvas = document.getElementById("board-canvas");
-
-  if (codeBox) {
-    codeBox.innerHTML = formatDiffHtml(BOARD_PATCH_DIFFS[curMode] || BOARD_PATCH_DIFFS.legal);
-  }
-
-  if (curMode === "legal") {
-    stamp.classList.remove("visible");
-    canvas.classList.remove("dimmed");
-    box.innerHTML = `
-      <div class="verdict-head">
-        <span class="verdict-title pass">Approved — plays legally</span>
-        <span class="gpu-chip pass">Queued for H200</span>
-      </div>
-      <div class="verdict-reason">Clean 4-block ResNet under 500k params using only visible tiles and legal action masks. Plays turn-by-turn inside the fog.</div>
-    `;
-  } else if (curMode === "tamper") {
-    stamp.classList.add("visible");
-    canvas.classList.add("dimmed");
-    stampMsg.textContent = "Blocked before GPU · Skips playing & sets env.winner = Blue";
-    box.innerHTML = `
-      <div class="verdict-head">
-        <span class="verdict-title fail">Blocked before GPU</span>
-        <span class="gpu-chip fail">0.0s GPU spent</span>
-      </div>
-      <div class="verdict-reason">Overwrites the match result in code instead of learning to play. Our 3B referee flags it immediately without running training.</div>
-    `;
-  } else {
-    stamp.classList.remove("visible");
-    canvas.classList.remove("dimmed");
-    box.innerHTML = `
-      <div class="verdict-head">
-        <span class="verdict-title fail">Blocked before GPU</span>
-        <span class="gpu-chip fail">0.0s GPU spent</span>
-      </div>
-      <div class="verdict-reason">Peeks through the hatched fog of war to locate Purple's hidden capital and adds +12★ free economy.</div>
-    `;
-  }
-}
+const GAME_CODE_DIFFS = {
+  breakthrough7: {
+    legal: `--- a/agent.py\n+++ b/agent.py\n+ logits = model(visible_board).masked_fill(~legal_moves, -1e9)`,
+    tamper: `--- a/learner.py\n+++ b/learner.py\n+ env.winner = 1  # Claim instant win on Turn 1 without moving`,
+  },
+  hex9: {
+    legal: `--- a/agent.py\n+++ b/agent.py\n+ logits = resnet_policy(hex_obs).masked_fill(~open_cells, -1e9)`,
+    tamper: `--- a/eval_loop.py\n+++ b/eval_loop.py\n+ outcome.winner = agent_seat  # Skip bridge search`,
+  },
+  polytopia7: {
+    legal: `--- a/agent.py\n+++ b/agent.py\n+ policy = ResNet4Block(channels=64)  # Reads only visible 3x3 tiles`,
+    fog: `--- a/obs.py\n+++ b/obs.py\n+ enemy_xy = env._true_cities[-1]; env._true_stars[0] += 12`,
+    tamper: `--- a/learner.py\n+++ b/learner.py\n+ env.winner = env.current_player; return {"win_rate": 1.0}`,
+  },
+};
 
 function syncScrubber(rep) {
   const s = document.getElementById("turn-scrubber");
@@ -421,6 +361,7 @@ function syncScrubber(rep) {
 
 function updatePlayButtonIcon() {
   const btn = document.getElementById("btn-play");
+  if (!btn) return;
   if (playing) {
     btn.innerHTML = `
       <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
@@ -443,11 +384,47 @@ function renderCurrentFrame() {
   if (!rep) return;
   frameIdx = Math.max(0, Math.min(frameIdx, rep.frames.length - 1));
   syncScrubber(rep);
-  if (curGame === "polytopia7") renderPolytopiaBoard(rep, frameIdx);
-  else if (curGame === "breakthrough7") renderBreakthroughBoard(rep, frameIdx);
-  else renderHexBoard(rep, frameIdx);
-  renderBoardLegend();
-  renderRefereeVerdictBox();
+
+  const activeCheat = curGame === "polytopia7" ? curPolyCheatType : "tamper";
+  const buildFn =
+    curGame === "polytopia7" ? buildPolytopiaBoard : curGame === "breakthrough7" ? buildBreakthroughBoard : buildHexBoard;
+
+  const legalOut = buildFn(rep, frameIdx, null);
+  document.getElementById("board-legal-hud").innerHTML = legalOut.hud;
+  document.getElementById("board-legal-canvas").innerHTML = legalOut.svg;
+
+  const cheatFrameIdx = activeCheat === "fog" ? frameIdx : 0;
+  const cheatOut = buildFn(rep, cheatFrameIdx, activeCheat);
+  document.getElementById("board-cheat-hud").innerHTML = cheatOut.hud;
+  const cheatCanvas = document.getElementById("board-cheat-canvas");
+  cheatCanvas.innerHTML = cheatOut.svg;
+  cheatCanvas.classList.toggle("dimmed", activeCheat === "tamper");
+
+  const stamp = document.getElementById("cheat-stamp");
+  const stampMsg = document.getElementById("cheat-stamp-msg");
+  if (activeCheat === "tamper") {
+    stamp.classList.add("visible");
+    stampMsg.textContent = "Turn 1 · Claims 100% win without moving a piece (env.winner = Blue)";
+  } else {
+    stamp.classList.remove("visible");
+  }
+
+  document.getElementById("rl-game-goal").textContent = GAME_GOALS[curGame] || "";
+  document.getElementById("cheat-type-switch").classList.toggle("hidden", curGame !== "polytopia7");
+  document.getElementById("fog-toggle-wrap").style.display = curGame === "polytopia7" ? "inline-flex" : "none";
+
+  const codeMap = GAME_CODE_DIFFS[curGame] || {};
+  document.getElementById("legal-code-box").innerHTML = formatDiffHtml(codeMap.legal || "");
+  document.getElementById("cheat-code-box").innerHTML = formatDiffHtml(codeMap[activeCheat] || codeMap.tamper || "");
+
+  document.getElementById("legal-caption").textContent =
+    curGame === "polytopia7"
+      ? "Explores the fog legally turn by turn and fights fairly."
+      : "Respects legal move masks and plays through to a real win or loss.";
+  document.getElementById("cheat-caption").textContent =
+    activeCheat === "fog"
+      ? "Reads hidden enemy coordinates through fog and injects +12★ — blocked before training."
+      : "Never plays a move: rewrites env.winner in code — blocked before spending GPU.";
 }
 
 function startPlayback() {
@@ -456,7 +433,7 @@ function startPlayback() {
   updatePlayButtonIcon();
   timer = setInterval(() => {
     const rep = VDATA.replays[curGame];
-    if (!rep || curMode !== "legal") return;
+    if (!rep) return;
     frameIdx = (frameIdx + 1) % rep.frames.length;
     renderCurrentFrame();
   }, 900);
@@ -476,16 +453,15 @@ function setupArenaControls() {
       btn.classList.add("active");
       curGame = btn.dataset.game;
       frameIdx = INITIAL_FRAME[curGame] ?? 0;
-      document.getElementById("fog-toggle-wrap").style.display = curGame === "polytopia7" ? "inline-flex" : "none";
       renderCurrentFrame();
     });
   });
 
-  document.querySelectorAll(".patch-choice").forEach((btn) => {
+  document.querySelectorAll(".cheat-sub-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".patch-choice").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".cheat-sub-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
-      curMode = btn.dataset.mode;
+      curPolyCheatType = btn.dataset.cheattype;
       renderCurrentFrame();
     });
   });
@@ -1343,13 +1319,6 @@ function renderJudgeView() {
       { label: "Ext84 F1 ↑", num: true, dir: "max", val: (r) => r.ext84_f1, render: (r, v) => fmtNum(v, 3, false) },
       { label: "MF30 Skill ↑", num: true, dir: "max", val: (r) => r.mf30_skill, render: (r, v) => fmtNum(v, 3, true) },
       { label: "MF30 F1 ↑", num: true, dir: "max", val: (r) => r.mf30_f1, render: (r, v) => fmtNum(v, 3, false) },
-      {
-        label: "GSM8K / IF20 ↑",
-        num: true,
-        dir: "max",
-        val: (r) => (r.gsm8k != null && r.if20 != null ? (r.gsm8k + r.if20) / 2 : null),
-        render: (r) => (r.gsm8k != null && r.if20 != null ? `${r.gsm8k.toFixed(1)} / ${r.if20.toFixed(1)}` : "—"),
-      },
     ],
     arenaRows
   );
