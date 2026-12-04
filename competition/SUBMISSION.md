@@ -5,41 +5,40 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## Track
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+- Track: ft-gemma
+- Model: google/gemma-4-26B-A4B-it
+- Category (optimization tracks): N/A
+- Reference row (optimization tracks): N/A
+- Best-use tracks: firecrawl, white-circle, modal, openrouter
+- Team lead: @hsilvosa
+- Branch of the public fork that holds the final code: ft-gemma-live-factcheck
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+Post-training `google/gemma-4-26B-A4B-it` with Halo (SFT + SMPO/Offline-GRPO) for real-time spoken claim triage and multi-source fact verification during live interviews, debates, and podcasts. The model operates in two deterministic strict-JSON modes: `live_triage` (separating checkable factual assertions from opinions/banter with byte-exact transcript quotes and web queries) and `live_verify` (cross-checking 2–5 retrieved Firecrawl sources to produce calibrated `SUPPORTED` / `REFUTED` / `CONFLICTING` / `UNVERIFIABLE` verdicts, temporal status, and byte-exact evidence quotes).
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+Measurements are currently in progress (baseline and post-trained evaluations on `google/gemma-4-26B-A4B-it` will be recorded here once executed).
 
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+# Pending finalized eval command once dataset and trained checkpoint are ready.
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+2 GPUs (`H200`), runtime pending measurement.
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+Nothing (pending final audit of third-party transcript/dataset sources).
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+Current initial scaffold only includes the deterministic verifier and schema; corpus construction, training, and 3-seed evaluation are pending.
 
 ## Acknowledgment
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
 
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @hsilvosa, 2026-12-04
