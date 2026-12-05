@@ -19,16 +19,16 @@ Post-training `google/gemma-4-26B-A4B-it` with Halo (SFT + SMPO/Offline-GRPO) fo
 
 ## Result
 
-- Metric (`liveclaim_strict_pass_rate`, fraction): baseline `google/gemma-4-26B-A4B-it` = `0.747801`; Stage-1 SFT (`EP=2` LoRA) = `0.847507` (3 repeats, seeds `42, 43, 44`, `vLLM 0.32.0 (H200)`, `temp=0.2`, `max_tokens=1024`, `enable_thinking=false` on `hsilvosa/liveclaim-v1` `test_eval.jsonl`, `341` rows).
+- Metric (`liveclaim_strict_pass_rate`, fraction): baseline `google/gemma-4-26B-A4B-it` = `0.747801`; Stage-2 SFT+SMPO (`EP=2` LoRA) = `0.899316` (3 repeats, seeds `42, 43, 44`, `vLLM 0.32.0 (H200)`, `temp=0.2`, `max_tokens=1024`, `enable_thinking=false` on `hsilvosa/liveclaim-v1` `test_eval.jsonl`, `341` rows).
 
 ## How to reproduce
 
 ```bash
-torchrun --nproc_per_node=2 scripts/training/sft.py projects/liveclaim/configs/sft_gemma4_26b_a4b_lora_ep2.yaml
+torchrun --nproc_per_node=2 scripts/training/sft.py projects/liveclaim/configs/sft_gemma4_26b_a4b_lora_ep2.yaml && torchrun --nproc_per_node=2 scripts/training/preference/smpo.py projects/liveclaim/configs/smpo_gemma4_26b_a4b_lora_ep2.yaml
 python -m projects.liveclaim.eval_liveclaim --api-base http://127.0.0.1:8000/v1 --model google/gemma-4-26B-A4B-it --eval-data hsilvosa/liveclaim-v1 --hf-file test_eval.jsonl --seeds 42,43,44
 ```
 
-Hardware: `2` GPUs (`H200`), Stage-1 SFT runtime `9.4` minutes (`eval` ran on `H200`).
+Hardware: `2` GPUs (`H200`), combined SFT+SMPO training runtime `42.4` minutes (`eval` ran on `H200`).
 
 ## What it builds on
 
@@ -36,7 +36,7 @@ Nothing (dataset `hsilvosa/liveclaim-v1` built from public spoken transcripts an
 
 ## Limits
 
-Stage-1 SFT checkpoint is evaluated; Phase 3B preference alignment (`SMPO`), final HuggingFace model upload, writeup, and final review toggle are still pending.
+Stage-2 SFT+SMPO checkpoint evaluation and White Circle policy audit are complete; live streaming demo, final HuggingFace model upload, model card, public writeup, and `final_review: true` toggle are pending Phase 4.
 
 ## Acknowledgment
 

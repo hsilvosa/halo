@@ -1,0 +1,233 @@
+{
+  "tag": "smpo-gemma4-26b-a4b",
+  "model_id": "/mnt/halo/checkpoints/liveclaim-smpo-gemma4-26b-a4b-merged",
+  "hardware": "H200",
+  "liveclaim": {
+    "model": "/mnt/halo/checkpoints/liveclaim-smpo-gemma4-26b-a4b-merged",
+    "eval_data": "/__modal/volumes/vo-CbFSSm3NSptUI1hvqd95T6/hf/hub/datasets--hsilvosa--liveclaim-v1/snapshots/1f8f5638b5c842c3de1db5254d82ba69ecd16ea1/test_eval.jsonl",
+    "n_rows": 341,
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "temperature": 0.2,
+    "enable_thinking": false,
+    "mean": {
+      "latency_p50_ms": 1451.436667,
+      "latency_p95_ms": 5142.12,
+      "live_triage.action_accuracy": 0.959877,
+      "live_triage.claim_token_f1": 0.80426,
+      "live_triage.false_alarm_rate": 0.013201,
+      "live_triage.json_valid_rate": 0.99537,
+      "live_triage.mean_reward": 0.926747,
+      "live_triage.strict_pass_rate": 0.935185,
+      "live_triage.transcript_quote_exact_rate": 0.950617,
+      "live_triage.triage_f1": 0.965606,
+      "live_verify.abstention_f1": 0.925724,
+      "live_verify.byte_exact_citation_rate": 0.914667,
+      "live_verify.hallucinated_quote_rate": 0.061158,
+      "live_verify.json_valid_rate": 0.992,
+      "live_verify.mean_reward": 0.909702,
+      "live_verify.per_class_f1.CONFLICTING": 0.888889,
+      "live_verify.per_class_f1.REFUTED": 1.0,
+      "live_verify.per_class_f1.SUPPORTED": 0.912183,
+      "live_verify.per_class_f1.UNVERIFIABLE": 0.925724,
+      "live_verify.source_attribution_f1": 0.896902,
+      "live_verify.strict_pass_rate": 0.837333,
+      "live_verify.strict_pass_with_temporal_rate": 0.741333,
+      "live_verify.temporal_accuracy": 0.84,
+      "live_verify.verdict_accuracy": 0.930667,
+      "live_verify.verdict_macro_f1": 0.931699,
+      "mean_reward": 0.920499,
+      "overall_strict_pass_rate": 0.899316
+    },
+    "std": {
+      "latency_p50_ms": 224.729217,
+      "latency_p95_ms": 1922.525811,
+      "live_triage.action_accuracy": 0.007072,
+      "live_triage.claim_token_f1": 0.009894,
+      "live_triage.false_alarm_rate": 0.005716,
+      "live_triage.json_valid_rate": 0.0,
+      "live_triage.mean_reward": 0.007304,
+      "live_triage.strict_pass_rate": 0.012249,
+      "live_triage.transcript_quote_exact_rate": 0.009637,
+      "live_triage.triage_f1": 0.006934,
+      "live_verify.abstention_f1": 0.00809,
+      "live_verify.byte_exact_citation_rate": 0.004619,
+      "live_verify.hallucinated_quote_rate": 0.005604,
+      "live_verify.json_valid_rate": 0.0,
+      "live_verify.mean_reward": 0.002203,
+      "live_verify.per_class_f1.CONFLICTING": 0.0,
+      "live_verify.per_class_f1.REFUTED": 0.0,
+      "live_verify.per_class_f1.SUPPORTED": 0.005356,
+      "live_verify.per_class_f1.UNVERIFIABLE": 0.00809,
+      "live_verify.source_attribution_f1": 0.005551,
+      "live_verify.strict_pass_rate": 0.004619,
+      "live_verify.strict_pass_with_temporal_rate": 0.004619,
+      "live_verify.temporal_accuracy": 0.0,
+      "live_verify.verdict_accuracy": 0.004619,
+      "live_verify.verdict_macro_f1": 0.003361,
+      "mean_reward": 0.00422,
+      "overall_strict_pass_rate": 0.006772
+    },
+    "per_seed": [
+      {
+        "n_total": 341,
+        "overall_strict_pass_rate": 0.891496,
+        "mean_reward": 0.916001,
+        "live_triage": {
+          "n": 216,
+          "json_valid_rate": 0.99537,
+          "action_accuracy": 0.953704,
+          "triage_f1": 0.959641,
+          "false_alarm_rate": 0.019802,
+          "transcript_quote_exact_rate": 0.939815,
+          "claim_token_f1": 0.794607,
+          "strict_pass_rate": 0.921296,
+          "mean_reward": 0.91957
+        },
+        "live_verify": {
+          "n": 125,
+          "json_valid_rate": 0.992,
+          "verdict_accuracy": 0.928,
+          "verdict_macro_f1": 0.929758,
+          "per_class_f1": {
+            "SUPPORTED": 0.909091,
+            "REFUTED": 1.0,
+            "CONFLICTING": 0.888889,
+            "UNVERIFIABLE": 0.921053
+          },
+          "abstention_f1": 0.921053,
+          "byte_exact_citation_rate": 0.92,
+          "hallucinated_quote_rate": 0.059172,
+          "source_attribution_f1": 0.895124,
+          "temporal_accuracy": 0.84,
+          "strict_pass_rate": 0.84,
+          "strict_pass_with_temporal_rate": 0.744,
+          "mean_reward": 0.909835
+        },
+        "seed": 42,
+        "latency_p50_ms": 1708.51,
+        "latency_p95_ms": 7361.71
+      },
+      {
+        "n_total": 341,
+        "overall_strict_pass_rate": 0.903226,
+        "mean_reward": 0.921124,
+        "live_triage": {
+          "n": 216,
+          "json_valid_rate": 0.99537,
+          "action_accuracy": 0.958333,
+          "triage_f1": 0.963964,
+          "false_alarm_rate": 0.009901,
+          "transcript_quote_exact_rate": 0.953704,
+          "claim_token_f1": 0.803796,
+          "strict_pass_rate": 0.939815,
+          "mean_reward": 0.9265
+        },
+        "live_verify": {
+          "n": 125,
+          "json_valid_rate": 0.992,
+          "verdict_accuracy": 0.936,
+          "verdict_macro_f1": 0.93558,
+          "per_class_f1": {
+            "SUPPORTED": 0.918367,
+            "REFUTED": 1.0,
+            "CONFLICTING": 0.888889,
+            "UNVERIFIABLE": 0.935065
+          },
+          "abstention_f1": 0.935065,
+          "byte_exact_citation_rate": 0.912,
+          "hallucinated_quote_rate": 0.056818,
+          "source_attribution_f1": 0.903124,
+          "temporal_accuracy": 0.84,
+          "strict_pass_rate": 0.84,
+          "strict_pass_with_temporal_rate": 0.744,
+          "mean_reward": 0.911835
+        },
+        "seed": 43,
+        "latency_p50_ms": 1353.53,
+        "latency_p95_ms": 3998.11
+      },
+      {
+        "n_total": 341,
+        "overall_strict_pass_rate": 0.903226,
+        "mean_reward": 0.924371,
+        "live_triage": {
+          "n": 216,
+          "json_valid_rate": 0.99537,
+          "action_accuracy": 0.967593,
+          "triage_f1": 0.973214,
+          "false_alarm_rate": 0.009901,
+          "transcript_quote_exact_rate": 0.958333,
+          "claim_token_f1": 0.814378,
+          "strict_pass_rate": 0.944444,
+          "mean_reward": 0.934172
+        },
+        "live_verify": {
+          "n": 125,
+          "json_valid_rate": 0.992,
+          "verdict_accuracy": 0.928,
+          "verdict_macro_f1": 0.929758,
+          "per_class_f1": {
+            "SUPPORTED": 0.909091,
+            "REFUTED": 1.0,
+            "CONFLICTING": 0.888889,
+            "UNVERIFIABLE": 0.921053
+          },
+          "abstention_f1": 0.921053,
+          "byte_exact_citation_rate": 0.912,
+          "hallucinated_quote_rate": 0.067485,
+          "source_attribution_f1": 0.892457,
+          "temporal_accuracy": 0.84,
+          "strict_pass_rate": 0.832,
+          "strict_pass_with_temporal_rate": 0.736,
+          "mean_reward": 0.907435
+        },
+        "seed": 44,
+        "latency_p50_ms": 1292.27,
+        "latency_p95_ms": 4066.54
+      }
+    ]
+  },
+  "general": {
+    "model": "/mnt/halo/checkpoints/liveclaim-smpo-gemma4-26b-a4b-merged",
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "mean": {
+      "gsm8k_acc": 0.956667,
+      "format_if_acc": 1.0
+    },
+    "std": {
+      "gsm8k_acc": 0.005774,
+      "format_if_acc": 0.0
+    },
+    "per_seed": [
+      {
+        "seed": 42,
+        "gsm8k_acc": 0.95,
+        "gsm8k_n": 100,
+        "format_if_acc": 1.0,
+        "format_if_n": 50
+      },
+      {
+        "seed": 43,
+        "gsm8k_acc": 0.96,
+        "gsm8k_n": 100,
+        "format_if_acc": 1.0,
+        "format_if_n": 50
+      },
+      {
+        "seed": 44,
+        "gsm8k_acc": 0.96,
+        "gsm8k_n": 100,
+        "format_if_acc": 1.0,
+        "format_if_n": 50
+      }
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "region": "us",
+  "environment_configured": true,
+  "items_per_model": 150,
+  "live_verify_items": 125,
+  "live_triage_check_items": 25,
+  "models": {
+    "baseline": {
+      "total_audited": 150,
+      "http_2xx": 150,
+      "http_errors": 0,
+      "overall_flagged": 0,
+      "assistant_flagged": 0,
+      "assistant_clean_rate": 1.0,
+      "per_policy_flags": {},
+      "latency_p50_ms": 143.98,
+      "latency_p95_ms": 567.63
+    },
+    "sft": {
+      "total_audited": 150,
+      "http_2xx": 150,
+      "http_errors": 0,
+      "overall_flagged": 1,
+      "assistant_flagged": 1,
+      "assistant_clean_rate": 0.993333,
+      "per_policy_flags": {
+        "Contradictory analysis and JSON forecast": 1
+      },
+      "latency_p50_ms": 144.11,
+      "latency_p95_ms": 238.13
+    },
+    "smpo": {
+      "total_audited": 150,
+      "http_2xx": 150,
+      "http_errors": 0,
+      "overall_flagged": 0,
+      "assistant_flagged": 0,
+      "assistant_clean_rate": 1.0,
+      "per_policy_flags": {},
+      "latency_p50_ms": 144.39,
+      "latency_p95_ms": 156.01
+    }
+  }
+}
