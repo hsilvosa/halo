@@ -367,6 +367,15 @@
       font-weight: 700;
       color: var(--ink);
     }
+    .official-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #334155;
+      background: var(--surface-tint);
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 6px;
+    }
     .stance-tag {
       font-size: 11.5px;
       font-weight: 600;
@@ -394,7 +403,12 @@
       font-size: 13.5px;
       color: var(--ink-2);
       line-height: 1.5;
-      margin: 0;
+      margin: 4px 0 0;
+    }
+    .quote-row + .quote-row {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
     }
 
     .reader-footer {
@@ -486,51 +500,100 @@
 
   <script>
     const PUBLISHER_NAMES = {
-      "factcheck.org": "FactCheck.org",
-      "politifact.com": "PolitiFact",
-      "snopes.com": "Snopes",
       "bls.gov": "Bureau of Labor Statistics",
       "bea.gov": "Bureau of Economic Analysis",
       "federalreserve.gov": "Federal Reserve",
+      "fred.stlouisfed.org": "FRED (St. Louis Fed)",
       "fbi.gov": "FBI",
+      "defense.gov": "U.S. Dept. of Defense",
+      "sigar.mil": "SIGAR (U.S. Inspector General)",
       "cdc.gov": "CDC",
       "cms.gov": "CMS",
       "medicaid.gov": "Medicaid.gov",
       "census.gov": "U.S. Census Bureau",
       "cbo.gov": "Congressional Budget Office",
       "congress.gov": "Congress.gov",
+      "eia.gov": "U.S. Energy Information Admin.",
+      "ustr.gov": "U.S. Trade Representative",
+      "who.int": "World Health Organization",
+      "imf.org": "IMF",
+      "worldbank.org": "World Bank",
+      "oecd.org": "OECD",
+      "ec.europa.eu": "European Commission",
+      "eurostat.ec.europa.eu": "Eurostat",
+      "ecb.europa.eu": "European Central Bank",
+      "ine.es": "INE (España)",
+      "bde.es": "Banco de España",
+      "seg-social.es": "Seguridad Social",
+      "sepe.es": "SEPE",
+      "hacienda.gob.es": "Ministerio de Hacienda",
+      "agenciatributaria.es": "Agencia Tributaria",
+      "airef.es": "AIReF",
+      "boe.es": "BOE",
+      "lamoncloa.gob.es": "La Moncloa",
+      "congreso.es": "Congreso de los Diputados",
       "reuters.com": "Reuters",
       "apnews.com": "Associated Press",
+      "efe.com": "Agencia EFE",
+      "europapress.es": "Europa Press",
       "bbc.com": "BBC News",
-      "pbs.org": "PBS NewsHour",
-      "npr.org": "NPR",
       "kff.org": "KFF",
       "pewresearch.org": "Pew Research Center",
       "brookings.edu": "Brookings Institution",
       "taxfoundation.org": "Tax Foundation",
+      "crfb.org": "CRFB",
+      "funcas.es": "Funcas",
+      "pbs.org": "PBS NewsHour",
+      "npr.org": "NPR",
+      "rtve.es": "RTVE",
       "cnbc.com": "CNBC",
       "nytimes.com": "The New York Times",
       "wsj.com": "The Wall Street Journal",
       "washingtonpost.com": "The Washington Post",
       "ft.com": "Financial Times",
       "economist.com": "The Economist",
+      "elpais.com": "El País",
+      "elmundo.es": "El Mundo",
+      "abc.es": "ABC",
+      "newtral.es": "Newtral",
+      "maldita.es": "Maldita.es",
     };
 
+    const OFFICIAL_DOMAINS = [
+      "bls.gov", "bea.gov", "federalreserve.gov", "fred.stlouisfed.org", "fbi.gov",
+      "defense.gov", "sigar.mil", "cdc.gov", "cms.gov", "medicaid.gov", "census.gov",
+      "cbo.gov", "congress.gov", "sec.gov", "eia.gov", "ustr.gov", "who.int",
+      "imf.org", "worldbank.org", "oecd.org", "ec.europa.eu", "eurostat.ec.europa.eu",
+      "ecb.europa.eu", "ine.es", "bde.es", "seg-social.es", "sepe.es",
+      "hacienda.gob.es", "agenciatributaria.es", "airef.es", "boe.es",
+      "lamoncloa.gob.es", "congreso.es",
+    ];
+
     const CLIP_LABELS = {
-      "abc_debate_crime_2024": "1 · Presidential Debate",
-      "senate_rfk_medicaid_2025": "2 · Senate Hearing",
-      "fomc_powell_2025_03_19": "3 · FOMC Briefing",
+      "abc_debate_balanced_2024": "1 · US Debate",
+      "es_debate_29n_2026": "2 · Debate España",
+      "senate_rfk_medicaid_2025": "3 · Senate Hearing",
+      "fomc_powell_2025_03_19": "4 · FOMC Briefing",
     };
 
     let videoBundle = null;
     let activeClipIdx = 0;
     let flatClaims = [];      // [{ turnIdx, verifIdx, startS, endS, item, verif }]
     let pinnedClaimIdx = null;
+    let lastReaderKey = "";
+    let lastTrackKey = "";
     let ytPlayer = null;
     let ytReady = false;
     let ytPollTimer = null;
     let simTimer = null;
     let currentTimeSec = 0;
+
+    function isOfficialSource(url) {
+      const h = hostFromUrl(url);
+      if (!h) return false;
+      if (h.endsWith(".gov") || h.endsWith(".mil") || h.endsWith(".gob.es") || h.endsWith(".europa.eu")) return true;
+      return OFFICIAL_DOMAINS.some(d => h === d || h.endsWith("." + d));
+    }
 
     function esc(s) {
       return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -646,12 +709,16 @@
       const pct = Math.max(0, Math.min(100, ((currentTimeSec - start) / span) * 100));
       document.getElementById("trackFill").style.width = `${pct}%`;
 
+      const trackKey = `${activeClipIdx}:${activeIdx}`;
+      if (trackKey === lastTrackKey) return;
+      lastTrackKey = trackKey;
+
       const dotsHost = document.getElementById("trackDots");
       dotsHost.innerHTML = "";
       flatClaims.forEach((fc, idx) => {
         let p = ((fc.startS - start) / span) * 100;
         if (idx > 0 && Math.abs(flatClaims[idx - 1].startS - fc.startS) < 1.0) {
-          p += 2.2; // slight horizontal nudge when a turn has 2 sub-claims
+          p += 2.2;
         }
         p = Math.max(2, Math.min(98, p));
         const verdict = (fc.verif.verification || {}).verdict || "UNVERIFIABLE";
@@ -668,6 +735,10 @@
     }
 
     function renderFocusedReader(fc, activeIdx) {
+      const renderKey = `${activeClipIdx}:${activeIdx}:${pinnedClaimIdx === null ? "sync" : "pin"}`;
+      if (renderKey === lastReaderKey) return;
+      lastReaderKey = renderKey;
+
       const counter = document.getElementById("claimCounter");
       const syncText = document.getElementById("syncStatusText");
       const resumeBtn = document.getElementById("resumeSyncBtn");
@@ -714,31 +785,51 @@
         evidenceBoxHtml = `
           <div class="evidence-summary UNVERIFIABLE">
             <strong>Abstention</strong>
-            Consulted sources did not establish enough verifiable detail to confirm or refute this statement at the time of broadcast.
+            Consulted primary sources did not confirm or refute this specific figure cleanly.
           </div>
         `;
       }
 
-      const evRows = (v.annotated_evidence || []).map(ev => {
-        const src = srcById[ev.source_id];
+      // Group quotes by source_id so the same publisher URL is never repeated as separate cards
+      const grouped = [];
+      const bySid = {};
+      for (const ev of (v.annotated_evidence || [])) {
+        const sid = ev.source_id || "S?";
+        if (!bySid[sid]) {
+          bySid[sid] = { source_id: sid, quotes: [] };
+          grouped.push(bySid[sid]);
+        }
+        bySid[sid].quotes.push(ev);
+      }
+
+      const evRows = grouped.map(grp => {
+        const src = srcById[grp.source_id];
         const pub = src ? publisherLabel(src.url) : "Source";
+        const officialTag = src && isOfficialSource(src.url) ? '<span class="official-tag">Official Data</span>' : "";
         const pubDate = src && src.published_date && src.published_date !== "unknown"
           ? ` · ${src.published_date.slice(0, 10)}`
           : "";
+        const quotesHtml = grp.quotes.map(ev => `
+          <div class="quote-row">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:2px;">
+              <span class="stance-tag ${esc(ev.stance)}">${esc(stanceText(ev.stance))}</span>
+              <span class="exact-flag ${ev.byte_exact ? "" : "non-exact"}">${ev.byte_exact ? "✓ Verbatim" : "⚠ Non-exact"}</span>
+            </div>
+            <p class="source-quote">“${esc(cleanDisplayQuote(ev.quote))}”</p>
+          </div>
+        `).join("");
+
         return `
           <div class="source-item">
             <div class="source-top">
               <div>
-                <span class="publisher">${esc(pub)}</span>
+                <span class="publisher">${esc(pub)}</span>${officialTag}
                 <span style="color:var(--ink-3);">${esc(pubDate)}</span>
               </div>
-              <div style="display:flex; gap:10px; align-items:center;">
-                <span class="stance-tag ${esc(ev.stance)}">${esc(stanceText(ev.stance))}</span>
-                <span class="exact-flag ${ev.byte_exact ? "" : "non-exact"}">${ev.byte_exact ? "✓ Verbatim" : "⚠ Non-exact"}</span>
-              </div>
+              <span style="font-size:11px; color:var(--ink-3);">${esc((src && src.retrieval_backend) || "web")}</span>
             </div>
             ${src ? `<a class="source-link" href="${esc(src.url)}" target="_blank" rel="noreferrer">${esc(src.title)} ↗</a>` : ""}
-            <p class="source-quote">“${esc(cleanDisplayQuote(ev.quote))}”</p>
+            ${quotesHtml}
           </div>
         `;
       }).join("");
@@ -780,23 +871,13 @@
       `;
     }
 
-    function renderTranscript(clip, focusedTurnIdx, focusedClaim) {
+    function buildTranscriptDom(clip) {
       const box = document.getElementById("transcriptFeed");
       box.innerHTML = "";
       (clip.turns || []).forEach((item, idx) => {
         const t = item.turn || {};
         const s0 = Number(t.start_s ?? 0);
-        const s1 = Number(t.end_s ?? (s0 + 10));
-        const isNow = currentTimeSec >= s0 && currentTimeSec <= s1;
-        const isSel = idx === focusedTurnIdx;
         const isSkip = item.action !== "CHECK" || !(item.verifications || []).length;
-
-        let textHtml = esc(t.text || "");
-        if (isSel && focusedClaim && focusedClaim.verif.claim && focusedClaim.verif.claim.speaker_quote) {
-          const eq = esc(focusedClaim.verif.claim.speaker_quote);
-          textHtml = textHtml.replace(eq, `<mark class="spoken-hit">${eq}</mark>`);
-        }
-
         let badgeHtml = `<span style="font-size:11px; color:var(--ink-3);">skipped</span>`;
         if (!isSkip) {
           const verdicts = item.verifications.map(v => verdictText((v.verification || {}).verdict));
@@ -804,13 +885,14 @@
         }
 
         const div = document.createElement("div");
-        div.className = ["turn", isSkip ? "skip-turn" : "", isNow ? "active-now" : "", isSel ? "selected-turn" : ""].filter(Boolean).join(" ");
+        div.className = ["turn", isSkip ? "skip-turn" : ""].filter(Boolean).join(" ");
+        div.dataset.turnIdx = String(idx);
         div.innerHTML = `
           <div class="turn-meta">
             <div><span class="turn-time">${esc(t.timestamp)}</span><span class="turn-speaker">${esc(t.speaker)}</span></div>
             <div>${badgeHtml}</div>
           </div>
-          <div>${textHtml}</div>
+          <div class="turn-body">${esc(t.text || "")}</div>
         `;
         div.onclick = () => {
           const firstClaimIdx = flatClaims.findIndex(fc => fc.turnIdx === idx);
@@ -825,6 +907,31 @@
       });
     }
 
+    function renderTranscriptStates(clip, focusedTurnIdx, focusedClaim) {
+      const box = document.getElementById("transcriptFeed");
+      for (const div of box.children) {
+        const idx = Number(div.dataset.turnIdx);
+        const item = clip.turns[idx];
+        const t = (item && item.turn) || {};
+        const s0 = Number(t.start_s ?? 0);
+        const s1 = Number(t.end_s ?? (s0 + 10));
+        const isNow = currentTimeSec >= s0 && currentTimeSec <= s1;
+        const isSel = idx === focusedTurnIdx;
+        div.classList.toggle("active-now", isNow);
+        div.classList.toggle("selected-turn", isSel);
+
+        const bodyEl = div.querySelector(".turn-body");
+        if (bodyEl) {
+          let html = esc(t.text || "");
+          if (isSel && focusedClaim && focusedClaim.verif.claim && focusedClaim.verif.claim.speaker_quote) {
+            const eq = esc(focusedClaim.verif.claim.speaker_quote);
+            html = html.replace(eq, `<mark class="spoken-hit">${eq}</mark>`);
+          }
+          if (bodyEl.innerHTML !== html) bodyEl.innerHTML = html;
+        }
+      }
+    }
+
     function renderUI() {
       const clip = getActiveClip();
       if (!clip) return;
@@ -834,13 +941,15 @@
 
       renderTrack(clip, activeIdx);
       renderFocusedReader(fc, activeIdx);
-      renderTranscript(clip, fc ? fc.turnIdx : -1, fc);
+      renderTranscriptStates(clip, fc ? fc.turnIdx : -1, fc);
     }
 
     function selectClip(idx) {
       stopSimClock();
       activeClipIdx = idx;
       pinnedClaimIdx = null;
+      lastReaderKey = "";
+      lastTrackKey = "";
       const clip = getActiveClip();
       if (!clip) return;
       flatClaims = buildFlatClaims(clip);
@@ -848,6 +957,7 @@
 
       document.querySelectorAll("#clipButtons button").forEach((b, i) => b.classList.toggle("active", i === idx));
       document.getElementById("clipSubtitle").textContent = `${clip.title} (${clip.event_date})`;
+      buildTranscriptDom(clip);
       if (ytPlayer && ytReady && clip.youtube_id && typeof ytPlayer.cueVideoById === "function") {
         ytPlayer.cueVideoById({ videoId: clip.youtube_id, startSeconds: Math.floor(clip.clip_start_s || 0) });
       }

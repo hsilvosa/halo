@@ -306,22 +306,30 @@ def test_retrieve_claim_sources_prioritizes_authoritative_and_blocks_social(
 
     def fake_tavily(query, key, max_results=4, **kwargs):
         calls.append({"query": query, **kwargs})
+        if kwargs.get("include_domains") == live_stream.PRIMARY_DATA_DOMAINS:
+            return [
+                {"url": "https://www.youtube.com/watch?v=junk123", "title": "YouTube Clip", "content": "video"},
+                {"url": "https://www.bls.gov/news.release/empsit.htm", "title": "BLS Release 1", "content": "BLS A"},
+                {"url": "https://www.bls.gov/cps/tables.htm", "title": "BLS Duplicate Domain", "content": "BLS B"},
+                {"url": "https://www.fbi.gov/news/press-releases/crime", "title": "FBI Crime", "content": "FBI A"},
+            ]
         return [
-            {"url": "https://www.youtube.com/watch?v=junk123", "title": "YouTube Clip", "content": "video"},
             {"url": "https://www.facebook.com/post/99", "title": "Facebook Post", "content": "social"},
-            {"url": "https://www.factcheck.org/2024/09/debate/", "title": "FactCheck Debate", "content": "Snippet A"},
-            {"url": "https://www.bls.gov/news.release/empsit.htm", "title": "BLS Employment", "content": "Snippet B"},
+            {"url": "https://www.reuters.com/world/us/crime-1", "title": "Reuters 1", "content": "Reuters A"},
+            {"url": "https://jp.reuters.com/world/us/crime-2", "title": "Reuters Subdomain Dup", "content": "Reuters B"},
+            {"url": "https://apnews.com/article/xyz", "title": "AP News", "content": "AP A"},
         ]
 
     monkeypatch.setattr(live_stream, "_tavily_search", fake_tavily)
     monkeypatch.setattr(live_stream, "_firecrawl_scrape", lambda url, key: (f"Scraped body from {url}", "2024-09-11"))
 
     sources = live_stream._retrieve_claim_sources(["test query"], "test_tavily", "test_firecrawl")
-    assert len(sources) == 2
-    assert all("youtube.com" not in s["url"] and "facebook.com" not in s["url"] for s in sources)
-    assert sources[0]["url"] == "https://www.factcheck.org/2024/09/debate/"
-    assert sources[1]["url"] == "https://www.bls.gov/news.release/empsit.htm"
-    assert calls[0]["include_domains"] == live_stream.AUTHORITATIVE_DOMAINS
+    assert len(sources) == 4
+    root_domains = [live_stream._root_domain(s["url"]) for s in sources]
+    assert root_domains == ["bls.gov", "fbi.gov", "reuters.com", "apnews.com"]
+    assert len(set(root_domains)) == len(root_domains)
+    assert calls[0]["include_domains"] == live_stream.PRIMARY_DATA_DOMAINS
+    assert calls[1]["include_domains"] == live_stream.WIRE_AND_RESEARCH_DOMAINS
 
 
 def test_strip_speaker_attribution_and_relevant_excerpt() -> None:
@@ -336,6 +344,12 @@ def test_strip_speaker_attribution_and_relevant_excerpt() -> None:
             "Donald Trump says that 818,000 jobs turned out to be a fraud."
         )
         == "818,000 jobs turned out to be a fraud."
+    )
+    assert (
+        live_stream._strip_speaker_attribution(
+            "Sánchez afirma que España es la economía que más crece."
+        )
+        == "España es la economía que más crece."
     )
     # Keep first-person / personal statements intact when remaining clause starts with pronoun
     assert (
@@ -361,9 +375,10 @@ def test_video_demo_trace_structure_and_timestamps() -> None:
     assert trace_path.exists()
     data = json.loads(trace_path.read_text(encoding="utf-8"))
     clips = data.get("clips") or []
-    assert len(clips) == 3
+    assert len(clips) == 4
     assert [c.get("clip_id") for c in clips] == [
-        "abc_debate_crime_2024",
+        "abc_debate_balanced_2024",
+        "es_debate_29n_2026",
         "senate_rfk_medicaid_2025",
         "fomc_powell_2025_03_19",
     ]
@@ -372,7 +387,7 @@ def test_video_demo_trace_structure_and_timestamps() -> None:
     for clip in clips:
         assert clip.get("youtube_id")
         turns = clip.get("turns") or []
-        assert len(turns) >= 5
+        assert len(turns) >= 7
         actions = {t.get("action") for t in turns}
         assert "CHECK" in actions
         assert "SKIP" in actions
@@ -385,7 +400,10 @@ def test_video_demo_trace_structure_and_timestamps() -> None:
             for v in item.get("verifications") or []:
                 assert "all_quotes_byte_exact" in v
                 assert "whitecircle_flagged" in v
-                for src in v.get("retrieved_sources") or []:
+                srcs = v.get("retrieved_sources") or []
+                doms = [live_stream._root_domain(s.get("url", "")) for s in srcs]
+                assert len(doms) == len(set(doms)), f"Duplicate root domains in {doms}"
+                for src in srcs:
                     url = src.get("url", "")
                     assert url.startswith("http")
                     host = urlparse(url).netloc.lower()

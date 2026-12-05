@@ -12,8 +12,9 @@ pinned: false
 
 Video-synced editorial demonstration powered by **LiveClaim** (`google/gemma-4-26B-A4B-it` post-trained with Halo Stage-1 SFT + Stage-2 On-Policy SMPO):
 
-1. **Presidential Debate — Crime, FBI Data & Jobs** (ABC News, Sept 10, 2024 — unseen broadcast)
-2. **Senate Confirmation Hearing — Medicaid & Medicare** (NBC News, Jan 29, 2025 — unseen broadcast)
-3. **FOMC Press Conference — GDP, Jobs & Inflation** (Federal Reserve, Mar 19, 2025 — unseen broadcast)
+1. **US Presidential Debate — Afghanistan & Military (Balanced)** (ABC News, Sept 10, 2024 — unseen clip)
+2. **Debate 29-N España — Feijóo vs. Sánchez (Economía y Empleo)** (Diario ABC, Nov 23, 2026 — unseen Spanish election debate)
+3. **US Senate Hearing — Medicaid & Medicare** (NBC News, Jan 29, 2025 — unseen clip)
+4. **FOMC Press Conference — GDP, Jobs & Inflation** (Federal Reserve, Mar 19, 2025 — unseen clip)
 
-Every verdict in `video_demo_trace.json` was generated end-to-end by serving the Stage-2 SMPO checkpoint on Modal (`H200`, `vLLM 0.32.0`) with authoritative Tavily + Firecrawl retrieval, deterministic byte-exact substring verification, and White Circle policy auditing.
+Every verdict in `video_demo_trace.json` was generated end-to-end by serving the Stage-2 SMPO checkpoint on Modal (`H200`, `vLLM 0.32.0`) with official primary-data and neutral wire retrieval (1 URL per root domain), deterministic byte-exact substring verification, and White Circle policy auditing.

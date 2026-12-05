@@ -58,11 +58,14 @@ BLOCKED_DOMAINS: list[str] = [
     "medium.com",
 ]
 
-AUTHORITATIVE_DOMAINS: list[str] = [
+PRIMARY_DATA_DOMAINS: list[str] = [
     "bls.gov",
     "bea.gov",
     "federalreserve.gov",
+    "fred.stlouisfed.org",
     "fbi.gov",
+    "defense.gov",
+    "sigar.mil",
     "cdc.gov",
     "cms.gov",
     "medicaid.gov",
@@ -71,29 +74,55 @@ AUTHORITATIVE_DOMAINS: list[str] = [
     "congress.gov",
     "sec.gov",
     "eia.gov",
+    "ustr.gov",
     "who.int",
     "imf.org",
     "worldbank.org",
-    "fred.stlouisfed.org",
+    "oecd.org",
+    "ec.europa.eu",
+    "eurostat.ec.europa.eu",
+    "ecb.europa.eu",
+    "ine.es",
+    "bde.es",
+    "seg-social.es",
+    "sepe.es",
+    "hacienda.gob.es",
+    "agenciatributaria.es",
+    "airef.es",
+    "boe.es",
+    "lamoncloa.gob.es",
+    "congreso.es",
+]
+
+WIRE_AND_RESEARCH_DOMAINS: list[str] = [
     "reuters.com",
     "apnews.com",
+    "efe.com",
+    "europapress.es",
     "bbc.com",
-    "pbs.org",
-    "npr.org",
-    "factcheck.org",
-    "politifact.com",
-    "snopes.com",
     "kff.org",
     "pewresearch.org",
     "brookings.edu",
     "taxfoundation.org",
+    "crfb.org",
+    "funcas.es",
+    "pbs.org",
+    "npr.org",
+    "rtve.es",
     "cnbc.com",
-    "nytimes.com",
     "wsj.com",
-    "washingtonpost.com",
     "ft.com",
     "economist.com",
+    "nytimes.com",
+    "washingtonpost.com",
+    "elpais.com",
+    "elmundo.es",
+    "abc.es",
+    "newtral.es",
+    "maldita.es",
 ]
+
+AUTHORITATIVE_DOMAINS: list[str] = PRIMARY_DATA_DOMAINS + WIRE_AND_RESEARCH_DOMAINS
 
 
 def _load_dotenv(env_path: Path = Path(".env")) -> dict[str, str]:
@@ -134,6 +163,8 @@ def _post_json(
         except json.JSONDecodeError:
             data = {"error": raw[:300]}
         return exc.code, data, (time.perf_counter() - t0) * 1000.0
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        return 0, {"error": str(exc)[:300]}, (time.perf_counter() - t0) * 1000.0
 
 
 def _call_vllm_chat(
@@ -207,7 +238,7 @@ def _firecrawl_scrape(url: str, firecrawl_key: str) -> tuple[str, str]:
         "https://api.firecrawl.dev/v1/scrape",
         {"url": url, "formats": ["markdown"], "onlyMainContent": True},
         headers={"Authorization": f"Bearer {firecrawl_key}"},
-        timeout_s=30.0,
+        timeout_s=15.0,
     )
     if status != 200:
         return "", ""
@@ -255,12 +286,26 @@ def _whitecircle_check(
     return flagged, policy_hits, lat_ms
 
 
+def _root_domain(url: str) -> str:
+    host = (urllib.parse.urlparse(url).netloc or "").lower().split(":", 1)[0]
+    if host.startswith("www."):
+        host = host[4:]
+    # Collapse common news subdomains (jp.reuters.com -> reuters.com, files.kff.org -> kff.org)
+    # while keeping multi-part institutional hosts distinct (fred.stlouisfed.org, eurostat.ec.europa.eu)
+    parts = host.split(".")
+    if len(parts) >= 3 and parts[-2] not in {"co", "gob", "gov", "ac", "org", "ec"} and parts[-1] not in {"uk", "au", "jp"}:
+        if ".".join(parts[-2:]) not in {"stlouisfed.org", "europa.eu"}:
+            return ".".join(parts[-2:])
+    return host
+
+
 _ATTRIBUTION_RE = re.compile(
-    r"^(?:[A-Z][\w.\-']+(?:\s+[A-Z][\w.\-']+){0,4})\s+"
-    r"(?:claims?|says?|said|argues?|argued|asserts?|asserted|alleges?|alleged|states?|stated|contends?|contended)\s+"
-    r"(?:that\s+)?",
+    r"^(?:[A-ZÁÉÍÓÚÑ][\w.\-']+(?:\s+[A-ZÁÉÍÓÚÑ][\w.\-']+){0,4})\s+"
+    r"(?:claims?|says?|said|argues?|argued|asserts?|asserted|alleges?|alleged|states?|stated|contends?|contended"
+    r"|afirma|afirmó|dice|dijo|asegura|aseguró|sostiene|sostuvo)\s+"
+    r"(?:(?:that|que)\s+)?",
 )
-_PRONOUN_START_RE = re.compile(r"^(?:he|she|they|his|her|their|i|we|our|my)\b", re.IGNORECASE)
+_PRONOUN_START_RE = re.compile(r"^(?:he|she|they|his|her|their|i|we|our|my|él|ella|su|sus)\b", re.IGNORECASE)
 
 
 def _strip_speaker_attribution(claim: str) -> str:
@@ -279,8 +324,8 @@ def _extract_relevant_excerpt(text: str, query_text: str, max_chars: int = 2500)
     """Select a verbatim max_chars slice centered on the highest query-token match window."""
     if len(text) <= max_chars:
         return text
-    raw_tokens = {tok.lower() for tok in re.findall(r"[A-Za-z0-9]{3,}", query_text)}
-    stopwords = {"that", "this", "with", "from", "have", "were", "been", "their", "about", "what", "which", "said"}
+    raw_tokens = {tok.lower() for tok in re.findall(r"[A-Za-zÀ-ÿ0-9]{3,}", query_text)}
+    stopwords = {"that", "this", "with", "from", "have", "were", "been", "their", "about", "what", "which", "said", "para", "como", "sobre", "entre"}
     tokens = [t for t in raw_tokens if t not in stopwords]
     if not tokens:
         return text[:max_chars]
@@ -316,17 +361,23 @@ def _retrieve_claim_sources(
 ) -> list[dict[str, Any]]:
     candidates: list[dict[str, Any]] = []
     seen_urls: set[str] = set()
+    seen_domains: set[str] = set()
 
-    def _collect(rows: list[dict[str, Any]]) -> None:
+    def _collect(rows: list[dict[str, Any]], cap: int = max_urls) -> None:
         for res in rows:
+            if len(candidates) >= cap:
+                break
             url = (res.get("url") or "").strip()
-            if not url or url in seen_urls or _url_matches_domain(url, BLOCKED_DOMAINS):
+            rdom = _root_domain(url)
+            if not url or not rdom or url in seen_urls or rdom in seen_domains:
+                continue
+            if _url_matches_domain(url, BLOCKED_DOMAINS):
                 continue
             seen_urls.add(url)
+            seen_domains.add(rdom)
             candidates.append(res)
-            if len(candidates) >= max_urls:
-                break
 
+    # Tier 1: Official statistical, government, and institutional data (up to 2 distinct domains)
     for q in queries[:2]:
         _collect(
             _tavily_search(
@@ -334,21 +385,39 @@ def _retrieve_claim_sources(
                 tavily_key,
                 max_results=4,
                 search_depth="advanced",
-                include_domains=AUTHORITATIVE_DOMAINS,
-            )
+                include_domains=PRIMARY_DATA_DOMAINS,
+            ),
+            cap=min(2, max_urls),
         )
-        if len(candidates) >= max_urls:
+        if len(candidates) >= min(2, max_urls):
             break
 
+    # Tier 2: Wire services & non-partisan research centers (fill remaining slots, max 1 URL per domain)
+    for q in queries[:2]:
+        if len(candidates) >= max_urls:
+            break
+        _collect(
+            _tavily_search(
+                q,
+                tavily_key,
+                max_results=6,
+                search_depth="advanced",
+                include_domains=WIRE_AND_RESEARCH_DOMAINS,
+            ),
+            cap=max_urls,
+        )
+
+    # Tier 3: Broad non-social fallback only if fewer than 2 distinct domains found
     if len(candidates) < 2 and queries:
         _collect(
             _tavily_search(
                 queries[0],
                 tavily_key,
-                max_results=4,
+                max_results=5,
                 search_depth="advanced",
                 exclude_domains=BLOCKED_DOMAINS,
-            )
+            ),
+            cap=max_urls,
         )
 
     focus_query = f"{claim_text} {' '.join(queries[:2])}".strip()
