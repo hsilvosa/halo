@@ -714,8 +714,8 @@
   <div class="mode-strip">
     <div class="mode-strip-inner">
       <div class="mode-note">
-        <span class="mode-badge">Recorded Real-Time Trace</span>
-        <span>Replays live streaming inference captured across <strong>full-length broadcasts</strong> with <strong>Gemma-4 26B-A4B (SMPO)</strong> + Tavily/Firecrawl + White Circle (banter/procedural turns skipped). In production, <code>live_stream.py</code> runs live over incoming Whisper audio.</span>
+        <span class="mode-badge">Recorded Demo Trace</span>
+        <span>Replays real inference on selected turns from each broadcast (<strong>Gemma-4 26B-A4B SMPO</strong> + Tavily/Firecrawl + White Circle). In live deployment, <code>live_stream.py</code> streams and triages the full broadcast continuously in real time via Whisper.</span>
       </div>
       <div class="view-tabs" role="tablist">
         <button class="view-tab active" id="tabBroadcast" role="tab">Broadcast Demo</button>
@@ -747,7 +747,7 @@
           <span id="axisEnd">00:00</span>
         </div>
         <div style="font-size:11px; color:var(--ink-3); margin:-6px 0 10px;">
-          Markers sit at true broadcast timestamps across the full video — open gaps are non-factual banter, procedural turns, or omitted inconclusive checks.
+          Markers sit at true video timestamps for the sampled turns listed below — in live mode, every turn of the full broadcast is triaged continuously.
         </div>
 
         <div class="controls">
@@ -877,9 +877,9 @@
     };
 
     const CLIP_COVERAGE = {
-      "es_debate_29n_2026": "Full 98-min broadcast · Turns sampled 10:18–72:44",
-      "abc_debate_balanced_2024": "Full 105-min broadcast · Turns sampled 05:05–75:32",
-      "fomc_powell_2025_03_19": "Opening briefing · 00:12–03:39",
+      "es_debate_29n_2026": "12 sampled turns from 98-min broadcast (10:18–72:44)",
+      "abc_debate_balanced_2024": "12 sampled turns from 105-min broadcast (05:05–75:32)",
+      "fomc_powell_2025_03_19": "9 consecutive turns from opening briefing (00:12–03:39)",
     };
 
     // Transparent reference unit rates for trace cost estimation
