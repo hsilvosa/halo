@@ -1160,6 +1160,14 @@ def serve_ui(
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
+            elif path == "/writeup.html":
+                writeup_html_path = DEMO_UI_PATH.parent / "space" / "writeup.html"
+                body = writeup_html_path.read_bytes() if writeup_html_path.exists() else b"<h1>Writeup not found</h1>"
+                self.send_response(200 if writeup_html_path.exists() else 404)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
             elif path in ("/api/video-trace", "/video_demo_trace.json"):
                 if video_trace_path.exists():
                     body = video_trace_path.read_bytes()

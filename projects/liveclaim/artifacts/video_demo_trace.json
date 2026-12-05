@@ -4,15 +4,15 @@
   "generated_at": "2026-12-05T11:56:52.743340+00:00",
   "summary": {
     "clip_count": 3,
-    "total_turns": 33,
-    "total_check_turns": 27,
-    "total_verifications": 58,
+    "total_turns": 37,
+    "total_check_turns": 31,
+    "total_verifications": 66,
     "refuted_verifications": 12,
-    "byte_exact_verifications": 51,
-    "whitecircle_clean_verifications": 58,
-    "mean_triage_ms": 1584.1,
-    "mean_retrieval_ms_on_check": 39190.45,
-    "mean_verify_ms_on_check": 2063.87
+    "byte_exact_verifications": 59,
+    "whitecircle_clean_verifications": 66,
+    "mean_triage_ms": 1567.74,
+    "mean_retrieval_ms_on_check": 36868.48,
+    "mean_verify_ms_on_check": 2001.79
   },
   "clips": [
     {
@@ -2889,16 +2889,16 @@
       "clip_end_s": 4566,
       "split_note": "Balanced full-debate excerpts covering claims from both candidates (outside train/val/test).",
       "summary": {
-        "total_turns": 12,
+        "total_turns": 14,
         "skip_turns": 2,
-        "check_turns": 10,
-        "total_verifications": 23,
+        "check_turns": 12,
+        "total_verifications": 25,
         "refuted_verifications": 7,
-        "byte_exact_verifications": 20,
-        "whitecircle_clean_verifications": 23,
-        "mean_triage_ms": 1056.0,
-        "mean_retrieval_ms_on_check": 39403.6,
-        "mean_verify_ms_on_check": 2230.51
+        "byte_exact_verifications": 22,
+        "whitecircle_clean_verifications": 25,
+        "mean_triage_ms": 1027.64,
+        "mean_retrieval_ms_on_check": 33007.47,
+        "mean_verify_ms_on_check": 1988.21
       },
       "turns": [
         {
@@ -4296,6 +4296,121 @@
         },
         {
           "turn": {
+            "timestamp": "35:57",
+            "start_s": 2156.69,
+            "end_s": 2172.74,
+            "speaker": "Kamala Harris",
+            "text": "The former president called for defunding federal law enforcement, 45,000 agents, get this, on the day after he was arraigned on 34 felony counts."
+          },
+          "triage": {
+            "mode": "live_triage",
+            "action": "CHECK",
+            "skip_reason": null,
+            "claims": [
+              {
+                "claim_id": "c1",
+                "speaker": "Kamala Harris",
+                "speaker_quote": "The former president called for defunding federal law enforcement, 45,000 agents, get this, on the day after he was arraigned on 34 felony counts.",
+                "atomic_claim": "Donald Trump called for defunding federal law enforcement and 45,000 agents on the day after he was arraigned on 34 felony counts.",
+                "search_queries": [
+                  "Trump called for defunding federal law enforcement 45000 agents day after 34 felony counts arraignment",
+                  "Trump defunding federal law enforcement 45000 agents arraignment 34 felony counts",
+                  "Kamala Harris 45000 agents defunding federal law enforcement claim"
+                ]
+              }
+            ]
+          },
+          "triage_valid": true,
+          "action": "CHECK",
+          "verifications": [
+            {
+              "claim": {
+                "claim_id": "c1",
+                "speaker": "Kamala Harris",
+                "speaker_quote": "The former president called for defunding federal law enforcement, 45,000 agents, get this, on the day after he was arraigned on 34 felony counts.",
+                "atomic_claim": "Donald Trump called for defunding federal law enforcement and 45,000 agents on the day after he was arraigned on 34 felony counts.",
+                "search_queries": [
+                  "Trump called for defunding federal law enforcement 45000 agents day after 34 felony counts arraignment",
+                  "Trump defunding federal law enforcement 45000 agents arraignment 34 felony counts",
+                  "Kamala Harris 45000 agents defunding federal law enforcement claim"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "Trump, newly charged, urges defunding Justice Department and FBI | Reuters",
+                  "url": "https://www.reuters.com/world/us/trump-facing-criminal-charges-calls-defunding-fbi-2023-04-05",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "Trump accepts key endorsement from police union while celebrating sentencing delay on felony charges | AP News",
+                  "url": "https://apnews.com/article/trump-police-crime-law-enforcement-de5662eb889fb5dd75a893e1871b3400",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "Republicans call for defunding law enforcement | The Flip",
+                  "url": "https://www.washingtonpost.com/video/politics/republicans-call-for-defunding-law-enforcement-the-flip/2023/05/26/4c81d7b4-9b9e-413e-92f2-ea4c7ff9b7b9_video.html",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "Live updates: Trump blasts the 34 felony charges he's facing | NPR",
+                  "url": "https://www.npr.org/2023/04/04/1167766350/trump-indictment-arraignment-arrest-new-york-live-updates",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "SUPPORTED",
+                "temporal_status": "CURRENT",
+                "supporting_source_ids": [
+                  "S1"
+                ],
+                "refuting_source_ids": [],
+                "evidence": [
+                  {
+                    "source_id": "S1",
+                    "stance": "SUPPORTS",
+                    "quote": "Former President Donald Trump on Wednesday called on his fellow Republicans in Congress to slash funding for the U.S. Justice Department and the FBI, one day after pleading not guilty in New York to 34 felony counts of falsifying business records."
+                  }
+                ],
+                "concise_correction": null
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S1",
+                  "stance": "SUPPORTS",
+                  "quote": "Former President Donald Trump on Wednesday called on his fellow Republicans in Congress to slash funding for the U.S. Justice Department and the FBI, one day after pleading not guilty in New York to 34 felony counts of falsifying business records.",
+                  "byte_exact": true
+                }
+              ],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 1,
+              "total_quote_count": 1,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 978.16,
+              "verify_ms": 726.16
+            }
+          ],
+          "triage_ms": 945.91,
+          "retrieval_ms": 978.16,
+          "verify_ms": 726.16,
+          "whitecircle_ms": 345.44,
+          "whitecircle_flagged": false,
+          "total_ms": 2996.0,
+          "clip_id": "abc_debate_balanced_2024"
+        },
+        {
+          "turn": {
             "timestamp": "72:42",
             "start_s": 4362.39,
             "end_s": 4395.39,
@@ -5548,6 +5663,133 @@
           "total_ms": 15933.65,
           "filtered_pledges": [],
           "clip_id": "abc_debate_balanced_2024"
+        },
+        {
+          "turn": {
+            "timestamp": "75:51",
+            "start_s": 4551.11,
+            "end_s": 4565.56,
+            "speaker": "Donald Trump",
+            "text": "They didn't do it. The agreement was terminated by us because they didn't do what they were supposed to do."
+          },
+          "triage": {
+            "mode": "live_triage",
+            "action": "CHECK",
+            "skip_reason": null,
+            "claims": [
+              {
+                "claim_id": "c1",
+                "speaker": "Donald Trump",
+                "speaker_quote": "The agreement was terminated by us because they didn't do what they were supposed to do.",
+                "atomic_claim": "The U.S. terminated the agreement with the Taliban because the Taliban failed to fulfill its obligations under the agreement.",
+                "search_queries": [
+                  "U.S. terminated agreement with Taliban because they didn't do what they were supposed to do",
+                  "Doha agreement terminated by U.S. Taliban failed to fulfill obligations",
+                  "Trump claim agreement terminated because Taliban didn't do what they were supposed to do"
+                ]
+              }
+            ]
+          },
+          "triage_valid": true,
+          "action": "CHECK",
+          "verifications": [
+            {
+              "claim": {
+                "claim_id": "c1",
+                "speaker": "Donald Trump",
+                "speaker_quote": "The agreement was terminated by us because they didn't do what they were supposed to do.",
+                "atomic_claim": "The U.S. terminated the agreement with the Taliban because the Taliban failed to fulfill its obligations under the agreement.",
+                "search_queries": [
+                  "U.S. terminated agreement with Taliban because they didn't do what they were supposed to do",
+                  "Doha agreement terminated by U.S. Taliban failed to fulfill obligations",
+                  "Trump claim agreement terminated because Taliban didn't do what they were supposed to do"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "Taliban Remains Dangerous, Harbors al-Qaida, Joint Chiefs Chairman Says > U.S. Department of War > Defense Department News | U.S. Department of War",
+                  "url": "https://www.defense.gov/News/News-Stories/Article/article/2793387/taliban-remains-dangerous-harbors-al-qaida-joint-chiefs-chairman-says",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "America and the Taliban | FRONTLINE | PBS | Official Site | Documentary Series",
+                  "url": "https://www.pbs.org/wgbh/frontline/documentary/america-and-the-taliban",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "What the Biden administration’s report on the Afghanistan withdrawal gets wrong | Brookings",
+                  "url": "https://www.brookings.edu/articles/what-the-biden-administrations-report-on-the-afghanistan-withdrawal-gets-wrong",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "Afghan conflict: US and Taliban sign deal to end 18-year war",
+                  "url": "https://www.bbc.com/news/world-asia-51689443",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "SUPPORTED",
+                "temporal_status": "TIME_UNSPECIFIED",
+                "supporting_source_ids": [
+                  "S1",
+                  "S3"
+                ],
+                "refuting_source_ids": [],
+                "evidence": [
+                  {
+                    "source_id": "S1",
+                    "stance": "SUPPORTS",
+                    "quote": "it failed to fully honor any, any other condition under the Doha Agreement"
+                  },
+                  {
+                    "source_id": "S3",
+                    "stance": "SUPPORTS",
+                    "quote": "the other party, the Taliban, was not reliable, and to whose terms it had not stuck"
+                  }
+                ],
+                "concise_correction": null
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S1",
+                  "stance": "SUPPORTS",
+                  "quote": "it failed to fully honor any, any other condition under the Doha Agreement",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S3",
+                  "stance": "SUPPORTS",
+                  "quote": "the other party, the Taliban, was not reliable, and to whose terms it had not stuck",
+                  "byte_exact": true
+                }
+              ],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 2,
+              "total_quote_count": 2,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 1075.43,
+              "verify_ms": 827.31
+            }
+          ],
+          "triage_ms": 769.0,
+          "retrieval_ms": 1075.43,
+          "verify_ms": 827.31,
+          "whitecircle_ms": 285.97,
+          "whitecircle_flagged": false,
+          "total_ms": 2958.15,
+          "clip_id": "abc_debate_balanced_2024"
         }
       ]
     },
@@ -5561,16 +5803,16 @@
       "clip_end_s": 226,
       "split_note": "Unseen Federal Reserve briefing clip (outside train, val, and test).",
       "summary": {
-        "total_turns": 9,
+        "total_turns": 11,
         "skip_turns": 2,
-        "check_turns": 7,
-        "total_verifications": 11,
+        "check_turns": 9,
+        "total_verifications": 17,
         "refuted_verifications": 0,
-        "byte_exact_verifications": 10,
-        "whitecircle_clean_verifications": 11,
-        "mean_triage_ms": 986.79,
-        "mean_retrieval_ms_on_check": 16113.07,
-        "mean_verify_ms_on_check": 1335.2
+        "byte_exact_verifications": 16,
+        "whitecircle_clean_verifications": 17,
+        "mean_triage_ms": 1172.49,
+        "mean_retrieval_ms_on_check": 21724.28,
+        "mean_verify_ms_on_check": 1569.33
       },
       "turns": [
         {
@@ -5596,6 +5838,332 @@
           "whitecircle_ms": 0.0,
           "whitecircle_flagged": null,
           "total_ms": 173.25,
+          "clip_id": "fomc_powell_2025_03_19"
+        },
+        {
+          "turn": {
+            "timestamp": "00:21",
+            "start_s": 21.19,
+            "end_s": 35.62,
+            "speaker": "Chair Jerome Powell",
+            "text": "The economy is strong overall and has made significant progress toward our goals over the past two years. Labor market conditions are solid, and inflation has moved closer to our 2 percent longer-run goal, though it remains somewhat elevated."
+          },
+          "triage": {
+            "mode": "live_triage",
+            "action": "CHECK",
+            "skip_reason": null,
+            "claims": [
+              {
+                "claim_id": "c1",
+                "speaker": "Chair Jerome Powell",
+                "speaker_quote": "The economy is strong overall and has made significant progress toward our goals over the past two years.",
+                "atomic_claim": "The U.S. economy has made significant progress toward the Fed's dual mandate over the past two years.",
+                "search_queries": [
+                  "U.S. economy progress toward Fed dual mandate past two years 2023 2024 2025",
+                  "Federal Reserve dual mandate progress over the past two years 2025",
+                  "U.S. economic progress toward maximum employment and stable prices past two years"
+                ]
+              },
+              {
+                "claim_id": "c2",
+                "speaker": "Chair Jerome Powell",
+                "speaker_quote": "Labor market conditions are solid",
+                "atomic_claim": "U.S. labor market conditions are solid.",
+                "search_queries": [
+                  "U.S. labor market conditions solid March 2025",
+                  "U.S. unemployment rate labor market solid 2025",
+                  "BLS labor market conditions solid 2025"
+                ]
+              },
+              {
+                "claim_id": "c3",
+                "speaker": "Chair Jerome Powell",
+                "speaker_quote": "inflation has moved closer to our 2 percent longer-run goal, though it remains somewhat elevated.",
+                "atomic_claim": "U.S. inflation has moved closer to the Federal Reserve's 2 percent longer-run goal but remains somewhat elevated.",
+                "search_queries": [
+                  "U.S. inflation closer to 2 percent goal March 2025",
+                  "CPI inflation moved closer to 2 percent longer-run goal 2025",
+                  "Federal Reserve inflation 2 percent goal somewhat elevated 2025"
+                ]
+              }
+            ]
+          },
+          "triage_valid": true,
+          "action": "CHECK",
+          "verifications": [
+            {
+              "claim": {
+                "claim_id": "c1",
+                "speaker": "Chair Jerome Powell",
+                "speaker_quote": "The economy is strong overall and has made significant progress toward our goals over the past two years.",
+                "atomic_claim": "The U.S. economy has made significant progress toward the Fed's dual mandate over the past two years.",
+                "search_queries": [
+                  "U.S. economy progress toward Fed dual mandate past two years 2023 2024 2025",
+                  "Federal Reserve dual mandate progress over the past two years 2025",
+                  "U.S. economic progress toward maximum employment and stable prices past two years"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "Federal Reserve Cuts Interest Rates in Late 2025 - Congress.gov",
+                  "url": "https://www.congress.gov/crs_external_products/IN/PDF/IN12635/IN12635.2.pdf",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "Monetary Policy Report, February 2025 - Federal Reserve",
+                  "url": "https://www.federalreserve.gov/publications/files/20250207_mprfullreport.pdf",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "Transcript: Fed Chief Jerome Powell’s Postmeeting Press Conference - WSJ",
+                  "url": "https://www.wsj.com/articles/transcript-fed-chief-jerome-powells-postmeeting-press-conference-a3f10e2c?eafs_enabled=false",
+                  "published_date": "2024-06-12T20:25:00Z",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "Fed rate decision May 2024: Fed holds rate steady",
+                  "url": "https://www.cnbc.com/2024/05/01/fed-rate-decision-may-2024-.html",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "SUPPORTED",
+                "temporal_status": "CURRENT",
+                "supporting_source_ids": [
+                  "S3"
+                ],
+                "refuting_source_ids": [],
+                "evidence": [
+                  {
+                    "source_id": "S3",
+                    "stance": "SUPPORTS",
+                    "quote": "Our economy has made considerable progress toward both goals over the past two years."
+                  }
+                ],
+                "concise_correction": null
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S3",
+                  "stance": "SUPPORTS",
+                  "quote": "Our economy has made considerable progress toward both goals over the past two years.",
+                  "byte_exact": true
+                }
+              ],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 1,
+              "total_quote_count": 1,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 14075.55,
+              "verify_ms": 575.76
+            },
+            {
+              "claim": {
+                "claim_id": "c2",
+                "speaker": "Chair Jerome Powell",
+                "speaker_quote": "Labor market conditions are solid",
+                "atomic_claim": "U.S. labor market conditions are solid.",
+                "search_queries": [
+                  "U.S. labor market conditions solid March 2025",
+                  "U.S. unemployment rate labor market solid 2025",
+                  "BLS labor market conditions solid 2025"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "The Employment Situation - March 2025",
+                  "url": "https://www.bls.gov/news.release/archives/empsit_04042025.pdf",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "OECD Employment Outlook 2025: United States",
+                  "url": "https://www.oecd.org/en/publications/oecd-employment-outlook-2025-country-notes_f91531f7-en/united-states_a87f27e3-en.html",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "Employers added 236,000 jobs in March, marking solid growth in labor market | PBS News",
+                  "url": "https://www.pbs.org/newshour/economy/employers-added-236000-jobs-in-march-marking-solid-growth-in-labor-market",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "Jobless claims data calms jitters over U.S. labor market | Reuters",
+                  "url": "https://jp.reuters.com/article/markets/jobless-claims-data-calms-jitters-over-us-labor-market-idUSDEE93A0G0",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "SUPPORTED",
+                "temporal_status": "CURRENT",
+                "supporting_source_ids": [
+                  "S1",
+                  "S3"
+                ],
+                "refuting_source_ids": [],
+                "evidence": [
+                  {
+                    "source_id": "S1",
+                    "stance": "SUPPORTS",
+                    "quote": "Total nonfarm payroll employment rose by 228,000 in March"
+                  },
+                  {
+                    "source_id": "S3",
+                    "stance": "SUPPORTS",
+                    "quote": "America's employers added a solid 236,000 jobs in March, reflecting a resilient labor market"
+                  }
+                ],
+                "concise_correction": null
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S1",
+                  "stance": "SUPPORTS",
+                  "quote": "Total nonfarm payroll employment rose by 228,000 in March",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S3",
+                  "stance": "SUPPORTS",
+                  "quote": "America's employers added a solid 236,000 jobs in March, reflecting a resilient labor market",
+                  "byte_exact": true
+                }
+              ],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 2,
+              "total_quote_count": 2,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 5527.63,
+              "verify_ms": 849.73
+            },
+            {
+              "claim": {
+                "claim_id": "c3",
+                "speaker": "Chair Jerome Powell",
+                "speaker_quote": "inflation has moved closer to our 2 percent longer-run goal, though it remains somewhat elevated.",
+                "atomic_claim": "U.S. inflation has moved closer to the Federal Reserve's 2 percent longer-run goal but remains somewhat elevated.",
+                "search_queries": [
+                  "U.S. inflation closer to 2 percent goal March 2025",
+                  "CPI inflation moved closer to 2 percent longer-run goal 2025",
+                  "Federal Reserve inflation 2 percent goal somewhat elevated 2025"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "Speech by Chair Powell on the economic outlook - Federal Reserve Board",
+                  "url": "https://www.federalreserve.gov/newsevents/speech/powell20250307a.htm",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "Consumer Price Index - March 2025",
+                  "url": "https://www.bls.gov/news.release/archives/cpi_04102025.pdf",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "Here’s the inflation breakdown for March 2025 — in one chart",
+                  "url": "https://www.cnbc.com/2025/04/10/heres-the-inflation-breakdown-for-march-2025-in-one-chart.html",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "Analysis: How will inflation, interest rates and the U.S. consumer fare in 2025? | PBS News",
+                  "url": "https://www.pbs.org/newshour/economy/analysis-how-will-inflation-interest-rates-and-the-u-s-consumer-fare-in-2025%22%22",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "SUPPORTED",
+                "temporal_status": "CURRENT",
+                "supporting_source_ids": [
+                  "S1",
+                  "S4"
+                ],
+                "refuting_source_ids": [],
+                "evidence": [
+                  {
+                    "source_id": "S1",
+                    "stance": "SUPPORTS",
+                    "quote": "inflation has moved closer to our 2 percent longer-run goal"
+                  },
+                  {
+                    "source_id": "S1",
+                    "stance": "SUPPORTS",
+                    "quote": "recent readings remain somewhat above our 2 percent objective"
+                  },
+                  {
+                    "source_id": "S4",
+                    "stance": "SUPPORTS",
+                    "quote": "inflation closer to the Fed's target"
+                  }
+                ],
+                "concise_correction": null
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S1",
+                  "stance": "SUPPORTS",
+                  "quote": "inflation has moved closer to our 2 percent longer-run goal",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S1",
+                  "stance": "SUPPORTS",
+                  "quote": "recent readings remain somewhat above our 2 percent objective",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S4",
+                  "stance": "SUPPORTS",
+                  "quote": "inflation closer to the Fed's target",
+                  "byte_exact": true
+                }
+              ],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 3,
+              "total_quote_count": 3,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 5508.8,
+              "verify_ms": 902.24
+            }
+          ],
+          "triage_ms": 1903.41,
+          "retrieval_ms": 25111.98,
+          "verify_ms": 2327.73,
+          "whitecircle_ms": 1307.65,
+          "whitecircle_flagged": false,
+          "total_ms": 30651.93,
           "clip_id": "fomc_powell_2025_03_19"
         },
         {
@@ -6775,6 +7343,304 @@
           "whitecircle_flagged": false,
           "total_ms": 18666.34,
           "filtered_pledges": [],
+          "clip_id": "fomc_powell_2025_03_19"
+        },
+        {
+          "turn": {
+            "timestamp": "03:14",
+            "start_s": 193.8,
+            "end_s": 208.4,
+            "speaker": "Chair Jerome Powell",
+            "text": "The median projection in the SEP for total PCE inflation is 2.7 percent this year and 2.2 percent next year, a little higher than projected in December. In 2027, the median projection is at our 2 percent objective."
+          },
+          "triage": {
+            "mode": "live_triage",
+            "action": "CHECK",
+            "skip_reason": null,
+            "claims": [
+              {
+                "claim_id": "c1",
+                "speaker": "Chair Jerome Powell",
+                "speaker_quote": "The median projection in the SEP for total PCE inflation is 2.7 percent this year and 2.2 percent next year",
+                "atomic_claim": "The SEP median projection for total PCE inflation is 2.7% this year and 2.2% next year.",
+                "search_queries": [
+                  "SEP median projection total PCE inflation 2.7 percent this year 2.2 percent next year March 2025",
+                  "FOMC SEP total PCE inflation projection 2.7 percent 2.2 percent 2025 2026",
+                  "Federal Reserve SEP median projection PCE inflation 2.7 percent this year 2.2 percent next year"
+                ]
+              },
+              {
+                "claim_id": "c2",
+                "speaker": "Chair Jerome Powell",
+                "speaker_quote": "a little higher than projected in December",
+                "atomic_claim": "The current total PCE inflation projections are a little higher than the projections made in December.",
+                "search_queries": [
+                  "FOMC December total PCE inflation projection higher than March 2025",
+                  "Federal Reserve December SEP PCE inflation projection compared to March 2025",
+                  "total PCE inflation projection December higher than 2.7 percent 2.2 percent"
+                ]
+              },
+              {
+                "claim_id": "c3",
+                "speaker": "Chair Jerome Powell",
+                "speaker_quote": "In 2027, the median projection is at our 2 percent objective.",
+                "atomic_claim": "The SEP median projection for total PCE inflation in 2027 is 2 percent.",
+                "search_queries": [
+                  "SEP median projection total PCE inflation 2 percent in 2027",
+                  "Federal Reserve 2027 median projection 2 percent objective PCE inflation",
+                  "FOMC SEP 2027 total PCE inflation 2 percent"
+                ]
+              }
+            ]
+          },
+          "triage_valid": true,
+          "action": "CHECK",
+          "verifications": [
+            {
+              "claim": {
+                "claim_id": "c1",
+                "speaker": "Chair Jerome Powell",
+                "speaker_quote": "The median projection in the SEP for total PCE inflation is 2.7 percent this year and 2.2 percent next year",
+                "atomic_claim": "The SEP median projection for total PCE inflation is 2.7% this year and 2.2% next year.",
+                "search_queries": [
+                  "SEP median projection total PCE inflation 2.7 percent this year 2.2 percent next year March 2025",
+                  "FOMC SEP total PCE inflation projection 2.7 percent 2.2 percent 2025 2026",
+                  "Federal Reserve SEP median projection PCE inflation 2.7 percent this year 2.2 percent next year"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "FOMC Summary of Economic Projections, March 2026 | FRED Blog",
+                  "url": "https://fred.stlouisfed.org/blog/2026/03/fomc-summary-of-economic-projections-march-2026",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "United States: 2026 Article IV Consultation-Press Release",
+                  "url": "https://www.imf.org/-/media/files/publications/cr/2026/english/1usaea2026001.pdf",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "Transcript: Fed Chief Jerome Powell’s Postmeeting Press Conference - WSJ",
+                  "url": "https://www.wsj.com/articles/transcript-fed-chief-jerome-powells-postmeeting-press-conference-03ff5f02?gaa_at=eafs&gaa_n=AWEtsqe48eumP9aFf8vKqgP7UOW6aEcPKSscE0EzPTlRqbIwMcXnOA1WEkCR&gaa_ts=69bc2f51&gaa_sig=kEeoM0b6pZhQZXWGJEc2JHpO7lTN-AArzj0T5e8cAOGOkJ9vPG1UVqKC3lrqA77kyDZlKW-3ZCVscsqrEPaHaQ%3D%3D",
+                  "published_date": "2024-09-18T20:16:00Z",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "CBO Releases Economic Projections From 2025 to 2028-2025-09-19",
+                  "url": "https://www.crfb.org/blogs/cbo-releases-economic-projections-2025-2028",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "UNVERIFIABLE",
+                "temporal_status": "TIME_UNSPECIFIED",
+                "supporting_source_ids": [],
+                "refuting_source_ids": [],
+                "evidence": [
+                  {
+                    "source_id": "S3",
+                    "stance": "CONTEXT",
+                    "quote": "The median projection in the SEP for total PCE inflation is 2.3 percent this year and 2.1 percent this year"
+                  },
+                  {
+                    "source_id": "S4",
+                    "stance": "CONTEXT",
+                    "quote": "CBO projects the personal consumption expenditure (PCE) price index will rise from 2.5 percent in 2024 to 3.1 percent this year, then fall to 2.4 percent next year"
+                  }
+                ],
+                "concise_correction": null
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S3",
+                  "stance": "CONTEXT",
+                  "quote": "The median projection in the SEP for total PCE inflation is 2.3 percent this year and 2.1 percent this year",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S4",
+                  "stance": "CONTEXT",
+                  "quote": "CBO projects the personal consumption expenditure (PCE) price index will rise from 2.5 percent in 2024 to 3.1 percent this year, then fall to 2.4 percent next year",
+                  "byte_exact": true
+                }
+              ],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 2,
+              "total_quote_count": 2,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 18913.64,
+              "verify_ms": 1077.89
+            },
+            {
+              "claim": {
+                "claim_id": "c2",
+                "speaker": "Chair Jerome Powell",
+                "speaker_quote": "a little higher than projected in December",
+                "atomic_claim": "The current total PCE inflation projections are a little higher than the projections made in December.",
+                "search_queries": [
+                  "FOMC December total PCE inflation projection higher than March 2025",
+                  "Federal Reserve December SEP PCE inflation projection compared to March 2025",
+                  "total PCE inflation projection December higher than 2.7 percent 2.2 percent"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "The Fed - March 18, 2026: FOMC Projections materials, accessible version",
+                  "url": "https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20260318.htm",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "FOMC Summary of Economic Projections, December 2025 | FRED Blog",
+                  "url": "https://fred.stlouisfed.org/blog/2025/12/fomc-summary-of-economic-projections-december-2025",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "[PDF] FOMC participants' assessments of uncertainty and risks around ...",
+                  "url": "https://www.wsj.com/public/resources/documents/fedfancharts.pdf",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "Fed to cut only twice in 2025 - Financial Times",
+                  "url": "https://www.ft.com/content/64854681-2272-4a5e-aede-95468c0ef66e",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "UNVERIFIABLE",
+                "temporal_status": "TIME_UNSPECIFIED",
+                "supporting_source_ids": [],
+                "refuting_source_ids": [],
+                "evidence": [],
+                "concise_correction": null
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 0,
+              "total_quote_count": 0,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 26650.06,
+              "verify_ms": 412.87
+            },
+            {
+              "claim": {
+                "claim_id": "c3",
+                "speaker": "Chair Jerome Powell",
+                "speaker_quote": "In 2027, the median projection is at our 2 percent objective.",
+                "atomic_claim": "The SEP median projection for total PCE inflation in 2027 is 2 percent.",
+                "search_queries": [
+                  "SEP median projection total PCE inflation 2 percent in 2027",
+                  "Federal Reserve 2027 median projection 2 percent objective PCE inflation",
+                  "FOMC SEP 2027 total PCE inflation 2 percent"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "Speech by Vice Chair Jefferson on the U.S. economic outlook and central bank communications - Federal Reserve Board",
+                  "url": "https://www.federalreserve.gov/newsevents/speech/jefferson20250403a.htm",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "FOMC Summary of Economic Projections for the Personal Consumption Expenditures Inflation Rate, Median (PCECTPIMD) | FRED | St. Louis Fed",
+                  "url": "https://fred.stlouisfed.org/series/PCECTPIMD",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "Transcript: Fed Chief Jerome Powell’s Postmeeting Press Conference - WSJ",
+                  "url": "https://www.wsj.com/articles/transcript-fed-chief-jerome-powells-postmeeting-press-conference-03ff5f02",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "Federal Reserve economic projections: What are they good for? | Brookings",
+                  "url": "https://www.brookings.edu/articles/federal-reserve-economic-projections",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "CONFLICTING",
+                "temporal_status": "CURRENT",
+                "supporting_source_ids": [
+                  "S1"
+                ],
+                "refuting_source_ids": [
+                  "S2"
+                ],
+                "evidence": [
+                  {
+                    "source_id": "S1",
+                    "stance": "SUPPORTS",
+                    "quote": "In 2027, the median projection is at our 2 percent objective."
+                  },
+                  {
+                    "source_id": "S2",
+                    "stance": "REFUTES",
+                    "quote": "2027: | 2.3 |"
+                  }
+                ],
+                "concise_correction": "The source says the median projection for total PCE inflation in 2027 is 2.3 percent, not 2 percent."
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S1",
+                  "stance": "SUPPORTS",
+                  "quote": "In 2027, the median projection is at our 2 percent objective.",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S2",
+                  "stance": "REFUTES",
+                  "quote": "2027: | 2.3 |",
+                  "byte_exact": true
+                }
+              ],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 2,
+              "total_quote_count": 2,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 12051.37,
+              "verify_ms": 959.06
+            }
+          ],
+          "triage_ms": 2112.85,
+          "retrieval_ms": 57615.06,
+          "verify_ms": 2449.83,
+          "whitecircle_ms": 1091.35,
+          "whitecircle_flagged": false,
+          "total_ms": 63270.36,
           "clip_id": "fomc_powell_2025_03_19"
         },
         {

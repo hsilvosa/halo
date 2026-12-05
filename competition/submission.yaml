@@ -102,7 +102,7 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
+  checkpoint: "https://huggingface.co/hsilvosa/liveclaim-gemma4-26b-a4b"        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
   recipe: "projects/liveclaim/configs/smpo_gemma4_26b_a4b_lora_ep2.yaml"            # path of the Halo config you trained with
   command: "torchrun --nproc_per_node=2 scripts/training/sft.py projects/liveclaim/configs/sft_gemma4_26b_a4b_lora_ep2.yaml && torchrun --nproc_per_node=2 scripts/training/preference/smpo.py projects/liveclaim/configs/smpo_gemma4_26b_a4b_lora_ep2.yaml"           # the training command you ran. Its seed goes in result.seed.
@@ -121,7 +121,7 @@ finetune:
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
   used: "Firecrawl (transcript scraping, conflict evidence retrieval, and live demo scraping), Modal (2x H200 SFT + SMPO training, on-policy rollouts, 3-seed evals, and live replay), White Circle (450-event policy audit + inline live checks)"          # which partner platforms you used, and for what
-  url: ""           # where to look at what you built, for example a demo
+  url: "https://huggingface.co/spaces/hsilvosa/liveclaim-demo"           # where to look at what you built, for example a demo
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
@@ -150,13 +150,13 @@ final_review: false
 #      for example trajectories.tar.gz.
 trajectories: []
 builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "https://hsilvosa-liveclaim-demo.static.hf.space/writeup.html"         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
 artifacts: ["projects/liveclaim/artifacts/v1_dataset_stats.json", "projects/liveclaim/artifacts/baseline-gemma4-26b-a4b_eval.json", "projects/liveclaim/artifacts/sft_train_summary.json", "projects/liveclaim/artifacts/sft-gemma4-26b-a4b_eval.json", "projects/liveclaim/artifacts/smpo_pair_stats.json", "projects/liveclaim/artifacts/smpo_train_summary.json", "projects/liveclaim/artifacts/smpo-gemma4-26b-a4b_eval.json", "projects/liveclaim/artifacts/whitecircle_policy_audit.json", "projects/liveclaim/artifacts/live_demo_trace.json", "projects/liveclaim/artifacts/video_demo_trace.json"]       # paths with logs, traces or profiles
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
+agents: [{name: "Antigravity", model: "gemini-3-pro"}]          # coding agents used: - {name: "Claude Code", model: "..."}
 notes: "Aligned Gemma-4 enable_thinking=False training chat template (projects/liveclaim/configs/gemma4_liveclaim_sft.jinja) to eliminate train/inference prefix mismatch (0/341 markdown fences). Stage-2 SMPO keeps GSM8K at 0.9567, Format-IF at 1.0, and White Circle audit at 150/150 clean."           # free form: anything else the judges should know
 limitations: "English-only benchmark (1,417 rows across 54 events plus multi-source conflicts); Stage-2 retains 6.12% non-verbatim quotes, 0.8889 CONFLICTING F1, and 16.0% temporal_status misses; live end-to-end latency is dominated by external web scraping (~11.2 s) rather than vLLM inference (~1.45 s p50)."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same

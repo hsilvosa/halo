@@ -37,7 +37,7 @@ Nothing (dataset `hsilvosa/liveclaim-v1` built from public spoken transcripts an
 ## Limits
 
 - English-only benchmark across public spoken transcripts and mined multi-source conflicts.
-- Final public HuggingFace checkpoint upload (`projects/liveclaim/modal_push_checkpoint_hf.py`), public writeup URL, and `final_review: true` toggle remain staged on this private branch until final release.
+- Staged privately until final release: checkpoint `hsilvosa/liveclaim-gemma4-26b-a4b`, demo & writeup Space `hsilvosa/liveclaim-demo` (`writeup.html`), dataset `hsilvosa/liveclaim-v1`, and `final_review: false` on private `ft-gemma-live-factcheck` until final publish.
 
 ## Acknowledgment
 
