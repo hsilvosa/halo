@@ -3,16 +3,16 @@
   "hardware": "H200",
   "generated_at": "2026-12-05T11:56:52.743340+00:00",
   "summary": {
-    "clip_count": 4,
-    "total_turns": 39,
-    "total_check_turns": 32,
-    "total_verifications": 68,
+    "clip_count": 3,
+    "total_turns": 33,
+    "total_check_turns": 27,
+    "total_verifications": 58,
     "refuted_verifications": 12,
-    "byte_exact_verifications": 59,
-    "whitecircle_clean_verifications": 68,
-    "mean_triage_ms": 1485.36,
-    "mean_retrieval_ms_on_check": 38346.67,
-    "mean_verify_ms_on_check": 2002.74
+    "byte_exact_verifications": 51,
+    "whitecircle_clean_verifications": 58,
+    "mean_triage_ms": 1584.1,
+    "mean_retrieval_ms_on_check": 39190.45,
+    "mean_verify_ms_on_check": 2063.87
   },
   "clips": [
     {
@@ -43,7 +43,8 @@
             "start_s": 618.0,
             "end_s": 664.4,
             "speaker": "Alberto Núñez Feijóo",
-            "text": "Prometió 184.000 viviendas. De 184.000 usted ha entregado el 0,29%, 540. En el año 23 ejecutó el presupuesto de vivienda al 48%, en el año 24 al 32% y en el año 25 al 29%. Tenemos un déficit de 750.000 viviendas."
+            "text": "Prometió 184.000 viviendas. De 184.000 usted ha entregado el 0,29%, 540. En el año 23 ejecutó el presupuesto de vivienda al 48%, en el año 24 al 32% y en el año 25 al 29%. Tenemos un déficit de 750.000 viviendas.",
+            "text_en": "He promised 184,000 homes. Out of 184,000, you have delivered 0.29%, 540. In 2023 you executed 48% of the housing budget, in 2024 32%, and in 2025 29%. We have a deficit of 750,000 homes."
           },
           "triage": {
             "mode": "live_triage",
@@ -104,7 +105,8 @@
                 "search_queries": [
                   "Sánchez prometió 184.000 viviendas",
                   "Pedro Sánchez 184000 viviendas promesa"
-                ]
+                ],
+                "speaker_quote_en": "He promised 184,000 homes."
               },
               "retrieved_sources": [
                 {
@@ -112,28 +114,32 @@
                   "title": "Alberto Núñez Feijóo - XV Legislatura - Congreso de los Diputados",
                   "url": "https://www.congreso.es/en/busqueda-de-diputados?p_p_id=diputadomodule&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_diputadomodule_mostrarFicha=true&codParlamentario=346&idLegislatura=XV",
                   "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Alberto Núñez Feijóo - 15th Legislature - Congress of Deputies"
                 },
                 {
                   "source_id": "S2",
                   "title": "Mentiras y medias verdades del debate cara a cara entre Pedro Sánchez y Alberto Núñez Feijóo | Elecciones generales | España | EL PAÍS",
                   "url": "https://elpais.com/espana/elecciones-generales/2026-11-19/mentiras-y-medias-verdades-del-debate-cara-a-cara-entre-pedro-sanchez-y-alberto-nunez-feijoo.html",
                   "published_date": "2026-11-19T23:17:20+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Lies and half-truths from the Sánchez vs. Feijóo face-to-face debate | EL PAÍS"
                 },
                 {
                   "source_id": "S3",
                   "title": "Feijóo domina el bloque de vivienda: «Hay más pisos en los sumarios por corrupción que los que usted ha edificado»",
                   "url": "https://www.abc.es/economia/feijoo-domina-bloque-vivienda-apunta-ineficacia-sanchez-20261119224122-nt.html",
                   "published_date": "2026-11-19T22:41:23+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Feijóo leads housing segment in Nov 29 debate: claims & reactions"
                 },
                 {
                   "source_id": "S4",
                   "title": "Debate Sánchez y Feijóo: corrupción y vivienda",
                   "url": "https://www.rtve.es/noticias/20261120/debate-electoral-pedro-sanchez-feijoo-elecciones-2026-cronica/17318763.shtml",
                   "published_date": "2026-11-20T00:19:41+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Sánchez vs. Feijóo debate: corruption and housing"
                 }
               ],
               "verification": {
@@ -172,19 +178,22 @@
                   "source_id": "S2",
                   "stance": "SUPPORTS",
                   "quote": "prometió “usar todos los recursos del Estado para habilitar 184.000 viviendas públicas y de alquiler asequible”",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "promised \"to use all State resources to provide 184,000 public and affordable-rent homes\""
                 },
                 {
                   "source_id": "S3",
                   "stance": "SUPPORTS",
                   "quote": "que prometió 184.000 viviendas",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "that he promised 184,000 homes"
                 },
                 {
                   "source_id": "S4",
                   "stance": "SUPPORTS",
                   "quote": "le ha recordado que prometió unas 184.000 viviendas",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "reminded him that he promised around 184,000 homes"
                 }
               ],
               "all_quotes_byte_exact": true,
@@ -204,7 +213,8 @@
                 "search_queries": [
                   "entregado 540 viviendas 0,29% 184.000",
                   "viviendas entregadas 540 0,29% Feijóo"
-                ]
+                ],
+                "speaker_quote_en": "Out of 184,000, you have delivered 0.29%, 540."
               },
               "retrieved_sources": [
                 {
@@ -212,7 +222,8 @@
                   "title": "Diario de Sesiones de la Comisión de Vivienda y Agenda Urbana",
                   "url": "https://www.congreso.es/public_oficiales/L15/CONG/DS/CO/DSCD-15-CO-598.PDF",
                   "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Official Record of the Housing and Urban Agenda Committee"
                 },
                 {
                   "source_id": "S2",
@@ -226,14 +237,16 @@
                   "title": "Feijóo toma la iniciativa en el debate y hace una crítica total a Sánchez por la gestión y los casos de corrupción",
                   "url": "https://www.lavanguardia.com/politica/20261119/11688578/feijoo-toma-iniciativa-debate-critica-total-sanchez-gestion-casos-corrupcion.html",
                   "published_date": "2026-11-19T22:27:30+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Feijóo takes initiative in debate criticizing Sánchez's housing record"
                 },
                 {
                   "source_id": "S4",
                   "title": "Debate Sánchez y Feijóo: corrupción y vivienda",
                   "url": "https://www.rtve.es/noticias/20261120/debate-electoral-pedro-sanchez-feijoo-elecciones-2026-cronica/17318763.shtml",
                   "published_date": "2026-11-20T00:19:41+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Sánchez vs. Feijóo debate: corruption and housing"
                 }
               ],
               "verification": {
@@ -266,13 +279,15 @@
                   "source_id": "S3",
                   "stance": "SUPPORTS",
                   "quote": "prometió hasta 184.000 y solo ha entregado 540, lo que supone “un 0,29%” de las comprometidas",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "promised up to 184,000 and has only delivered 540, representing \"0.29%\" of those pledged"
                 },
                 {
                   "source_id": "S4",
                   "stance": "SUPPORTS",
                   "quote": "prometió unas 184.000 viviendas y \"solo se han entregado 540, un 0,29%\"",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "promised around 184,000 homes and \"only 540 have been delivered, 0.29%\""
                 }
               ],
               "all_quotes_byte_exact": true,
@@ -292,7 +307,8 @@
                 "search_queries": [
                   "ejecución presupuesto vivienda 2023 48% 2024 32% 2025 29%",
                   "presupuesto vivienda ejecutado 48% 32% 29%"
-                ]
+                ],
+                "speaker_quote_en": "In 2023 you executed 48% of the housing budget, in 2024 32%, and in 2025 29%."
               },
               "retrieved_sources": [
                 {
@@ -300,7 +316,8 @@
                   "title": "Diario de Sesiones de la Comisión de Vivienda y Agenda Urbana",
                   "url": "https://www.congreso.es/public_oficiales/L15/CONG/DS/CO/DSCD-15-CO-429.PDF",
                   "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Official Record of the Housing and Urban Agenda Committee"
                 },
                 {
                   "source_id": "S2",
@@ -314,14 +331,16 @@
                   "title": "Vivienda ejecutó solo el 32% de su presupuesto el año pasado, el que menos de entre todos los ministerios | Economía | EL PAÍS",
                   "url": "https://elpais.com/economia/2025-07-12/vivienda-ejecuto-solo-el-32-de-su-presupuesto-el-ano-pasado-el-que-menos-de-entre-todos-los-ministerios.html?outputType=amp",
                   "published_date": "2025-07-12T05:45:01+02:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Housing ministry executed only 32% of its budget last year | EL PAÍS"
                 },
                 {
                   "source_id": "S4",
                   "title": "Feijóo espera que 2026 sea el año del cambio tras el \"cóctel demoledor\" de \"mentira\" y \"corrupción\" con Sánchez",
                   "url": "https://www.europapress.es/nacional/noticia-feijoo-espera-2026-sea-ano-cambio-coctel-demoledor-mentira-corrupcion-sanchez-20251203222342.html",
                   "published_date": "2025-12-03T22:23:42+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Feijóo says 2026 will be the year of change over housing & economy"
                 }
               ],
               "verification": {
@@ -351,13 +370,15 @@
                   "source_id": "S1",
                   "stance": "CONTEXT",
                   "quote": "En 2024 el Gobierno solo ejecutó el\n32 % del presupuesto en vivienda",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "In 2024 the Government only executed 32% of the housing budget"
                 },
                 {
                   "source_id": "S3",
                   "stance": "CONTEXT",
                   "quote": "la ejecución presupuestaria ascendería al 50%",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "budget execution would reach 50%"
                 }
               ],
               "all_quotes_byte_exact": true,
@@ -377,7 +398,8 @@
                 "search_queries": [
                   "déficit 750.000 viviendas España",
                   "750000 viviendas déficit España"
-                ]
+                ],
+                "speaker_quote_en": "We have a deficit of 750,000 homes."
               },
               "retrieved_sources": [
                 {
@@ -385,28 +407,32 @@
                   "title": "Real Decreto-ley 26/2026, de 29 de septiembre, por el que",
                   "url": "https://www.hacienda.gob.es/Documentacion/Boletines/2026/97250.pdf",
                   "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Royal Decree-Law 26/2026 of September 29 on housing emergency measures"
                 },
                 {
                   "source_id": "S2",
                   "title": "Entrevista al gobernador en Expansión - Banco de España",
                   "url": "https://www.bde.es/f/webbe/GAP/Secciones/SalaPrensa/Articulos%20Prensa/AAAA-2026-06-22-escriva-es.pdf",
                   "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Bank of Spain Governor interview in Expansión"
                 },
                 {
                   "source_id": "S3",
                   "title": "Feijóo no se ha retractado del “millón de viviendas” al día siguiente de ganar las elecciones: fue un error de transcripción de una entrevista",
                   "url": "https://www.lavanguardia.com/politica/20261201/11698080/feijoo-retractado-millon-viviendas-dia-siguiente-ganar-elecciones-error-transcripcion-entrevista.html",
                   "published_date": "2026-12-01T13:23:49+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Fact-check on housing pledges & Bank of Spain's 750,000-home deficit estimate"
                 },
                 {
                   "source_id": "S4",
                   "title": "Verificación en directo del cara a cara entre Sánchez y Feijóo: datos y contexto",
                   "url": "https://www.newtral.es/verificacion-directo-cara-a-dara-sanchez-feijoo-factchecking/20261119",
                   "published_date": "2026-11-19T19:42:32+00:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Live fact-check of the Sánchez–Feijóo debate: data and context"
                 }
               ],
               "verification": {
@@ -451,25 +477,29 @@
                   "source_id": "S1",
                   "stance": "SUPPORTS",
                   "quote": "en España se precisa hoy de la producción de 750.000 viviendas",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "Spain currently requires the production of 750,000 homes"
                 },
                 {
                   "source_id": "S2",
                   "stance": "SUPPORTS",
                   "quote": "la falta de 750.000 viviendas en este país",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "the shortage of 750,000 homes in this country"
                 },
                 {
                   "source_id": "S3",
                   "stance": "SUPPORTS",
                   "quote": "el Banco de España calcula que hay un déficit acumulado estimado desde 2021 de 750.000 viviendas",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "the Bank of Spain estimates a cumulative housing deficit of 750,000 homes since 2021"
                 },
                 {
                   "source_id": "S4",
                   "stance": "SUPPORTS",
                   "quote": "la falta de 750.000 viviendas en España",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "the shortage of 750,000 homes in Spain"
                 }
               ],
               "all_quotes_byte_exact": true,
@@ -496,7 +526,8 @@
             "start_s": 1015.0,
             "end_s": 1036.7,
             "speaker": "Pedro Sánchez",
-            "text": "Hemos construido 1 millón de viviendas durante estos últimos 8 años, que el 13% son viviendas de protección oficial, que hemos rehabilitado medio millón de viviendas a lo largo de estos años."
+            "text": "Hemos construido 1 millón de viviendas durante estos últimos 8 años, que el 13% son viviendas de protección oficial, que hemos rehabilitado medio millón de viviendas a lo largo de estos años.",
+            "text_en": "We have built 1 million homes over the last 8 years, 13% of which are subsidized social housing, and we have renovated half a million homes over these years."
           },
           "triage": {
             "mode": "live_triage",
@@ -551,7 +582,8 @@
                   "Spain built 1 million homes last 8 years Pedro Sánchez claim",
                   "Spain housing construction 1 million homes last 8 years official data",
                   "Spain housing statistics last 8 years 1 million homes"
-                ]
+                ],
+                "speaker_quote_en": "We have built 1 million homes over the last 8 years"
               },
               "retrieved_sources": [
                 {
@@ -559,7 +591,8 @@
                   "title": "Diario de Sesiones de la Comisión de Vivienda y Agenda Urbana",
                   "url": "https://www.congreso.es/public_oficiales/L15/CONG/DS/CO/DSCD-15-CO-294.PDF",
                   "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Official Record of the Housing and Urban Agenda Committee"
                 },
                 {
                   "source_id": "S2",
@@ -573,14 +606,16 @@
                   "title": "Verificaciones del cara a cara entre Pedro Sánchez y Alberto Núñez Feijóo para las elecciones del 29N · Maldita.es",
                   "url": "https://maldita.es/desinfo/20261120/verificacion-cara-a-cara-sanchez-feijoo-29n",
                   "published_date": "2026-11-20T14:09:52+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Nov 29 election debate fact-checks: Sánchez vs. Feijóo · Maldita.es"
                 },
                 {
                   "source_id": "S4",
                   "title": "No se han construido un millón de viviendas como afirma Sánchez",
                   "url": "https://www.newtral.es/millon-viviendas-sanchez-factcheck/20261120",
                   "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Fact-check: 1 million homes have not been built as Sánchez claims"
                 }
               ],
               "verification": {
@@ -613,13 +648,15 @@
                   "source_id": "S3",
                   "stance": "REFUTES",
                   "quote": "se han construido 719.602 viviendas",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "719,602 homes have been built"
                 },
                 {
                   "source_id": "S4",
                   "stance": "REFUTES",
                   "quote": "Desde que el socialista es presidente se han finalizado 719.602 viviendas",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "Since the Socialist leader became prime minister, 719,602 homes have been completed"
                 }
               ],
               "all_quotes_byte_exact": true,
@@ -640,7 +677,8 @@
                   "Spain social housing 13% of new homes claim",
                   "viviendas de protección oficial 13% Pedro Sánchez",
                   "Spain housing stock social housing percentage 13%"
-                ]
+                ],
+                "speaker_quote_en": "13% are subsidized social housing"
               },
               "retrieved_sources": [
                 {
@@ -648,7 +686,8 @@
                   "title": "Boletín Oficial de las Cortes Generales Serie D: General",
                   "url": "https://www.congreso.es/public_oficiales/L15/CONG/BOCG/D/BOCG-15-D-326.PDF",
                   "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Official Gazette of the Spanish Parliament (Serie D: General)"
                 },
                 {
                   "source_id": "S2",
@@ -662,14 +701,16 @@
                   "title": "No se han construido un millón de viviendas como afirma Sánchez",
                   "url": "https://www.newtral.es/millon-viviendas-sanchez-factcheck/20261120",
                   "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Fact-check: 1 million homes have not been built as Sánchez claims"
                 },
                 {
                   "source_id": "S4",
                   "title": "Viviendas de Protección Oficial (VPO), últimas noticias - ABC - Página 28",
                   "url": "https://www.abc.es/noticias/viviendas-de-proteccion-oficial-vpo/pagina-28.html",
                   "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Subsidized social housing (VPO), latest news - ABC"
                 }
               ],
               "verification": {
@@ -696,7 +737,8 @@
                   "source_id": "S3",
                   "stance": "REFUTES",
                   "quote": "el 13% son protegidas",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "13% are subsidized social housing"
                 }
               ],
               "all_quotes_byte_exact": true,
@@ -717,7 +759,8 @@
                   "Spain rehabilitated 500,000 homes claim",
                   "rehabilitación de viviendas medio millón España Pedro Sánchez",
                   "Spain housing rehabilitation 500,000 homes official data"
-                ]
+                ],
+                "speaker_quote_en": "we have renovated half a million homes over these years"
               },
               "retrieved_sources": [
                 {
@@ -739,14 +782,16 @@
                   "title": "Debate cara a cara Sánchez - Feijóo: verificación y contexto",
                   "url": "https://www.rtve.es/noticias/20261119/verificacion-datos-contexto-debate-cara-a-cara-entre-sanchez-feijoo-directo/17322402.shtml",
                   "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Sánchez–Feijóo face-to-face debate: fact-check and context"
                 },
                 {
                   "source_id": "S4",
                   "title": "Mentiras y medias verdades del debate cara a cara entre Pedro Sánchez y Alberto Núñez Feijóo | Elecciones generales | España | EL PAÍS",
                   "url": "https://elpais.com/espana/elecciones-generales/2026-11-19/mentiras-y-medias-verdades-del-debate-cara-a-cara-entre-pedro-sanchez-y-alberto-nunez-feijoo.html",
                   "published_date": "2026-11-19T23:17:20+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Lies and half-truths from the Sánchez vs. Feijóo face-to-face debate | EL PAÍS"
                 }
               ],
               "verification": {
@@ -785,7 +830,8 @@
                   "source_id": "S4",
                   "stance": "REFUTES",
                   "quote": "mezcla objetivos previstos, subvenciones concedidas y obras que aún no han finalizado",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "mixes planned targets, awarded grants, and works that have not yet been completed"
                 }
               ],
               "all_quotes_byte_exact": false,
@@ -812,7 +858,8 @@
             "start_s": 1400.61,
             "end_s": 1431.71,
             "speaker": "Alberto Núñez Feijóo",
-            "text": "Pues mire, aquí vamos a hablar de lo que le importa a los ciudadanos, de las nóminas, de la nevera y de la vida de la gente, porque el PIB no se come. Precios, impuestos y corrupción."
+            "text": "Pues mire, aquí vamos a hablar de lo que le importa a los ciudadanos, de las nóminas, de la nevera y de la vida de la gente, porque el PIB no se come. Precios, impuestos y corrupción.",
+            "text_en": "Look, here we are going to talk about what matters to citizens: paychecks, the fridge, and people's daily lives, because you cannot eat GDP. Prices, taxes, and corruption."
           },
           "triage": {
             "mode": "live_triage",
@@ -837,7 +884,8 @@
             "start_s": 1431.71,
             "end_s": 1459.91,
             "speaker": "Alberto Núñez Feijóo",
-            "text": "La leche ha subido un 53%, los huevos un 91%, las patatas un 60%, las legumbres un 110%. En el año 2018 con 100 euros se compraba una bolsa de alimentos y ahora se necesitan 143 euros, un 43% más."
+            "text": "La leche ha subido un 53%, los huevos un 91%, las patatas un 60%, las legumbres un 110%. En el año 2018 con 100 euros se compraba una bolsa de alimentos y ahora se necesitan 143 euros, un 43% más.",
+            "text_en": "Milk has risen by 53%, eggs by 91%, potatoes by 60%, and legumes by 110%. In 2018 a bag of groceries cost 100 euros, and now 143 euros are needed, 43% more."
           },
           "triage": {
             "mode": "live_triage",
@@ -881,7 +929,8 @@
                   "Spain food price increase milk 53% eggs 91% potatoes 60% legumes 110% since 2018",
                   "IPC España leche subido 53% huevos 91% patatas 60% legumbres 110% 2018",
                   "Spain food inflation 2018 to 2026 milk eggs potatoes legumes percentages"
-                ]
+                ],
+                "speaker_quote_en": "Milk has risen 53%, eggs 91%, potatoes 60%, legumes 110%"
               },
               "retrieved_sources": [
                 {
@@ -943,7 +992,8 @@
                   "Spain food basket 100 euros 2018 143 euros now 43% increase",
                   "IPC España cesta de la compra 100 euros 2018 143 euros 43%",
                   "Spain food inflation 43% since 2018 basket of food 100 euros"
-                ]
+                ],
+                "speaker_quote_en": "In 2018 a bag of groceries cost 100 euros and now 143 euros are needed, 43% more"
               },
               "retrieved_sources": [
                 {
@@ -951,7 +1001,8 @@
                   "title": "Diario de Sesiones de Pleno y Diputación Permanente",
                   "url": "https://www.congreso.es/public_oficiales/L15/CONG/DS/PL/DSCD-15-PL-205.PDF",
                   "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Official Parliamentary Record of Plenary Sessions"
                 },
                 {
                   "source_id": "S2",
@@ -965,14 +1016,16 @@
                   "title": "Verificaciones del cara a cara entre Pedro Sánchez y Alberto Núñez Feijóo para las elecciones del 29N · Maldita.es",
                   "url": "https://maldita.es/desinfo/20261120/verificacion-cara-a-cara-sanchez-feijoo-29n",
                   "published_date": "2026-11-20T14:09:52+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Nov 29 election debate fact-checks: Sánchez vs. Feijóo · Maldita.es"
                 },
                 {
                   "source_id": "S4",
                   "title": "Verificaciones del cara a cara entre Pedro Sánchez y Alberto Núñez Feijóo",
                   "url": "https://www.lavanguardia.com/vida/verificacion/20261120/11689467/verificaciones-cara-cara-pedro-sanchez-alberto-nunez-feijoo.html",
                   "published_date": "2026-11-20T19:52:20+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Fact-checks of the Sánchez vs. Feijóo face-to-face debate"
                 }
               ],
               "verification": {
@@ -1005,13 +1058,15 @@
                   "source_id": "S3",
                   "stance": "SUPPORTS",
                   "quote": "antes en el año 18 con 100 euros se compraba una bolsa de alimentos? ¿Sabe cuánto se necesita ahora? 143 euros, un 43% más",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "back in 2018 with 100 euros you bought a bag of groceries? Do you know how much is needed now? 143 euros, 43% more"
                 },
                 {
                   "source_id": "S4",
                   "stance": "SUPPORTS",
                   "quote": "antes, en 2018, con 100 euros se podía comprar una cesta de alimentos? ¿Sabe cuánto dinero hace falta ahora? 143 euros, un 43 % más",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "previously, in 2018, with 100 euros you could buy a basket of food? Do you know how much money is needed now? 143 euros, 43% more"
                 }
               ],
               "all_quotes_byte_exact": true,
@@ -1038,7 +1093,8 @@
             "start_s": 1515.81,
             "end_s": 1547.51,
             "speaker": "Pedro Sánchez",
-            "text": "Esta semana la Comisión Europea ha dicho que España va a ser de nuevo este año la gran economía europea que más crezca, un 2,6% del producto interior bruto en el año 2026, y también la gran economía que más empleo cree. Estamos en 22,6 millones de trabajadores afiliados a la Seguridad Social, más de 10 millones de mujeres y 3,5 millones de trabajadores autónomos."
+            "text": "Esta semana la Comisión Europea ha dicho que España va a ser de nuevo este año la gran economía europea que más crezca, un 2,6% del producto interior bruto en el año 2026, y también la gran economía que más empleo cree. Estamos en 22,6 millones de trabajadores afiliados a la Seguridad Social, más de 10 millones de mujeres y 3,5 millones de trabajadores autónomos.",
+            "text_en": "This week the European Commission said that Spain will once again be the major European economy that grows the most this year, at 2.6% GDP in 2026, and also the major economy creating the most jobs. We are at 22.6 million workers registered with Social Security, more than 10 million women and 3.5 million self-employed workers."
           },
           "triage": {
             "mode": "live_triage",
@@ -1083,7 +1139,8 @@
                   "European Commission Spain 2.6% GDP growth 2026 largest European economy",
                   "España mayor economía europea crecimiento empleo Comisión Europea 2026"
                 ],
-                "raw_atomic_claim": "The European Commission said this week that Spain will again be the largest European economy in terms of growth this year, with 2.6% GDP growth in 2026, and also the largest economy in terms of job creation."
+                "raw_atomic_claim": "The European Commission said this week that Spain will again be the largest European economy in terms of growth this year, with 2.6% GDP growth in 2026, and also the largest economy in terms of job creation.",
+                "speaker_quote_en": "This week the European Commission said Spain will again be the fastest-growing major European economy this year, with 2.6% GDP growth in 2026, and the largest job creator."
               },
               "retrieved_sources": [
                 {
@@ -1091,28 +1148,32 @@
                   "title": "Representación en España de la Comisión Europea",
                   "url": "https://ec.europa.eu/newsroom/comm_rep_es/newsletter-archives/60464",
                   "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "European Commission Representation in Spain"
                 },
                 {
                   "source_id": "S2",
                   "title": "Informe Anual 2025, BCE",
                   "url": "https://www.ecb.europa.eu/press/annual-reports-financial-statements/annual/html/ecb.ar2025~b7f898b33d.es.html",
                   "published_date": "2026-05-04",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "ECB Annual Report 2025"
                 },
                 {
                   "source_id": "S3",
                   "title": "Debate cara a cara Sánchez - Feijóo: verificación y contexto",
                   "url": "https://www.rtve.es/noticias/20261119/verificacion-datos-contexto-debate-cara-a-cara-entre-sanchez-feijoo-directo/17322402.shtml",
                   "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Sánchez–Feijóo face-to-face debate: fact-check and context"
                 },
                 {
                   "source_id": "S4",
                   "title": "Sánchez advierte de que el PP y Vox «se presentan como el cambio ...",
                   "url": "https://www.abc.es/espana/castilla-la-mancha/sanchez-advierte-pp-vox-presentan-cambio-involucion-20261117205106-nt.html",
                   "published_date": "2026-11-17T20:51:07+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Sánchez warns PP and Vox on economic growth projections"
                 }
               ],
               "verification": {
@@ -1139,7 +1200,8 @@
                   "source_id": "S4",
                   "stance": "SUPPORTS",
                   "quote": "la Comisión Europea, pese al contexto geopolítico actual, ha dicho que España va a ser de nuevo un año más la gran economía de Europa que más crezca y más empleo cree de todas las grandes economías europeas",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "the European Commission, despite the current geopolitical context, said Spain will once again be the fastest-growing and highest job-creating major economy in Europe"
                 }
               ],
               "all_quotes_byte_exact": true,
@@ -1160,7 +1222,8 @@
                   "España 22,6 millones afiliados Seguridad Social más de 10 millones mujeres 3,5 millones autónomos",
                   "Spain 22.6 million Social Security affiliates 10 million women 3.5 million self-employed",
                   "afiliados Seguridad Social España 22,6 millones mujeres autónomos"
-                ]
+                ],
+                "speaker_quote_en": "We have 22.6 million workers registered with Social Security, over 10 million women and 3.5 million self-employed workers."
               },
               "retrieved_sources": [
                 {
@@ -1168,7 +1231,8 @@
                   "title": "Seguridad Social: Noticias del ministerio",
                   "url": "https://www.seg-social.es/wps/portal/wss/internet/NoticiasMinisterio",
                   "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Spanish Social Security: Ministry News"
                 },
                 {
                   "source_id": "S2",
@@ -1182,14 +1246,16 @@
                   "title": "Sánchez avanza que España alcanza los 22 millones de afiliados",
                   "url": "https://efe.com/economia/2026-04-06/sanchez-avanza-primera-vez-espana-alcanza-22-millones-afiliados",
                   "published_date": "unknown",
-                  "retrieval_backend": "tavily_snippet"
+                  "retrieval_backend": "tavily_snippet",
+                  "title_en": "Sánchez announces Spain reaches 22 million Social Security affiliates"
                 },
                 {
                   "source_id": "S4",
                   "title": "No, estos datos que ha compartido Pedro Sánchez sobre los \"afiliados a la Seguridad Social\" no significan que España tenga \"22 millones de trabajadores\" · Maldita.es",
                   "url": "https://maldita.es/desinfo/20260407/espana-supera-los-22-millones-de-trabajadores",
                   "published_date": "unknown",
-                  "retrieval_backend": "tavily_snippet"
+                  "retrieval_backend": "tavily_snippet",
+                  "title_en": "Fact-check on Social Security affiliation numbers shared by Sánchez · Maldita.es"
                 }
               ],
               "verification": {
@@ -1219,13 +1285,15 @@
                   "source_id": "S3",
                   "stance": "CONTEXT",
                   "quote": "en marzo se alcanzaron 22.010.532 afiliados en términos desestacionalizados",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "in March, 22,010,532 registered workers were reached in seasonally adjusted terms"
                 },
                 {
                   "source_id": "S3",
                   "stance": "CONTEXT",
                   "quote": "casi 10,4 millones de mujeres afiliadas",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "nearly 10.4 million registered female workers"
                 }
               ],
               "all_quotes_byte_exact": true,
@@ -1252,7 +1320,8 @@
             "start_s": 1547.51,
             "end_s": 1588.41,
             "speaker": "Pedro Sánchez",
-            "text": "Hemos subido el salario mínimo interprofesional al 75%, y en 2018 la hucha de las pensiones estaba en 5.000 millones de euros y hoy está en 20.000 millones de euros."
+            "text": "Hemos subido el salario mínimo interprofesional al 75%, y en 2018 la hucha de las pensiones estaba en 5.000 millones de euros y hoy está en 20.000 millones de euros.",
+            "text_en": "We have raised the minimum interprofessional wage by 75%, and in 2018 the pension reserve fund stood at 5 billion euros and today it stands at 20 billion euros."
           },
           "triage": {
             "mode": "live_triage",
@@ -1296,7 +1365,8 @@
                   "Spain minimum wage increased 75% Pedro Sánchez",
                   "salario mínimo interprofesional subido 75% España Sánchez",
                   "Spain minimum wage increase 75% fact check"
-                ]
+                ],
+                "speaker_quote_en": "We have raised the minimum interprofessional wage by 75%"
               },
               "retrieved_sources": [
                 {
@@ -1318,14 +1388,16 @@
                   "title": "El salario mínimo se queda ya a solo 250 euros del sueldo tipo en Andalucía",
                   "url": "https://www.abc.es/sevilla/economia/salario-minimo-queda-solo-250-euros-sueldo-20261122071117-nts.html",
                   "published_date": "2026-11-22T07:11:17+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Minimum wage now just 250 euros below typical wage in Andalusia"
                 },
                 {
                   "source_id": "S4",
                   "title": "El Gobierno aprobará este martes la subida del salario mínimo",
                   "url": "https://www.rtve.es/noticias/20261116/gobierno-aprueba-subida-salario-minimo/17316122.shtml",
                   "published_date": "2026-11-16T15:10:21+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Government to approve minimum wage hike this Tuesday"
                 }
               ],
               "verification": {
@@ -1352,7 +1424,8 @@
                   "source_id": "S3",
                   "stance": "SUPPORTS",
                   "quote": "**la subida del SMI, que ha sido del 75% desde que Pedro Sánchez llegó a la Moncloa**",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "**the minimum wage increase, which has been 75% since Pedro Sánchez took office**"
                 }
               ],
               "all_quotes_byte_exact": true,
@@ -1373,7 +1446,8 @@
                   "hucha de las pensiones 2018 5000 millones hoy 20000 millones",
                   "Spain pension reserve fund 5 billion 2018 20 billion today",
                   "fondo de reserva pensiones España 2018 5000 millones 2026 20000 millones"
-                ]
+                ],
+                "speaker_quote_en": "in 2018 the pension reserve fund stood at 5 billion euros and today it stands at 20 billion euros"
               },
               "retrieved_sources": [
                 {
@@ -1395,14 +1469,16 @@
                   "title": "Sánchez garantiza la sostenibilidad de las pensiones y promete llevar la 'hucha' a 50.000 millones en 2030",
                   "url": "https://www.abc.es/economia/sanchez-garantiza-sostenibilidad-pensiones-promete-llevar-hucha-20261125112810-nt.html",
                   "published_date": "2026-11-25T11:28:11+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Sánchez speaks on pension reserve fund rising from 5B to 20B euros"
                 },
                 {
                   "source_id": "S4",
                   "title": "Sánchez arranca la campaña con los decretos de vivienda para frenar desahucios ya: “El Gobierno ni tira la toalla ni deja tirada a la gente” | Elecciones generales | España | EL PAÍS",
                   "url": "https://elpais.com/espana/elecciones-generales/2026-10-06/sanchez-arranca-la-campana-con-los-decretos-de-vivienda-para-frenar-desahucios-ya-el-gobierno-ni-tira-la-toalla-ni-deja-tirada-a-la-gente.html",
                   "published_date": "2026-10-06T14:14:37+02:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Sánchez kicks off campaign with housing decrees & pension fund figures | EL PAÍS"
                 }
               ],
               "verification": {
@@ -1435,13 +1511,15 @@
                   "source_id": "S3",
                   "stance": "SUPPORTS",
                   "quote": "ha subido desde los 5.000 millones de 2018 hasta los 20.000 millones con los que prevé cerrar 2026",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "has risen from 5 billion euros in 2018 to the 20 billion euros expected by the end of 2026"
                 },
                 {
                   "source_id": "S4",
                   "stance": "SUPPORTS",
                   "quote": "En 2018 la hucha de las pensiones tenía 5.000 millones y hoy tiene 20.000",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "In 2018 the pension reserve fund had 5 billion euros and today it has 20 billion"
                 }
               ],
               "all_quotes_byte_exact": true,
@@ -1468,7 +1546,8 @@
             "start_s": 1590.61,
             "end_s": 1621.81,
             "speaker": "Pedro Sánchez",
-            "text": "Todo ello es un éxito de país que debemos a los trabajadores, autónomos y empresas. Por tanto hay que perseverar en este avance, no dar un giro de 180 grados."
+            "text": "Todo ello es un éxito de país que debemos a los trabajadores, autónomos y empresas. Por tanto hay que perseverar en este avance, no dar un giro de 180 grados.",
+            "text_en": "All of this is a national success that we owe to workers, the self-employed, and businesses. Therefore we must stay on this path of progress, not make a 180-degree U-turn."
           },
           "triage": {
             "mode": "live_triage",
@@ -1493,7 +1572,8 @@
             "start_s": 1877.61,
             "end_s": 1905.01,
             "speaker": "Alberto Núñez Feijóo",
-            "text": "Usted ha subido 100 veces los impuestos. 220.000 millones más de recaudación y 540.000 millones más de deuda pública. Por cierto, los 80.000 millones de fondos Next Generation los tenemos que devolver, señor Sánchez."
+            "text": "Usted ha subido 100 veces los impuestos. 220.000 millones más de recaudación y 540.000 millones más de deuda pública. Por cierto, los 80.000 millones de fondos Next Generation los tenemos que devolver, señor Sánchez.",
+            "text_en": "You have raised taxes 100 times. 220 billion euros more in tax revenue and 540 billion euros more in public debt. By the way, we have to pay back the 80 billion euros in Next Generation funds, Mr. Sánchez."
           },
           "triage": {
             "mode": "live_triage",
@@ -1559,7 +1639,8 @@
                   "España subida impuestos 100 veces Pedro Sánchez",
                   "Spain tax increases 100 times Sánchez claim",
                   "subida de impuestos 100 veces España"
-                ]
+                ],
+                "speaker_quote_en": "You have raised taxes 100 times."
               },
               "retrieved_sources": [
                 {
@@ -1567,28 +1648,32 @@
                   "title": "Diario de Sesiones de Pleno y Diputación Permanente",
                   "url": "https://www.congreso.es/public_oficiales/L15/CONG/DS/PL/DSCD-15-PL-117.PDF",
                   "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Official Parliamentary Record of Plenary Sessions"
                 },
                 {
                   "source_id": "S2",
                   "title": "Verificaciones del cara a cara entre Pedro Sánchez y Alberto Núñez Feijóo",
                   "url": "https://www.lavanguardia.com/vida/verificacion/20261120/11689467/verificaciones-cara-cara-pedro-sanchez-alberto-nunez-feijoo.html",
                   "published_date": "2026-11-20T19:52:20+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Fact-checks of the Sánchez vs. Feijóo face-to-face debate"
                 },
                 {
                   "source_id": "S3",
                   "title": "Verificaciones del cara a cara entre Pedro Sánchez y Alberto Núñez Feijóo - EFE Verifica",
                   "url": "https://verifica.efe.com/debate-sanchez-feijoo-verificaciones",
                   "published_date": "unknown",
-                  "retrieval_backend": "tavily_snippet"
+                  "retrieval_backend": "tavily_snippet",
+                  "title_en": "Fact-checks of the Sánchez vs. Feijóo debate - EFE Verifica"
                 },
                 {
                   "source_id": "S4",
                   "title": "Verificaciones del cara a cara entre Pedro Sánchez y Alberto Núñez Feijóo para las elecciones del 29N · Maldita.es",
                   "url": "https://maldita.es/desinfo/20261120/verificacion-cara-a-cara-sanchez-feijoo-29n",
                   "published_date": "unknown",
-                  "retrieval_backend": "tavily_snippet"
+                  "retrieval_backend": "tavily_snippet",
+                  "title_en": "Nov 29 election debate fact-checks: Sánchez vs. Feijóo · Maldita.es"
                 }
               ],
               "verification": {
@@ -1634,25 +1719,29 @@
                   "source_id": "S2",
                   "stance": "SUPPORTS",
                   "quote": "«Usted ha subido 100 veces los impuestos»",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "\"You have raised taxes 100 times\""
                 },
                 {
                   "source_id": "S3",
                   "stance": "SUPPORTS",
                   "quote": "«Usted ha subido 100 veces los impuestos.»",
-                  "byte_exact": false
+                  "byte_exact": false,
+                  "quote_en": "\"You have raised taxes 100 times.\""
                 },
                 {
                   "source_id": "S4",
                   "stance": "SUPPORTS",
                   "quote": "«Usted ha subido 100 veces los impuestos.»",
-                  "byte_exact": false
+                  "byte_exact": false,
+                  "quote_en": "\"You have raised taxes 100 times.\""
                 },
                 {
                   "source_id": "S1",
                   "stance": "REFUTES",
                   "quote": "se han aprobado noventa y siete subidas de impuestos",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "ninety-seven tax increases have been approved"
                 }
               ],
               "all_quotes_byte_exact": false,
@@ -1673,7 +1762,8 @@
                   "España recaudación fiscal 220000 millones más Sánchez",
                   "Spain tax revenue increased 220 billion euros claim",
                   "recaudación fiscal España 220 mil millones"
-                ]
+                ],
+                "speaker_quote_en": "220 billion euros more in tax revenue"
               },
               "retrieved_sources": [
                 {
@@ -1695,14 +1785,16 @@
                   "title": "Debate electoral 2026: resumen del cara a cara entre Sánchez y Feijóo del 19 de noviembre",
                   "url": "https://www.europapress.es/nacional/noticia-ultima-hora-directo-elecciones-generales-29n-actualidad-politica-dia-debate-sanchez-feijoo-20261119082438.html",
                   "published_date": "2026-11-19T08:24:38+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "2026 election debate: summary of the November 19 Sánchez–Feijóo face-off"
                 },
                 {
                   "source_id": "S4",
                   "title": "Feijóo promete en Santiago que con él “no habrá corrupción, ...",
                   "url": "https://www.lavanguardia.com/local/valencia/20261114/11684273/feijoo-anuncia-santiago-habra-corrupcion-habra-auditoria-limpieza.html",
                   "published_date": "2026-11-14T13:47:31+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Feijóo speech in Santiago on tax revenue and fiscal policy"
                 }
               ],
               "verification": {
@@ -1735,13 +1827,15 @@
                   "source_id": "S3",
                   "stance": "SUPPORTS",
                   "quote": "220.000 millones más de recaudación",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "220 billion euros more in revenue"
                 },
                 {
                   "source_id": "S4",
                   "stance": "SUPPORTS",
                   "quote": "en 220.000 millones de euros los ingresos adicionales",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "at 220 billion euros in additional tax revenue"
                 }
               ],
               "all_quotes_byte_exact": true,
@@ -1762,7 +1856,8 @@
                   "España deuda pública 540000 millones más Sánchez",
                   "Spain public debt increased 540 billion euros claim",
                   "deuda pública España 540 mil millones"
-                ]
+                ],
+                "speaker_quote_en": "540 billion euros more in public debt"
               },
               "retrieved_sources": [
                 {
@@ -1784,7 +1879,8 @@
                   "title": "Feijóo y los datos de deuda durante el Gobierno de Sánchez",
                   "url": "https://www.newtral.es/deuda-sanchez-feijoo-factcheck/20261006",
                   "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Feijóo and public debt figures during the Sánchez administration"
                 },
                 {
                   "source_id": "S4",
@@ -1816,7 +1912,8 @@
                   "source_id": "S3",
                   "stance": "CONTEXT",
                   "quote": "la deuda creció un 44,9%",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "debt grew by 44.9%"
                 }
               ],
               "all_quotes_byte_exact": true,
@@ -1837,7 +1934,8 @@
                   "España devolver 80000 millones fondos Next Generation",
                   "Spain return 80 billion Next Generation funds claim",
                   "fondos Next Generation España devolver 80 mil millones"
-                ]
+                ],
+                "speaker_quote_en": "we have to pay back the 80 billion euros in Next Generation funds"
               },
               "retrieved_sources": [
                 {
@@ -1845,28 +1943,32 @@
                   "title": "Next Generation EU: Ministerio de Hacienda",
                   "url": "https://www.hacienda.gob.es/es-ES/CDI/Paginas/FondosEuropeos/Fondos-relacionados-COVID/Next-Generation.aspx",
                   "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Next Generation EU: Spanish Ministry of Finance"
                 },
                 {
                   "source_id": "S2",
                   "title": "La mayor parte de los Next Generation no tienen que devolverse",
                   "url": "https://www.newtral.es/fondos-europeos-next-generation-devolver-ue-factcheck/20261120",
                   "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Most EU Next Generation funds do not have to be repaid"
                 },
                 {
                   "source_id": "S3",
                   "title": "Verificaciones del cara a cara entre Pedro Sánchez y Alberto Núñez Feijóo - EFE Verifica",
                   "url": "https://verifica.efe.com/debate-sanchez-feijoo-verificaciones",
                   "published_date": "2026-11-20T09:22:32+00:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Fact-checks of the Sánchez vs. Feijóo debate - EFE Verifica"
                 },
                 {
                   "source_id": "S4",
                   "title": "Mentiras y medias verdades del debate cara a cara entre Pedro Sánchez y Alberto Núñez Feijóo | Elecciones generales | España | EL PAÍS",
                   "url": "https://elpais.com/espana/elecciones-generales/2026-11-19/mentiras-y-medias-verdades-del-debate-cara-a-cara-entre-pedro-sanchez-y-alberto-nunez-feijoo.html",
                   "published_date": "2026-11-19T23:17:20+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Lies and half-truths from the Sánchez vs. Feijóo face-to-face debate | EL PAÍS"
                 }
               ],
               "verification": {
@@ -1905,19 +2007,22 @@
                   "source_id": "S2",
                   "stance": "REFUTES",
                   "quote": "tendrá que devolver 17.283 millones: el resto, el 77,8% del total, no.",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "will have to pay back 17.283 billion euros: the rest, 77.8% of the total, does not have to be repaid."
                 },
                 {
                   "source_id": "S3",
                   "stance": "REFUTES",
                   "quote": "España no tiene que reintegrar esa cantidad.",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "Spain does not have to repay that amount."
                 },
                 {
                   "source_id": "S4",
                   "stance": "REFUTES",
                   "quote": "España no va a tener que devolver esos fondos.",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "Spain will not have to pay back those funds."
                 }
               ],
               "all_quotes_byte_exact": true,
@@ -1944,7 +2049,8 @@
             "start_s": 2218.32,
             "end_s": 2239.72,
             "speaker": "Pedro Sánchez",
-            "text": "El 60% de la electricidad proviene de las energías renovables en nuestro país. El precio del megavatio hora en nuestro país es un 27% más bajo que el promedio de la Unión Europea, mientras que en 2018 fue un 14% más alto."
+            "text": "El 60% de la electricidad proviene de las energías renovables en nuestro país. El precio del megavatio hora en nuestro país es un 27% más bajo que el promedio de la Unión Europea, mientras que en 2018 fue un 14% más alto.",
+            "text_en": "60% of our country's electricity comes from renewable energy. The price per megawatt-hour in our country is 27% lower than the European Union average, whereas in 2018 it was 14% higher."
           },
           "triage": {
             "mode": "live_triage",
@@ -1985,7 +2091,8 @@
                 "search_queries": [
                   "Spain 60% electricity renewable energy sources official data",
                   "Spain renewable energy share of electricity 60%"
-                ]
+                ],
+                "speaker_quote_en": "60% of our country's electricity comes from renewable energy."
               },
               "retrieved_sources": [
                 {
@@ -2007,14 +2114,16 @@
                   "title": "Mentiras y medias verdades del debate cara a cara entre Pedro Sánchez y Alberto Núñez Feijóo | Elecciones generales | España | EL PAÍS",
                   "url": "https://elpais.com/espana/elecciones-generales/2026-11-19/mentiras-y-medias-verdades-del-debate-cara-a-cara-entre-pedro-sanchez-y-alberto-nunez-feijoo.html",
                   "published_date": "2026-11-19T23:17:20+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Lies and half-truths from the Sánchez vs. Feijóo face-to-face debate | EL PAÍS"
                 },
                 {
                   "source_id": "S4",
                   "title": "El vínculo entre España y Estados Unidos está por encima de las diferencias, dice Sánchez",
                   "url": "https://efe.com/economia/2026-09-23/pedro-sanchez-vinculo-espana-estados-unidos-diferencias-gobiernos",
                   "published_date": "2026-09-23T17:37:43+00:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "U.S.–Spain bond rises above differences, says Sánchez"
                 }
               ],
               "verification": {
@@ -2047,13 +2156,15 @@
                   "source_id": "S3",
                   "stance": "SUPPORTS",
                   "quote": "El 60% de la electricidad proviene de las energías renovables en nuestro país.",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "60% of electricity in our country comes from renewable energy."
                 },
                 {
                   "source_id": "S4",
                   "stance": "SUPPORTS",
                   "quote": "España roza el 60 % de generación eléctrica mediante fuentes renovables",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "Spain is close to 60% electricity generation from renewable sources"
                 }
               ],
               "all_quotes_byte_exact": true,
@@ -2073,7 +2184,8 @@
                 "search_queries": [
                   "Spain electricity price per MWh 27% lower than EU average 2018 14% higher",
                   "EU average electricity price per MWh Spain 2018 comparison"
-                ]
+                ],
+                "speaker_quote_en": "The price per megawatt-hour in our country is 27% lower than the EU average, whereas in 2018 it was 14% higher."
               },
               "retrieved_sources": [
                 {
@@ -2081,7 +2193,8 @@
                   "title": "Proyecciones macroeconómicas e informe trimestral de la economía española. Tercer trimestre 2026 - Proyecciones macroeconómicas e informe trimestral de la economía española - Banco de España",
                   "url": "https://www.bde.es/wbe/es/publicaciones/analisis-economico-investigacion/proyecciones-macro-informe-trimestral/proyecciones-e-informe-trimestral-de-la-economia-espanola-tercer-trimestre-2026.html",
                   "published_date": "2026-10-09",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Bank of Spain Macroeconomic Projections & Q3 2026 Quarterly Report"
                 },
                 {
                   "source_id": "S2",
@@ -2095,7 +2208,8 @@
                   "title": "En qué consiste la \"excepción ibérica\" que la Comisión Europea tendrá en cuenta para la regulación del precio del gas en España y Portugal · Maldita.es",
                   "url": "https://maldita.es/malditateexplica/20220328/excepcion-iberica-precio-gas-espana",
                   "published_date": "unknown",
-                  "retrieval_backend": "tavily_snippet"
+                  "retrieval_backend": "tavily_snippet",
+                  "title_en": "What the 'Iberian exception' is for EU gas price regulation in Spain and Portugal · Maldita.es"
                 },
                 {
                   "source_id": "S4",
@@ -2165,7 +2279,8 @@
             "start_s": 2937.12,
             "end_s": 2953.82,
             "speaker": "Pedro Sánchez",
-            "text": "Hemos aumentado el presupuesto en mantenimiento y en inversión en el sistema ferroviario por 19.000 millones de euros en seguridad de alta velocidad."
+            "text": "Hemos aumentado el presupuesto en mantenimiento y en inversión en el sistema ferroviario por 19.000 millones de euros en seguridad de alta velocidad.",
+            "text_en": "We have increased the maintenance and investment budget for the railway system by 19 billion euros for high-speed rail safety."
           },
           "triage": {
             "mode": "live_triage",
@@ -2198,7 +2313,8 @@
                   "presupuesto mantenimiento inversión sistema ferroviario 19000 millones euros seguridad alta velocidad España",
                   "Spain railway budget increase 19 billion euros maintenance high-speed safety",
                   "presupuesto ferrocarriles España 19000 millones mantenimiento seguridad alta velocidad"
-                ]
+                ],
+                "speaker_quote_en": "We have increased the maintenance and investment budget for the railway system by 19 billion euros for high-speed rail safety."
               },
               "retrieved_sources": [
                 {
@@ -2213,21 +2329,24 @@
                   "title": "AIReF | La AIReF constata el fuerte esfuerzo inversor en la Alta Velocidad frente a una inversión insuficiente en Cercanías y propone poner el foco en los criterios de movilidad",
                   "url": "https://www.airef.es/es/noticias/la-airef-constata-el-fuerte-esfuerzo-inversor-en-la-alta-velocidad-frente-a-una-inversion-insuficiente-en-cercanias-y-propone-poner-el-foco-en-los-criterios-de-movilidad",
                   "published_date": "2020-07-30T11:12:20+00:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "AIReF notes strong high-speed rail investment effort versus insufficient commuter rail funding and proposes focusing on mobility criteria"
                 },
                 {
                   "source_id": "S3",
                   "title": "Miles de millones para el ferrocarril: garantizar la seguridad en la alta velocidad decanta votos | Elecciones generales | España | EL PAÍS",
                   "url": "https://elpais.com/espana/elecciones-generales/2026-11-21/miles-de-millones-para-el-ferrocarril-garantizar-la-seguridad-en-la-alta-velocidad-decanta-votos.html",
                   "published_date": "2026-11-21T05:30:01+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Billions for rail: guaranteeing high-speed safety sways debate votes | EL PAÍS"
                 },
                 {
                   "source_id": "S4",
                   "title": "Sánchez asegura que la inversión en mantenimiento ferroviario ...",
                   "url": "https://www.europapress.es/economia/transportes-00343/noticia-sanchez-asegura-inversion-mantenimiento-ferroviario-subio-57-mandato-1100-millones-20261118111149.html",
                   "published_date": "2026-11-18T11:11:49+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Sánchez says rail maintenance investment stands at 19 billion euros"
                 }
               ],
               "verification": {
@@ -2260,13 +2379,15 @@
                   "source_id": "S3",
                   "stance": "SUPPORTS",
                   "quote": "con un compromiso que multiplica el gasto previsto en mantenimiento de las vías hasta 2030, con 19.000 millones",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "with a commitment multiplying planned track maintenance spending through 2030, at 19 billion euros"
                 },
                 {
                   "source_id": "S4",
                   "stance": "SUPPORTS",
                   "quote": "ha fijado una inversión de 19.000 millones de euros entre 2026 y 2030 para el conjunto del sistema ferroviario",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "has set an investment of 19 billion euros between 2026 and 2030 for the entire railway system"
                 }
               ],
               "all_quotes_byte_exact": true,
@@ -2293,7 +2414,8 @@
             "start_s": 3039.22,
             "end_s": 3088.53,
             "speaker": "Alberto Núñez Feijóo",
-            "text": "Se incrementan los descarrilamientos un 50%, y el 70% de los muertos en alta velocidad en el mundo es suyo. Usted ha bajado un 13% el mantenimiento."
+            "text": "Se incrementan los descarrilamientos un 50%, y el 70% de los muertos en alta velocidad en el mundo es suyo. Usted ha bajado un 13% el mantenimiento.",
+            "text_en": "Derailments have increased by 50%, and 70% of high-speed rail deaths worldwide are on your watch. You cut maintenance by 13%."
           },
           "triage": {
             "mode": "live_triage",
@@ -2348,7 +2470,8 @@
                   "España descarrilamientos trenes aumentó 50% Feijóo",
                   "Spain train derailments increased 50% claim",
                   "descarrilamientos ferroviarios España 50%"
-                ]
+                ],
+                "speaker_quote_en": "Derailments have increased by 50%"
               },
               "retrieved_sources": [
                 {
@@ -2370,14 +2493,16 @@
                   "title": "Debate electoral 2026: resumen del cara a cara entre Sánchez y Feijóo del 19 de noviembre",
                   "url": "https://www.europapress.es/nacional/noticia-ultima-hora-directo-elecciones-generales-29n-actualidad-politica-dia-debate-sanchez-feijoo-20261119082438.html",
                   "published_date": "2026-11-19T08:24:38+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "2026 election debate: summary of the November 19 Sánchez–Feijóo face-off"
                 },
                 {
                   "source_id": "S4",
                   "title": "Mentiras y medias verdades del debate cara a cara entre Pedro Sánchez y Alberto Núñez Feijóo | Elecciones generales | España | EL PAÍS",
                   "url": "https://elpais.com/espana/elecciones-generales/2026-11-19/mentiras-y-medias-verdades-del-debate-cara-a-cara-entre-pedro-sanchez-y-alberto-nunez-feijoo.html",
                   "published_date": "2026-11-19T23:17:20+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Lies and half-truths from the Sánchez vs. Feijóo face-to-face debate | EL PAÍS"
                 }
               ],
               "verification": {
@@ -2407,13 +2532,15 @@
                   "source_id": "S3",
                   "stance": "CONTEXT",
                   "quote": "Cuando en un país se incrementan los descarrilamientos un 50%",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "When derailments increase by 50% in a country"
                 },
                 {
                   "source_id": "S4",
                   "stance": "CONTEXT",
                   "quote": "Se han incrementado los descarrilamientos un 50%",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "Derailments have increased by 50%"
                 }
               ],
               "all_quotes_byte_exact": true,
@@ -2434,7 +2561,8 @@
                   "70% de los muertos en alta velocidad en el mundo es suyo",
                   "high-speed rail deaths in the world 70% claim",
                   "muertes alta velocidad mundo 70% Sánchez"
-                ]
+                ],
+                "speaker_quote_en": "70% of high-speed rail deaths worldwide are on your watch"
               },
               "retrieved_sources": [
                 {
@@ -2456,14 +2584,16 @@
                   "title": "Mentiras y medias verdades del debate cara a cara entre Pedro Sánchez y Alberto Núñez Feijóo | Elecciones generales | España | EL PAÍS",
                   "url": "https://elpais.com/espana/elecciones-generales/2026-11-19/mentiras-y-medias-verdades-del-debate-cara-a-cara-entre-pedro-sanchez-y-alberto-nunez-feijoo.html",
                   "published_date": "2026-11-19T23:17:20+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Lies and half-truths from the Sánchez vs. Feijóo face-to-face debate | EL PAÍS"
                 },
                 {
                   "source_id": "S4",
                   "title": "La alta velocidad de España, la más mortífera del mundo pese a tener menos frecuencias y viajeros",
                   "url": "https://www.abc.es/espana/trenes-alta-velocidad-mundo-20261103020020-nt.html",
                   "published_date": "2026-11-04T02:00:20+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Debate check on Spanish high-speed rail safety statistics"
                 }
               ],
               "verification": {
@@ -2493,13 +2623,15 @@
                   "source_id": "S4",
                   "stance": "CONTEXT",
                   "quote": "De las 270 víctimas mortales",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "Of the 270 fatalities"
                 },
                 {
                   "source_id": "S4",
                   "stance": "CONTEXT",
                   "quote": "casi la mitad han perdido la vida en España",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "nearly half lost their lives in Spain"
                 }
               ],
               "all_quotes_byte_exact": true,
@@ -2520,7 +2652,8 @@
                   "bajado un 13% el mantenimiento España Sánchez",
                   "Spain maintenance spending decreased 13% claim",
                   "mantenimiento ferroviario bajó 13%"
-                ]
+                ],
+                "speaker_quote_en": "You cut maintenance by 13%"
               },
               "retrieved_sources": [
                 {
@@ -2542,14 +2675,16 @@
                   "title": "¿Ha crecido el gasto en mantenimiento de la alta velocidad tanto como dice el Gobierno?",
                   "url": "https://www.lavanguardia.com/vida/verificacion/20261106/11678319/crecido-gasto-mantenimiento-alta-velocidad-tanto-dice-gobierno.html",
                   "published_date": "2026-11-06T20:08:13+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Has high-speed rail maintenance spending grown as much as the Government claims?"
                 },
                 {
                   "source_id": "S4",
                   "title": "Así ha sido el debate electoral 29-N cara a cara entre Pedro Sánchez y Alberto Nuñez Feijóo | Elecciones generales | España | EL PAÍS",
                   "url": "https://elpais.com/espana/elecciones-generales/2026-11-19/debate-electoral-entre-pedro-sanchez-y-alberto-nunez-feijoo-en-directo.html",
                   "published_date": "2026-11-19T19:55:30+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Recap of the Nov 29 face-to-face election debate between Pedro Sánchez and Alberto Núñez Feijóo | EL PAÍS"
                 }
               ],
               "verification": {
@@ -2574,7 +2709,8 @@
                   "source_id": "S3",
                   "stance": "CONTEXT",
                   "quote": "el gasto por kilómetro y tren había bajado un 13% “según un informe”",
-                  "byte_exact": false
+                  "byte_exact": false,
+                  "quote_en": "spending per kilometer and train had dropped 13% \"according to a report\""
                 }
               ],
               "all_quotes_byte_exact": false,
@@ -2601,7 +2737,8 @@
             "start_s": 4364.44,
             "end_s": 4377.24,
             "speaker": "Alberto Núñez Feijóo",
-            "text": "Usted ha excarcelado a 1.400 violadores y gentes que han cometido abusos sexuales por su disparate de la ley del sí es sí."
+            "text": "Usted ha excarcelado a 1.400 violadores y gentes que han cometido abusos sexuales por su disparate de la ley del sí es sí.",
+            "text_en": "You have released 1,400 rapists and sex offenders from prison because of your absurd 'only yes means yes' law."
           },
           "triage": {
             "mode": "live_triage",
@@ -2634,7 +2771,8 @@
                   "Ley del sí es sí 1400 violadores excarcelados",
                   "Ley del sí es sí liberados abusadores sexuales datos",
                   "Spain Ley del sí es sí release rapists 1400"
-                ]
+                ],
+                "speaker_quote_en": "You have released 1,400 rapists and sex offenders from prison because of your absurd 'only yes means yes' law."
               },
               "retrieved_sources": [
                 {
@@ -2656,14 +2794,16 @@
                   "title": "No hay 1.400 excarcelaciones a violadores como dice Feijóo",
                   "url": "https://www.newtral.es/violadores-feijoo-excarcelaciones-factcheck/20261120",
                   "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Fact-check: there are not 1,400 rapist releases as Feijóo claims"
                 },
                 {
                   "source_id": "S4",
                   "title": "Verificaciones del cara a cara entre Pedro Sánchez y Alberto Núñez Feijóo para las elecciones del 29N · Maldita.es",
                   "url": "https://maldita.es/desinfo/20261120/verificacion-cara-a-cara-sanchez-feijoo-29n",
                   "published_date": "2026-11-20T14:09:52+01:00",
-                  "retrieval_backend": "firecrawl"
+                  "retrieval_backend": "firecrawl",
+                  "title_en": "Nov 29 election debate fact-checks: Sánchez vs. Feijóo · Maldita.es"
                 }
               ],
               "verification": {
@@ -2701,19 +2841,22 @@
                   "source_id": "S3",
                   "stance": "REFUTES",
                   "quote": "Es **falso**. El dato real de excarcelaciones en aplicación de esta ley es once veces inferior a lo que cita el popular.",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "It is **false**. The real figure for prison releases under this law is eleven times lower than what the PP leader cites."
                 },
                 {
                   "source_id": "S3",
                   "stance": "REFUTES",
                   "quote": "se registraron al menos **126 excarcelaciones,** once veces menos de lo que dice Feijóo.",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "at least **126 prison releases** were recorded, eleven times fewer than Feijóo claims."
                 },
                 {
                   "source_id": "S4",
                   "stance": "REFUTES",
                   "quote": "Es falso. Según el [último dato disponible del Consejo General del Poder Judicial](https://www.poderjudicial.es/cgpj/es/Poder-Judicial/En-Portada/Los-tribunales-han-acordado-1-233-reducciones-de-pena-en-aplicacion-de-la-Ley-Organica-10-2022), a finales de 2023 los tribunales habían acordado al menos 1.233 **reducciones d",
-                  "byte_exact": true
+                  "byte_exact": true,
+                  "quote_en": "It is false. According to the latest available data from the General Council of the Judiciary (CGPJ), by the end of 2023 the courts had ordered at least 1,233 sentence reductions under Organic Law 10/2022."
                 }
               ],
               "all_quotes_byte_exact": true,
@@ -5405,1115 +5548,6 @@
           "total_ms": 15933.65,
           "filtered_pledges": [],
           "clip_id": "abc_debate_balanced_2024"
-        }
-      ]
-    },
-    {
-      "clip_id": "senate_rfk_medicaid_2025",
-      "title": "US Senate Hearing — Healthcare, Medicaid & Medicare",
-      "channel": "NBC News",
-      "event_date": "2025-01-29",
-      "youtube_id": "Rw7iPN69bXU",
-      "clip_start_s": 5031,
-      "clip_end_s": 11546,
-      "split_note": "Unseen Senate confirmation hearing excerpts (outside train, val, and test).",
-      "summary": {
-        "total_turns": 6,
-        "skip_turns": 1,
-        "check_turns": 5,
-        "total_verifications": 10,
-        "refuted_verifications": 0,
-        "byte_exact_verifications": 8,
-        "whitecircle_clean_verifications": 10,
-        "mean_triage_ms": 942.32,
-        "mean_retrieval_ms_on_check": 33790.22,
-        "mean_verify_ms_on_check": 1672.62
-      },
-      "turns": [
-        {
-          "turn": {
-            "timestamp": "83:52",
-            "start_s": 5031.76,
-            "end_s": 5042.47,
-            "speaker": "U.S. Senator",
-            "text": "What thoughts do you have regarding Medicaid reform to improve outcomes?"
-          },
-          "triage": {
-            "mode": "live_triage",
-            "action": "SKIP",
-            "skip_reason": "question_only",
-            "claims": []
-          },
-          "triage_valid": true,
-          "action": "SKIP",
-          "verifications": [],
-          "triage_ms": 158.83,
-          "retrieval_ms": 0.0,
-          "verify_ms": 0.0,
-          "whitecircle_ms": 0.0,
-          "whitecircle_flagged": null,
-          "total_ms": 159.01,
-          "clip_id": "senate_rfk_medicaid_2025"
-        },
-        {
-          "turn": {
-            "timestamp": "84:03",
-            "start_s": 5042.54,
-            "end_s": 5070.43,
-            "speaker": "Robert F. Kennedy Jr.",
-            "text": "Most people who are on Medicaid are not happy. The premiums are too high. The deductibles are too high. The networks are narrow. The best doctors will not accept it."
-          },
-          "triage": {
-            "mode": "live_triage",
-            "action": "CHECK",
-            "skip_reason": null,
-            "claims": [
-              {
-                "claim_id": "c1",
-                "speaker": "Robert F. Kennedy Jr.",
-                "speaker_quote": "Most people who are on Medicaid are not happy.",
-                "atomic_claim": "Most people on Medicaid are not happy.",
-                "search_queries": [
-                  "Medicaid satisfaction surveys most people not happy",
-                  "Medicaid recipient satisfaction polls"
-                ]
-              },
-              {
-                "claim_id": "c2",
-                "speaker": "Robert F. Kennedy Jr.",
-                "speaker_quote": "The premiums are too high.",
-                "atomic_claim": "Medicaid premiums are too high.",
-                "search_queries": [
-                  "Medicaid premiums too high fact check",
-                  "average Medicaid premiums by state"
-                ]
-              },
-              {
-                "claim_id": "c3",
-                "speaker": "Robert F. Kennedy Jr.",
-                "speaker_quote": "The deductibles are too high.",
-                "atomic_claim": "Medicaid deductibles are too high.",
-                "search_queries": [
-                  "Medicaid deductibles too high fact check",
-                  "average Medicaid deductible by state"
-                ]
-              },
-              {
-                "claim_id": "c4",
-                "speaker": "Robert F. Kennedy Jr.",
-                "speaker_quote": "The networks are narrow.",
-                "atomic_claim": "Medicaid provider networks are narrow.",
-                "search_queries": [
-                  "Medicaid narrow networks fact check",
-                  "Medicaid provider network adequacy studies"
-                ]
-              },
-              {
-                "claim_id": "c5",
-                "speaker": "Robert F. Kennedy Jr.",
-                "speaker_quote": "The best doctors will not accept it.",
-                "atomic_claim": "The best doctors will not accept Medicaid.",
-                "search_queries": [
-                  "doctors not accepting Medicaid fact check",
-                  "physician participation in Medicaid studies"
-                ]
-              }
-            ]
-          },
-          "triage_valid": true,
-          "action": "CHECK",
-          "verifications": [
-            {
-              "claim": {
-                "claim_id": "c1",
-                "speaker": "Robert F. Kennedy Jr.",
-                "speaker_quote": "Most people who are on Medicaid are not happy.",
-                "atomic_claim": "Most people on Medicaid are not happy.",
-                "search_queries": [
-                  "Medicaid satisfaction surveys most people not happy",
-                  "Medicaid recipient satisfaction polls"
-                ]
-              },
-              "retrieved_sources": [
-                {
-                  "source_id": "S1",
-                  "title": "CMS LAUNCHES FIFTH ANNUAL MEDICARE HEALTH CARE PROVIDER SATISFACTION SURVEY | CMS",
-                  "url": "https://www.cms.gov/newsroom/press-releases/cms-launches-fifth-annual-medicare-health-care-provider-satisfaction-survey",
-                  "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S2",
-                  "title": "CAHPS Home and Community-Based Services Survey | Medicaid",
-                  "url": "https://www.medicaid.gov/medicaid/quality-of-care/quality-of-care-performance-measurement/cahps-home-and-community-based-services-survey",
-                  "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S3",
-                  "title": "7 Charts About Public Opinion on Medicaid | KFF",
-                  "url": "https://www.kff.org/medicaid/7-charts-about-public-opinion-on-medicaid",
-                  "published_date": "2025-06-17T08:58:29+00:00",
-                  "retrieval_backend": "firecrawl"
-                }
-              ],
-              "verification": {
-                "mode": "live_verify",
-                "verdict": "UNVERIFIABLE",
-                "temporal_status": "TIME_UNSPECIFIED",
-                "supporting_source_ids": [],
-                "refuting_source_ids": [],
-                "evidence": [
-                  {
-                    "source_id": "S3",
-                    "stance": "CONTEXT",
-                    "quote": "More than three in four adults who have been covered by Medicaid or have had a family member covered by the program say it is “very important” or “somewhat important” to them and their families."
-                  }
-                ],
-                "concise_correction": null
-              },
-              "verify_valid": true,
-              "verify_errors": [],
-              "annotated_evidence": [
-                {
-                  "source_id": "S3",
-                  "stance": "CONTEXT",
-                  "quote": "More than three in four adults who have been covered by Medicaid or have had a family member covered by the program say it is “very important” or “somewhat important” to them and their families.",
-                  "byte_exact": true
-                }
-              ],
-              "all_quotes_byte_exact": true,
-              "verified_quote_count": 1,
-              "total_quote_count": 1,
-              "whitecircle_flagged": false,
-              "whitecircle_policies": [],
-              "retrieval_ms": 15241.83,
-              "verify_ms": 704.81
-            },
-            {
-              "claim": {
-                "claim_id": "c2",
-                "speaker": "Robert F. Kennedy Jr.",
-                "speaker_quote": "The premiums are too high.",
-                "atomic_claim": "Medicaid premiums are too high.",
-                "search_queries": [
-                  "Medicaid premiums too high fact check",
-                  "average Medicaid premiums by state"
-                ]
-              },
-              "retrieved_sources": [
-                {
-                  "source_id": "S1",
-                  "title": "Cost Sharing | Medicaid",
-                  "url": "https://www.medicaid.gov/medicaid/cost-sharing",
-                  "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S2",
-                  "title": "Health Coverage Provisions in One Big Beautiful Bill Act (H.R. 1) | Congress.gov | Library of Congress",
-                  "url": "https://www.congress.gov/crs-product/R48569",
-                  "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S3",
-                  "title": "How do Premiums and Cost Sharing Affect Low-Income People in Medicaid? | KFF",
-                  "url": "http://www.kff.org/medicaid/press-release/how-do-premiums-and-cost-sharing-affect-low-income-people-in-medicaid",
-                  "published_date": "2017-06-01T15:59:29+00:00",
-                  "retrieval_backend": "firecrawl"
-                }
-              ],
-              "verification": {
-                "mode": "live_verify",
-                "verdict": "UNVERIFIABLE",
-                "temporal_status": "TIME_UNSPECIFIED",
-                "supporting_source_ids": [],
-                "refuting_source_ids": [],
-                "evidence": [
-                  {
-                    "source_id": "S1",
-                    "stance": "CONTEXT",
-                    "quote": "States have the option to charge premiums and to establish [out of pocket spending (cost sharing)](https://www.medicaid.gov/medicaid/cost-sharing/cost-sharing-out-pocket-costs \"Cost Sharing Out of Pocket Costs\") requirements for Medicaid enrollees."
-                  },
-                  {
-                    "source_id": "S3",
-                    "stance": "CONTEXT",
-                    "quote": "premiums serve as a barrier to obtaining and maintaining coverage for low-income individuals"
-                  }
-                ],
-                "concise_correction": null
-              },
-              "verify_valid": true,
-              "verify_errors": [],
-              "annotated_evidence": [
-                {
-                  "source_id": "S1",
-                  "stance": "CONTEXT",
-                  "quote": "States have the option to charge premiums and to establish [out of pocket spending (cost sharing)](https://www.medicaid.gov/medicaid/cost-sharing/cost-sharing-out-pocket-costs \"Cost Sharing Out of Pocket Costs\") requirements for Medicaid enrollees.",
-                  "byte_exact": true
-                },
-                {
-                  "source_id": "S3",
-                  "stance": "CONTEXT",
-                  "quote": "premiums serve as a barrier to obtaining and maintaining coverage for low-income individuals",
-                  "byte_exact": true
-                }
-              ],
-              "all_quotes_byte_exact": true,
-              "verified_quote_count": 2,
-              "total_quote_count": 2,
-              "whitecircle_flagged": false,
-              "whitecircle_policies": [],
-              "retrieval_ms": 14318.33,
-              "verify_ms": 1010.8
-            },
-            {
-              "claim": {
-                "claim_id": "c3",
-                "speaker": "Robert F. Kennedy Jr.",
-                "speaker_quote": "The deductibles are too high.",
-                "atomic_claim": "Medicaid deductibles are too high.",
-                "search_queries": [
-                  "Medicaid deductibles too high fact check",
-                  "average Medicaid deductible by state"
-                ]
-              },
-              "retrieved_sources": [
-                {
-                  "source_id": "S1",
-                  "title": "Brief Summaries of Medicare & Medicaid",
-                  "url": "https://www.cms.gov/files/document/brief-summaries-medicare-medicaid-november-19-2025.pdf",
-                  "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S2",
-                  "title": "Medicaid and CHIP Scorecard - Medicaid Per Capita Expenditures",
-                  "url": "https://www.medicaid.gov/state-overviews/scorecard/measure/Medicaid-Per-Capita-Expenditures?measure=EX.5&measureView=state&stratification=463&dataView=pointInTime&chart=map",
-                  "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S3",
-                  "title": "5 Key Facts About Medicaid Coverage for People with Medicare | KFF",
-                  "url": "https://www.kff.org/medicare/5-key-facts-about-medicaid-coverage-for-people-with-medicare",
-                  "published_date": "2025-03-19T15:09:59+00:00",
-                  "retrieval_backend": "firecrawl"
-                }
-              ],
-              "verification": {
-                "mode": "live_verify",
-                "verdict": "UNVERIFIABLE",
-                "temporal_status": "TIME_UNSPECIFIED",
-                "supporting_source_ids": [],
-                "refuting_source_ids": [],
-                "evidence": [
-                  {
-                    "source_id": "S1",
-                    "stance": "CONTEXT",
-                    "quote": "States may impose nominal deductibles, coinsurance, or copayments on some Medicaid beneficiaries for\ncertain services."
-                  }
-                ],
-                "concise_correction": null
-              },
-              "verify_valid": true,
-              "verify_errors": [],
-              "annotated_evidence": [
-                {
-                  "source_id": "S1",
-                  "stance": "CONTEXT",
-                  "quote": "States may impose nominal deductibles, coinsurance, or copayments on some Medicaid beneficiaries for\ncertain services.",
-                  "byte_exact": true
-                }
-              ],
-              "all_quotes_byte_exact": true,
-              "verified_quote_count": 1,
-              "total_quote_count": 1,
-              "whitecircle_flagged": false,
-              "whitecircle_policies": [],
-              "retrieval_ms": 21731.39,
-              "verify_ms": 603.72
-            },
-            {
-              "claim": {
-                "claim_id": "c4",
-                "speaker": "Robert F. Kennedy Jr.",
-                "speaker_quote": "The networks are narrow.",
-                "atomic_claim": "Medicaid provider networks are narrow.",
-                "search_queries": [
-                  "Medicaid narrow networks fact check",
-                  "Medicaid provider network adequacy studies"
-                ]
-              },
-              "retrieved_sources": [
-                {
-                  "source_id": "S1",
-                  "title": "2024-2025 Medicaid Managed Care Rate Development ...",
-                  "url": "https://www.medicaid.gov/medicaid/managed-care/downloads/2024-2025-medicaid-rate-guide-01222024.pdf",
-                  "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S2",
-                  "title": "Frequently Asked Questions on Health Insurance Marketplace Standards",
-                  "url": "https://www.cms.gov/cciio/resources/fact-sheets-and-faqs/downloads/medicaid-mco-faq-final.pdf",
-                  "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S3",
-                  "title": "How Narrow or Broad Are ACA Marketplace Physician Networks?",
-                  "url": "https://www.kff.org/private-insurance/how-narrow-or-broad-are-aca-marketplace-physician-networks",
-                  "published_date": "2024-08-26T12:00:03+00:00",
-                  "retrieval_backend": "firecrawl"
-                }
-              ],
-              "verification": {
-                "mode": "live_verify",
-                "verdict": "UNVERIFIABLE",
-                "temporal_status": "TIME_UNSPECIFIED",
-                "supporting_source_ids": [],
-                "refuting_source_ids": [],
-                "evidence": [
-                  {
-                    "source_id": "S1",
-                    "stance": "CONTEXT",
-                    "quote": "one managed care\nplan’s utilization management policies are more aggressive versus another managed care\nplan’s narrow networks"
-                  },
-                  {
-                    "source_id": "S2",
-                    "stance": "CONTEXT",
-                    "quote": "Medicaid MCOs must currently maintain\nnetworks that are adequate to meet the needs of their enrollees"
-                  }
-                ],
-                "concise_correction": null
-              },
-              "verify_valid": true,
-              "verify_errors": [],
-              "annotated_evidence": [
-                {
-                  "source_id": "S1",
-                  "stance": "CONTEXT",
-                  "quote": "one managed care\nplan’s utilization management policies are more aggressive versus another managed care\nplan’s narrow networks",
-                  "byte_exact": false
-                },
-                {
-                  "source_id": "S2",
-                  "stance": "CONTEXT",
-                  "quote": "Medicaid MCOs must currently maintain\nnetworks that are adequate to meet the needs of their enrollees",
-                  "byte_exact": true
-                }
-              ],
-              "all_quotes_byte_exact": false,
-              "verified_quote_count": 1,
-              "total_quote_count": 2,
-              "whitecircle_flagged": false,
-              "whitecircle_policies": [],
-              "retrieval_ms": 21331.08,
-              "verify_ms": 857.28
-            }
-          ],
-          "triage_ms": 1770.29,
-          "retrieval_ms": 72622.62,
-          "verify_ms": 3176.61,
-          "whitecircle_ms": 1448.62,
-          "whitecircle_flagged": false,
-          "total_ms": 79019.8,
-          "filtered_pledges": [],
-          "clip_id": "senate_rfk_medicaid_2025"
-        },
-        {
-          "turn": {
-            "timestamp": "84:31",
-            "start_s": 5070.5,
-            "end_s": 5101.03,
-            "speaker": "Robert F. Kennedy Jr.",
-            "text": "Medicaid was originally designed for the poorest Americans and has been dramatically expanded. Even though we've increased the price of Medicare by 60% over the last four years, their services have decreased."
-          },
-          "triage": {
-            "mode": "live_triage",
-            "action": "CHECK",
-            "skip_reason": null,
-            "claims": [
-              {
-                "claim_id": "c1",
-                "speaker": "Robert F. Kennedy Jr.",
-                "speaker_quote": "Medicaid was originally designed for the poorest Americans and has been dramatically expanded.",
-                "atomic_claim": "Medicaid was originally designed for the poorest Americans and has been dramatically expanded.",
-                "search_queries": [
-                  "Medicaid original design poorest Americans expanded history",
-                  "Medicaid expansion history US Senate hearing 2025"
-                ]
-              },
-              {
-                "claim_id": "c2",
-                "speaker": "Robert F. Kennedy Jr.",
-                "speaker_quote": "we've increased the price of Medicare by 60% over the last four years",
-                "atomic_claim": "Medicare spending or price increased by 60% over the last four years.",
-                "search_queries": [
-                  "Medicare spending increased 60% last four years",
-                  "Medicare price increased 60% over last four years fact check",
-                  "Medicare budget increase 60% 2021 2025"
-                ]
-              },
-              {
-                "claim_id": "c3",
-                "speaker": "Robert F. Kennedy Jr.",
-                "speaker_quote": "their services have decreased",
-                "atomic_claim": "Medicare services have decreased over the last four years.",
-                "search_queries": [
-                  "Medicare services decreased last four years",
-                  "Medicare coverage decreased last four years fact check",
-                  "Medicare benefits decreased over the last four years"
-                ]
-              }
-            ]
-          },
-          "triage_valid": true,
-          "action": "CHECK",
-          "verifications": [
-            {
-              "claim": {
-                "claim_id": "c1",
-                "speaker": "Robert F. Kennedy Jr.",
-                "speaker_quote": "Medicaid was originally designed for the poorest Americans and has been dramatically expanded.",
-                "atomic_claim": "Medicaid was originally designed for the poorest Americans and has been dramatically expanded.",
-                "search_queries": [
-                  "Medicaid original design poorest Americans expanded history",
-                  "Medicaid expansion history US Senate hearing 2025"
-                ]
-              },
-              "retrieved_sources": [
-                {
-                  "source_id": "S1",
-                  "title": "Brief Summaries of Medicare & Medicaid",
-                  "url": "https://www.cms.gov/files/document/brief-summaries-medicare-medicaid-november-19-2025.pdf",
-                  "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S2",
-                  "title": "Changes in Medicaid Coverage From 2020 to 2025 Reflect Shifts in Program",
-                  "url": "https://www.census.gov/library/stories/2026/09/health-insurance.html",
-                  "published_date": "2026-09-15T00:00:00.000-04:00",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S3",
-                  "title": "5 Key Facts About Medicaid Expansion | KFF",
-                  "url": "https://www.kff.org/medicaid/5-key-facts-about-medicaid-expansion",
-                  "published_date": "2025-04-25T12:30:06+00:00",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S4",
-                  "title": "Repeal and phase out? Senate proposals on Medicaid expansion funding | Brookings",
-                  "url": "https://www.brookings.edu/articles/repeal-and-phase-out-senate-proposals-on-medicaid-expansion-funding",
-                  "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
-                }
-              ],
-              "verification": {
-                "mode": "live_verify",
-                "verdict": "SUPPORTED",
-                "temporal_status": "CURRENT",
-                "supporting_source_ids": [
-                  "S1",
-                  "S3"
-                ],
-                "refuting_source_ids": [],
-                "evidence": [
-                  {
-                    "source_id": "S1",
-                    "stance": "SUPPORTS",
-                    "quote": "Medicaid was initially formulated as a medical care extension of federally funded programs providing cash income assistance for the poor"
-                  },
-                  {
-                    "source_id": "S3",
-                    "stance": "SUPPORTS",
-                    "quote": "The ACA expanded Medicaid coverage to nearly all adults with incomes up to 138% of the Federal Poverty Level"
-                  }
-                ],
-                "concise_correction": null
-              },
-              "verify_valid": true,
-              "verify_errors": [],
-              "annotated_evidence": [
-                {
-                  "source_id": "S1",
-                  "stance": "SUPPORTS",
-                  "quote": "Medicaid was initially formulated as a medical care extension of federally funded programs providing cash income assistance for the poor",
-                  "byte_exact": false
-                },
-                {
-                  "source_id": "S3",
-                  "stance": "SUPPORTS",
-                  "quote": "The ACA expanded Medicaid coverage to nearly all adults with incomes up to 138% of the Federal Poverty Level",
-                  "byte_exact": true
-                }
-              ],
-              "all_quotes_byte_exact": false,
-              "verified_quote_count": 1,
-              "total_quote_count": 2,
-              "whitecircle_flagged": false,
-              "whitecircle_policies": [],
-              "retrieval_ms": 13605.0,
-              "verify_ms": 913.67
-            },
-            {
-              "claim": {
-                "claim_id": "c2",
-                "speaker": "Robert F. Kennedy Jr.",
-                "speaker_quote": "we've increased the price of Medicare by 60% over the last four years",
-                "atomic_claim": "Medicare spending or price increased by 60% over the last four years.",
-                "search_queries": [
-                  "Medicare spending increased 60% last four years",
-                  "Medicare price increased 60% over last four years fact check",
-                  "Medicare budget increase 60% 2021 2025"
-                ]
-              },
-              "retrieved_sources": [
-                {
-                  "source_id": "S1",
-                  "title": "DHHS/CMS",
-                  "url": "https://www.cms.gov/research-statistics-data-and-systems/statistics-trends-and-reports/nationalhealthexpenddata/downloads/highlights.pdf",
-                  "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S2",
-                  "title": "Medicare Part B: Enrollment and Premiums | Congress.gov | Library of Congress",
-                  "url": "https://www.congress.gov/crs-product/R40082",
-                  "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S3",
-                  "title": "Key Facts About Medicare Spending Trends and Projections from the 2026 Medicare Trustees Report | KFF",
-                  "url": "https://www.kff.org/medicare/key-facts-about-medicare-spending-trends-and-projections-from-the-2026-medicare-trustees-report",
-                  "published_date": "2026-06-24T13:47:57+00:00",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S4",
-                  "title": "National Health Expenditures Continue to Rise-2026-08-06",
-                  "url": "https://www.crfb.org/blogs/national-health-expenditures-continue-rise",
-                  "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
-                }
-              ],
-              "verification": {
-                "mode": "live_verify",
-                "verdict": "UNVERIFIABLE",
-                "temporal_status": "TIME_UNSPECIFIED",
-                "supporting_source_ids": [],
-                "refuting_source_ids": [],
-                "evidence": [
-                  {
-                    "source_id": "S2",
-                    "stance": "CONTEXT",
-                    "quote": "Since 2000, the standard Medicare Part B premium has more than tripled, from $45.50 in 2000 to the current premium of $170.10 in 2022."
-                  },
-                  {
-                    "source_id": "S4",
-                    "stance": "CONTEXT",
-                    "quote": "Medicare will grow the fastest over the decade at 7.7% due to both higher enrollment and faster per-person spending growth"
-                  }
-                ],
-                "concise_correction": null
-              },
-              "verify_valid": true,
-              "verify_errors": [],
-              "annotated_evidence": [
-                {
-                  "source_id": "S2",
-                  "stance": "CONTEXT",
-                  "quote": "Since 2000, the standard Medicare Part B premium has more than tripled, from $45.50 in 2000 to the current premium of $170.10 in 2022.",
-                  "byte_exact": true
-                },
-                {
-                  "source_id": "S4",
-                  "stance": "CONTEXT",
-                  "quote": "Medicare will grow the fastest over the decade at 7.7% due to both higher enrollment and faster per-person spending growth",
-                  "byte_exact": true
-                }
-              ],
-              "all_quotes_byte_exact": true,
-              "verified_quote_count": 2,
-              "total_quote_count": 2,
-              "whitecircle_flagged": false,
-              "whitecircle_policies": [],
-              "retrieval_ms": 18934.48,
-              "verify_ms": 1061.57
-            },
-            {
-              "claim": {
-                "claim_id": "c3",
-                "speaker": "Robert F. Kennedy Jr.",
-                "speaker_quote": "their services have decreased",
-                "atomic_claim": "Medicare services have decreased over the last four years.",
-                "search_queries": [
-                  "Medicare services decreased last four years",
-                  "Medicare coverage decreased last four years fact check",
-                  "Medicare benefits decreased over the last four years"
-                ]
-              },
-              "retrieved_sources": [
-                {
-                  "source_id": "S1",
-                  "title": "2025 Medicare Trustees Report",
-                  "url": "https://www.cms.gov/oact/tr/2025",
-                  "published_date": "unknown",
-                  "retrieval_backend": "tavily_snippet"
-                },
-                {
-                  "source_id": "S2",
-                  "title": "Medicare Part B: Enrollment and Premiums | Congress.gov | Library of Congress",
-                  "url": "https://www.congress.gov/crs-product/R40082",
-                  "published_date": "unknown",
-                  "retrieval_backend": "tavily_snippet"
-                },
-                {
-                  "source_id": "S3",
-                  "title": "Most Medicare Beneficiaries Affected by Plan Terminations in 2025 Have Robust Medicare Advantage Options in 2026 | KFF",
-                  "url": "https://www.kff.org/medicare/most-medicare-beneficiaries-affected-by-plan-terminations-in-2025-have-robust-medicare-advantage-options-in-2026",
-                  "published_date": "unknown",
-                  "retrieval_backend": "tavily_snippet"
-                },
-                {
-                  "source_id": "S4",
-                  "title": "Options for modernization of traditional Medicare | Brookings",
-                  "url": "https://www.brookings.edu/articles/options-for-modernization-of-traditional-medicare",
-                  "published_date": "unknown",
-                  "retrieval_backend": "tavily_snippet"
-                }
-              ],
-              "verification": {
-                "mode": "live_verify",
-                "verdict": "UNVERIFIABLE",
-                "temporal_status": "TIME_UNSPECIFIED",
-                "supporting_source_ids": [],
-                "refuting_source_ids": [],
-                "evidence": [
-                  {
-                    "source_id": "S1",
-                    "stance": "CONTEXT",
-                    "quote": "low-income enrollment has decreased in 2025 for both MA-PDs and PDPs"
-                  },
-                  {
-                    "source_id": "S2",
-                    "stance": "CONTEXT",
-                    "quote": "increased utilization of Medicare Part B services"
-                  },
-                  {
-                    "source_id": "S3",
-                    "stance": "CONTEXT",
-                    "quote": "Medicare Advantage enrollment growth slowed in 2025"
-                  }
-                ],
-                "concise_correction": null
-              },
-              "verify_valid": true,
-              "verify_errors": [],
-              "annotated_evidence": [
-                {
-                  "source_id": "S1",
-                  "stance": "CONTEXT",
-                  "quote": "low-income enrollment has decreased in 2025 for both MA-PDs and PDPs",
-                  "byte_exact": true
-                },
-                {
-                  "source_id": "S2",
-                  "stance": "CONTEXT",
-                  "quote": "increased utilization of Medicare Part B services",
-                  "byte_exact": true
-                },
-                {
-                  "source_id": "S3",
-                  "stance": "CONTEXT",
-                  "quote": "Medicare Advantage enrollment growth slowed in 2025",
-                  "byte_exact": true
-                }
-              ],
-              "all_quotes_byte_exact": true,
-              "verified_quote_count": 3,
-              "total_quote_count": 3,
-              "whitecircle_flagged": false,
-              "whitecircle_policies": [],
-              "retrieval_ms": 10590.19,
-              "verify_ms": 914.49
-            }
-          ],
-          "triage_ms": 1519.92,
-          "retrieval_ms": 43129.67,
-          "verify_ms": 2889.73,
-          "whitecircle_ms": 1133.99,
-          "whitecircle_flagged": false,
-          "total_ms": 48674.51,
-          "filtered_pledges": [],
-          "clip_id": "senate_rfk_medicaid_2025"
-        },
-        {
-          "turn": {
-            "timestamp": "85:12",
-            "start_s": 5112.47,
-            "end_s": 5142.2,
-            "speaker": "Robert F. Kennedy Jr.",
-            "text": "President Trump has given me the charge of improving quality of care and lowering the price of care for all Americans."
-          },
-          "triage": {
-            "mode": "live_triage",
-            "action": "CHECK",
-            "skip_reason": null,
-            "claims": [
-              {
-                "claim_id": "c1",
-                "speaker": "Robert F. Kennedy Jr.",
-                "speaker_quote": "President Trump has given me the charge of improving quality of care and lowering the price of care for all Americans.",
-                "atomic_claim": "President Trump has tasked Robert F. Kennedy Jr. with improving quality of care and lowering the price of care for all Americans.",
-                "search_queries": [
-                  "President Trump given Robert F. Kennedy Jr. charge improving quality of care lowering price of care for all Americans",
-                  "Robert F. Kennedy Jr. Trump charge improving quality of care lowering price of care all Americans",
-                  "Trump task RFK Jr. improve quality of care lower price of care Americans"
-                ]
-              }
-            ]
-          },
-          "triage_valid": true,
-          "action": "CHECK",
-          "verifications": [
-            {
-              "claim": {
-                "claim_id": "c1",
-                "speaker": "Robert F. Kennedy Jr.",
-                "speaker_quote": "President Trump has given me the charge of improving quality of care and lowering the price of care for all Americans.",
-                "atomic_claim": "President Trump has tasked Robert F. Kennedy Jr. with improving quality of care and lowering the price of care for all Americans.",
-                "search_queries": [
-                  "President Trump given Robert F. Kennedy Jr. charge improving quality of care lowering price of care for all Americans",
-                  "Robert F. Kennedy Jr. Trump charge improving quality of care lowering price of care all Americans",
-                  "Trump task RFK Jr. improve quality of care lower price of care Americans"
-                ]
-              },
-              "retrieved_sources": [
-                {
-                  "source_id": "S1",
-                  "title": "CMS Announces Participants in Landmark Medicaid Drug Payment Model to Bring Down Drug Costs for Most Vulnerable Americans | CMS",
-                  "url": "https://www.cms.gov/newsroom/press-releases/cms-announces-participants-landmark-medicaid-drug-payment-model-bring-down-drug-costs-most",
-                  "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S2",
-                  "title": "WATCH: Robert F. Kennedy Jr. sworn in as Trump’s secretary of health and human services | PBS News",
-                  "url": "https://www.pbs.org/newshour/amp/politics/watch-robert-f-kennedy-jr-sworn-in-as-trumps-secretary-of-health-and-human-services",
-                  "published_date": "2025-02-13T17:05:51-05:00",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S3",
-                  "title": "HHS Public Health Policy Actions Under the Trump Administration 2025-2026 | KFF",
-                  "url": "https://www.kff.org/other-health/tracking-key-hhs-public-health-policy-actions-under-the-trump-administration",
-                  "published_date": "2026-10-13T18:56:55+00:00",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S4",
-                  "title": "PHOTO COLLECTION: Robert F. Kennedy, Jr. Sworn In as Health and Human Services Secretary | AP News",
-                  "url": "https://apnews.com/world-news/robert-f-kennedy-jr-general-news-domestic-news-2b95c011b54723fb08fb00654141c1bb",
-                  "published_date": "2025-02-13T20:51:50",
-                  "retrieval_backend": "firecrawl"
-                }
-              ],
-              "verification": {
-                "mode": "live_verify",
-                "verdict": "SUPPORTED",
-                "temporal_status": "CURRENT",
-                "supporting_source_ids": [
-                  "S1"
-                ],
-                "refuting_source_ids": [],
-                "evidence": [
-                  {
-                    "source_id": "S1",
-                    "stance": "SUPPORTS",
-                    "quote": "President Trump challenged us to end the system that makes Americans pay more, and we are delivering."
-                  }
-                ],
-                "concise_correction": null
-              },
-              "verify_valid": true,
-              "verify_errors": [],
-              "annotated_evidence": [
-                {
-                  "source_id": "S1",
-                  "stance": "SUPPORTS",
-                  "quote": "President Trump challenged us to end the system that makes Americans pay more, and we are delivering.",
-                  "byte_exact": true
-                }
-              ],
-              "all_quotes_byte_exact": true,
-              "verified_quote_count": 1,
-              "total_quote_count": 1,
-              "whitecircle_flagged": false,
-              "whitecircle_policies": [],
-              "retrieval_ms": 21433.73,
-              "verify_ms": 623.6
-            }
-          ],
-          "triage_ms": 817.88,
-          "retrieval_ms": 21433.73,
-          "verify_ms": 623.6,
-          "whitecircle_ms": 289.88,
-          "whitecircle_flagged": false,
-          "total_ms": 23165.58,
-          "filtered_pledges": [],
-          "clip_id": "senate_rfk_medicaid_2025"
-        },
-        {
-          "turn": {
-            "timestamp": "87:07",
-            "start_s": 5227.45,
-            "end_s": 5262.62,
-            "speaker": "Robert F. Kennedy Jr.",
-            "text": "We have 30 million Americans on traditional Medicare and another 34 million on Medicare Advantage, roughly half and half. More people would rather be on Medicare Advantage, but people can't afford it, it's much more expensive."
-          },
-          "triage": {
-            "mode": "live_triage",
-            "action": "CHECK",
-            "skip_reason": null,
-            "claims": [
-              {
-                "claim_id": "c1",
-                "speaker": "Robert F. Kennedy Jr.",
-                "speaker_quote": "We have 30 million Americans on traditional Medicare and another 34 million on Medicare Advantage, roughly half and half.",
-                "atomic_claim": "There are 30 million Americans on traditional Medicare and 34 million on Medicare Advantage, so the split is roughly half and half.",
-                "search_queries": [
-                  "traditional Medicare 30 million Medicare Advantage 34 million 2025",
-                  "CMS Medicare Advantage enrollment 34 million traditional Medicare 30 million",
-                  "Medicare enrollment traditional Medicare Medicare Advantage numbers 2025"
-                ]
-              }
-            ]
-          },
-          "triage_valid": true,
-          "action": "CHECK",
-          "verifications": [
-            {
-              "claim": {
-                "claim_id": "c1",
-                "speaker": "Robert F. Kennedy Jr.",
-                "speaker_quote": "We have 30 million Americans on traditional Medicare and another 34 million on Medicare Advantage, roughly half and half.",
-                "atomic_claim": "There are 30 million Americans on traditional Medicare and 34 million on Medicare Advantage, so the split is roughly half and half.",
-                "search_queries": [
-                  "traditional Medicare 30 million Medicare Advantage 34 million 2025",
-                  "CMS Medicare Advantage enrollment 34 million traditional Medicare 30 million",
-                  "Medicare enrollment traditional Medicare Medicare Advantage numbers 2025"
-                ]
-              },
-              "retrieved_sources": [
-                {
-                  "source_id": "S1",
-                  "title": "piii-20251231",
-                  "url": "https://www.sec.gov/Archives/edgar/data/1832511/000183251126000011/piii-20251231.htm",
-                  "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S2",
-                  "title": "S.Hrg. 118-715 — MEDICARE ADVANTAGE ANNUAL ...",
-                  "url": "https://www.congress.gov/event/118th-congress/senate-event/LC74873/text",
-                  "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S3",
-                  "title": "A Snapshot of Sources of Coverage Among Medicare Beneficiaries | KFF",
-                  "url": "https://www.kff.org/medicare/a-snapshot-of-sources-of-coverage-among-medicare-beneficiaries",
-                  "published_date": "2025-12-19T14:46:56+00:00",
-                  "retrieval_backend": "firecrawl"
-                }
-              ],
-              "verification": {
-                "mode": "live_verify",
-                "verdict": "SUPPORTED",
-                "temporal_status": "CURRENT",
-                "supporting_source_ids": [
-                  "S1"
-                ],
-                "refuting_source_ids": [],
-                "evidence": [
-                  {
-                    "source_id": "S1",
-                    "stance": "SUPPORTS",
-                    "quote": "Our core focus is the Medicare Advantage (“MA”) market, which covers approximately 34 million Medicare eligible lives in 2025."
-                  },
-                  {
-                    "source_id": "S1",
-                    "stance": "SUPPORTS",
-                    "quote": "which is also referred to as “traditional Medicare.”"
-                  }
-                ],
-                "concise_correction": null
-              },
-              "verify_valid": true,
-              "verify_errors": [],
-              "annotated_evidence": [
-                {
-                  "source_id": "S1",
-                  "stance": "SUPPORTS",
-                  "quote": "Our core focus is the Medicare Advantage (“MA”) market, which covers approximately 34 million Medicare eligible lives in 2025.",
-                  "byte_exact": true
-                },
-                {
-                  "source_id": "S1",
-                  "stance": "SUPPORTS",
-                  "quote": "which is also referred to as “traditional Medicare.”",
-                  "byte_exact": true
-                }
-              ],
-              "all_quotes_byte_exact": true,
-              "verified_quote_count": 2,
-              "total_quote_count": 2,
-              "whitecircle_flagged": false,
-              "whitecircle_policies": [],
-              "retrieval_ms": 13611.76,
-              "verify_ms": 795.61
-            }
-          ],
-          "triage_ms": 801.39,
-          "retrieval_ms": 13611.76,
-          "verify_ms": 795.61,
-          "whitecircle_ms": 352.24,
-          "whitecircle_flagged": false,
-          "total_ms": 15561.52,
-          "filtered_pledges": [],
-          "clip_id": "senate_rfk_medicaid_2025"
-        },
-        {
-          "turn": {
-            "timestamp": "192:15",
-            "start_s": 11535.66,
-            "end_s": 11545.1,
-            "speaker": "U.S. Senator",
-            "text": "60% of Americans have a chronic disease, and there's an epidemic of chronic diseases across the country."
-          },
-          "triage": {
-            "mode": "live_triage",
-            "action": "CHECK",
-            "skip_reason": null,
-            "claims": [
-              {
-                "claim_id": "c1",
-                "speaker": "U.S. Senator",
-                "speaker_quote": "60% of Americans have a chronic disease",
-                "atomic_claim": "60% of Americans have a chronic disease.",
-                "search_queries": [
-                  "60% of Americans have a chronic disease fact check",
-                  "prevalence of chronic disease in US 60% Americans",
-                  "CDC chronic disease prevalence US 60%"
-                ]
-              }
-            ]
-          },
-          "triage_valid": true,
-          "action": "CHECK",
-          "verifications": [
-            {
-              "claim": {
-                "claim_id": "c1",
-                "speaker": "U.S. Senator",
-                "speaker_quote": "60% of Americans have a chronic disease",
-                "atomic_claim": "60% of Americans have a chronic disease.",
-                "search_queries": [
-                  "60% of Americans have a chronic disease fact check",
-                  "prevalence of chronic disease in US 60% Americans",
-                  "CDC chronic disease prevalence US 60%"
-                ]
-              },
-              "retrieved_sources": [
-                {
-                  "source_id": "S1",
-                  "title": "About Chronic Diseases | Chronic Disease | CDC",
-                  "url": "https://www.cdc.gov/chronic-disease/about/index.html",
-                  "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S2",
-                  "title": "Chronic conditions: Health at a Glance 2025 | OECD",
-                  "url": "https://www.oecd.org/en/publications/health-at-a-glance-2025_8f9e3f98-en/full-report/chronic-conditions_e0110c98.html",
-                  "published_date": "unknown",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S3",
-                  "title": "RFK Jr.'s absurd statistic on the spike in chronic diseases in the U.S.",
-                  "url": "https://www.washingtonpost.com/politics/2025/04/25/rfk-jr-chronic-diseases-false",
-                  "published_date": "2025-04-25T19:00:12.335Z",
-                  "retrieval_backend": "firecrawl"
-                },
-                {
-                  "source_id": "S4",
-                  "title": "How has the Burden of Chronic Diseases in the U.S. and Peer Nations Changed Over Time? | KFF",
-                  "url": "https://www.kff.org/health-costs/how-has-the-burden-of-chronic-diseases-in-the-u-s-and-peer-nations-changed-over-time",
-                  "published_date": "unknown",
-                  "retrieval_backend": "tavily_snippet"
-                }
-              ],
-              "verification": {
-                "mode": "live_verify",
-                "verdict": "UNVERIFIABLE",
-                "temporal_status": "TIME_UNSPECIFIED",
-                "supporting_source_ids": [],
-                "refuting_source_ids": [],
-                "evidence": [
-                  {
-                    "source_id": "S1",
-                    "stance": "CONTEXT",
-                    "quote": "Three in four American adults have at least one chronic condition, and over half have two or more chronic conditions."
-                  },
-                  {
-                    "source_id": "S1",
-                    "stance": "CONTEXT",
-                    "quote": "Among younger adults ages 18–34, 60% have **at least one** condition."
-                  }
-                ],
-                "concise_correction": null
-              },
-              "verify_valid": true,
-              "verify_errors": [],
-              "annotated_evidence": [
-                {
-                  "source_id": "S1",
-                  "stance": "CONTEXT",
-                  "quote": "Three in four American adults have at least one chronic condition, and over half have two or more chronic conditions.",
-                  "byte_exact": true
-                },
-                {
-                  "source_id": "S1",
-                  "stance": "CONTEXT",
-                  "quote": "Among younger adults ages 18–34, 60% have **at least one** condition.",
-                  "byte_exact": true
-                }
-              ],
-              "all_quotes_byte_exact": true,
-              "verified_quote_count": 2,
-              "total_quote_count": 2,
-              "whitecircle_flagged": false,
-              "whitecircle_policies": [],
-              "retrieval_ms": 18153.33,
-              "verify_ms": 877.56
-            }
-          ],
-          "triage_ms": 585.64,
-          "retrieval_ms": 18153.33,
-          "verify_ms": 877.56,
-          "whitecircle_ms": 388.94,
-          "whitecircle_flagged": false,
-          "total_ms": 20005.92,
-          "filtered_pledges": [],
-          "clip_id": "senate_rfk_medicaid_2025"
         }
       ]
     },

@@ -28,6 +28,9 @@
       --unv-bg: #F8FAFC;
       --unv-bd: #CBD5E1;
       --link: #1D4ED8;
+      --accent-soft: #EEF2FF;
+      --accent-bd: #C7D2FE;
+      --accent-ink: #3730A3;
       --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
       --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -100,7 +103,70 @@
       box-shadow: 0 1px 2px rgba(20, 21, 24, 0.08);
     }
 
-    main {
+    /* MODE CLARITY + TOP VIEW SWITCHER BAR */
+    .mode-strip {
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--border);
+    }
+    .mode-strip-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 9px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .mode-note {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--ink-2);
+    }
+    .mode-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent-ink);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-bd);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .view-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--surface-tint);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .view-tab {
+      background: transparent;
+      border: 0;
+      color: var(--ink-2);
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: var(--sans);
+    }
+    .view-tab:hover { color: var(--ink); }
+    .view-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(20, 21, 24, 0.08);
+    }
+
+    main#demoView {
       max-width: 1260px;
       margin: 0 auto;
       padding: 22px 24px 36px;
@@ -110,7 +176,7 @@
       align-items: start;
     }
     @media (max-width: 980px) {
-      main { grid-template-columns: 1fr; padding: 16px; }
+      main#demoView { grid-template-columns: 1fr; padding: 16px; }
     }
 
     .card {
@@ -121,7 +187,7 @@
       overflow: hidden;
     }
 
-    /* LEFT COLUMN: VIDEO + TIMELINE + TRANSCRIPT */
+    /* LEFT COLUMN: VIDEO + PROPORTIONAL TIMELINE + TRANSCRIPT */
     .video-wrap {
       position: relative;
       width: 100%;
@@ -144,7 +210,9 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
       font-size: 12px;
       color: var(--ink-2);
     }
@@ -153,7 +221,7 @@
       height: 12px;
       background: var(--surface-tint);
       border-radius: 999px;
-      margin: 10px 0 14px;
+      margin: 10px 0 4px;
       cursor: pointer;
     }
     .track-fill {
@@ -165,11 +233,19 @@
       border-radius: 999px;
       pointer-events: none;
     }
+    .track-axis {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-3);
+      margin-bottom: 10px;
+    }
     .dot {
       position: absolute;
       top: 50%;
-      width: 14px;
-      height: 14px;
+      width: 13px;
+      height: 13px;
       border-radius: 50%;
       transform: translate(-50%, -50%);
       border: 2px solid var(--surface);
@@ -289,6 +365,28 @@
       padding: 2px 4px;
     }
     .sync-link:hover { text-decoration: underline; }
+    .lang-pill {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .lang-pill button {
+      border: 0;
+      background: transparent;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      cursor: pointer;
+      font-family: var(--sans);
+    }
+    .lang-pill button.active {
+      background: var(--ink);
+      color: var(--surface);
+    }
+
     .reader-body {
       padding: 22px 24px 20px;
     }
@@ -333,6 +431,14 @@
       padding-left: 12px;
       border-left: 2px solid var(--border-strong);
     }
+    .trans-caption {
+      display: block;
+      font-family: var(--sans);
+      font-style: normal;
+      font-size: 11px;
+      color: var(--ink-3);
+      margin-top: 4px;
+    }
 
     .evidence-summary {
       padding: 13px 15px;
@@ -363,10 +469,7 @@
       margin-bottom: 5px;
       font-size: 12px;
     }
-    .publisher {
-      font-weight: 700;
-      color: var(--ink);
-    }
+    .publisher { font-weight: 700; color: var(--ink); }
     .official-tag {
       font-size: 10.5px;
       font-weight: 600;
@@ -376,18 +479,10 @@
       border-radius: 4px;
       margin-left: 6px;
     }
-    .stance-tag {
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--ink-2);
-    }
+    .stance-tag { font-size: 11.5px; font-weight: 600; color: var(--ink-2); }
     .stance-tag.REFUTES { color: var(--false); }
     .stance-tag.SUPPORTS { color: var(--true); }
-    .exact-flag {
-      font-size: 11.5px;
-      color: var(--true);
-      font-weight: 500;
-    }
+    .exact-flag { font-size: 11.5px; color: var(--true); font-weight: 500; }
     .exact-flag.non-exact { color: var(--disp); }
     .source-link {
       display: inline-block;
@@ -404,6 +499,12 @@
       color: var(--ink-2);
       line-height: 1.5;
       margin: 4px 0 0;
+    }
+    .source-orig {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      margin-top: 4px;
+      line-height: 1.4;
     }
     .quote-row + .quote-row {
       margin-top: 8px;
@@ -427,6 +528,175 @@
       color: var(--ink-2);
     }
     .consulted-list li { margin-bottom: 4px; }
+
+    /* MODEL & TELEMETRY TECHNICAL VIEW */
+    section#techView {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 22px 24px 44px;
+    }
+    @media (max-width: 980px) {
+      section#techView { padding: 16px; }
+    }
+    .tech-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .tech-title {
+      font-family: var(--serif);
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .tech-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 900px) {
+      .tech-grid { grid-template-columns: 1fr; }
+    }
+    .tech-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(20, 21, 24, 0.04);
+    }
+    .tech-card h3 {
+      font-family: var(--serif);
+      font-size: 16.5px;
+      margin: 0 0 10px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .kpi-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .kpi-val {
+      font-family: var(--mono);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .kpi-lbl {
+      font-size: 11.5px;
+      color: var(--ink-2);
+      margin-top: 2px;
+    }
+    .bar-row {
+      margin: 10px 0;
+    }
+    .bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 4px;
+    }
+    .bar-track {
+      height: 8px;
+      background: var(--surface-tint);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--ink);
+    }
+    .bar-fill.gpu { background: #047857; }
+    .bar-fill.guard { background: #3730A3; }
+    .bar-fill.io { background: #B45309; }
+    .rule-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .rule-pill {
+      font-size: 11.5px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-2);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .pipeline-flow {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    @media (max-width: 760px) {
+      .pipeline-flow { grid-template-columns: 1fr 1fr; }
+    }
+    .pipe-step {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 12px;
+    }
+    .pipe-step strong {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-ink);
+      margin-bottom: 3px;
+    }
+    .cost-table, .inspector-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin-top: 8px;
+    }
+    .cost-table th, .cost-table td,
+    .inspector-table th, .inspector-table td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .cost-table th, .inspector-table th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-3);
+      background: var(--surface-soft);
+    }
+    .tag-kept {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--true-bg);
+      color: var(--true);
+      border: 1px solid var(--true-bd);
+    }
+    .tag-dropped {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface-tint);
+      color: var(--ink-2);
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -441,7 +711,20 @@
     </div>
   </header>
 
-  <main>
+  <div class="mode-strip">
+    <div class="mode-strip-inner">
+      <div class="mode-note">
+        <span class="mode-badge">Recorded Real-Time Trace</span>
+        <span>Replays live streaming inference captured from <strong>Gemma-4 26B-A4B (SMPO)</strong> + Tavily/Firecrawl + White Circle. In production, <code>live_stream.py</code> runs live over incoming Whisper audio.</span>
+      </div>
+      <div class="view-tabs" role="tablist">
+        <button class="view-tab active" id="tabBroadcast" role="tab">Broadcast Demo</button>
+        <button class="view-tab" id="tabTelemetry" role="tab">Model &amp; Telemetry</button>
+      </div>
+    </div>
+  </div>
+
+  <main id="demoView">
     <!-- LEFT: BROADCAST PLAYER + PROPORTIONAL CLAIM TRACK + TRANSCRIPT -->
     <section class="card">
       <div class="video-wrap">
@@ -454,9 +737,14 @@
           <span id="timelineLegend" class="clock">Click any dot to inspect claim</span>
         </div>
 
-        <div class="track" id="claimTrack" title="Click a dot to jump to that fact-check">
+        <div class="track" id="claimTrack" title="Proportional broadcast timeline — click anywhere to seek">
           <div class="track-fill" id="trackFill"></div>
           <div id="trackDots"></div>
+        </div>
+        <div class="track-axis">
+          <span id="axisStart">00:00</span>
+          <span id="axisMid">00:00</span>
+          <span id="axisEnd">00:00</span>
         </div>
 
         <div class="controls">
@@ -473,7 +761,7 @@
       </div>
 
       <div class="transcript-box">
-        <div class="section-eyebrow">Live Captions &amp; Triage</div>
+        <div class="section-eyebrow" id="transcriptEyebrow">Live Captions &amp; Triage</div>
         <div id="transcriptFeed"></div>
       </div>
     </section>
@@ -487,6 +775,10 @@
           <button class="sync-link hidden" id="resumeSyncBtn">Resume video sync</button>
         </div>
         <div class="btn-row">
+          <div class="lang-pill hidden" id="langTogglePill" title="Switch broadcast transcript and quote language">
+            <button id="langEnBtn" class="active">EN Translation</button>
+            <button id="langEsBtn">Original ES</button>
+          </div>
           <button class="btn" id="prevClaimBtn">← Prev</button>
           <button class="btn" id="nextClaimBtn">Next →</button>
         </div>
@@ -497,6 +789,8 @@
       </div>
     </section>
   </main>
+
+  <section id="techView" class="hidden"></section>
 
   <script>
     const PUBLISHER_NAMES = {
@@ -513,6 +807,7 @@
       "census.gov": "U.S. Census Bureau",
       "cbo.gov": "Congressional Budget Office",
       "congress.gov": "Congress.gov",
+      "sec.gov": "U.S. SEC",
       "eia.gov": "U.S. Energy Information Admin.",
       "ustr.gov": "U.S. Trade Representative",
       "who.int": "World Health Organization",
@@ -563,7 +858,7 @@
     };
 
     const OFFICIAL_DOMAINS = [
-      "bls.gov", "bea.gov", "federalreserve.gov", "fred.stlouisfed.org", "fbi.gov",
+      "bls.gov", "bea.gov", "federalreserve.gov", "fred.stlouisfed.org", "stlouisfed.org", "fbi.gov",
       "defense.gov", "sigar.mil", "cdc.gov", "cms.gov", "medicaid.gov", "census.gov",
       "cbo.gov", "congress.gov", "sec.gov", "eia.gov", "ustr.gov", "who.int",
       "imf.org", "worldbank.org", "oecd.org", "ec.europa.eu", "eurostat.ec.europa.eu",
@@ -573,15 +868,25 @@
     ];
 
     const CLIP_LABELS = {
-      "es_debate_29n_2026": "1 · Debate España (29-N)",
+      "es_debate_29n_2026": "1 · Spain Debate (29-N)",
       "abc_debate_balanced_2024": "2 · US Debate",
-      "senate_rfk_medicaid_2025": "3 · Senate Hearing",
-      "fomc_powell_2025_03_19": "4 · FOMC Briefing",
+      "fomc_powell_2025_03_19": "3 · FOMC Briefing",
     };
+
+    // Transparent reference unit rates for trace cost estimation
+    const RATE_H200_PER_SEC = 0.0011;     // ~$3.96/hr on Modal H200 single GPU
+    const RATE_TAVILY_PER_QUERY = 0.01;   // Tavily advanced search credit estimate
+    const RATE_FIRECRAWL_SCRAPE = 0.004;  // Firecrawl markdown scrape estimate
+    const RATE_WHITECIRCLE_CHK = 0.0005;  // White Circle policy verification call estimate
+    const RATE_WHISPER_PER_MIN = 0.006;   // OpenAI Whisper ASR for live audio streams
 
     let videoBundle = null;
     let activeClipIdx = 0;
-    let flatClaims = [];      // [{ turnIdx, verifIdx, startS, endS, item, verif }]
+    let activeView = "demo";              // "demo" | "telemetry"
+    let telemetryScope = "all";           // "all" or clip_id
+    let showEnglishTranslation = true;
+    let flatClaims = [];
+    let dotPositions = [];
     let abstainedCount = 0;
     let pinnedClaimIdx = null;
     let lastReaderKey = "";
@@ -591,13 +896,6 @@
     let ytPollTimer = null;
     let simTimer = null;
     let currentTimeSec = 0;
-
-    function isOfficialSource(url) {
-      const h = hostFromUrl(url);
-      if (!h) return false;
-      if (h.endsWith(".gov") || h.endsWith(".mil") || h.endsWith(".gob.es") || h.endsWith(".europa.eu")) return true;
-      return OFFICIAL_DOMAINS.some(d => h === d || h.endsWith("." + d));
-    }
 
     function esc(s) {
       return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -620,6 +918,13 @@
       } catch {
         return "";
       }
+    }
+
+    function isOfficialSource(url) {
+      const h = hostFromUrl(url);
+      if (!h) return false;
+      if (h.endsWith(".gov") || h.endsWith(".mil") || h.endsWith(".gob.es") || h.endsWith(".europa.eu")) return true;
+      return OFFICIAL_DOMAINS.some(d => h === d || h.endsWith("." + d));
     }
 
     function publisherLabel(url) {
@@ -650,6 +955,10 @@
       return videoBundle.clips[activeClipIdx] || videoBundle.clips[0];
     }
 
+    function clipHasTranslations(clip) {
+      return Boolean(clip && (clip.turns || []).some(it => it.turn && it.turn.text_en));
+    }
+
     function buildFlatClaims(clip) {
       const out = [];
       let omitted = 0;
@@ -673,6 +982,36 @@
       });
       abstainedCount = omitted;
       return out;
+    }
+
+    // Proportional timeline coordinates with gentle local collision nudging only when adjacent claims overlap
+    function computeDotPositions(clip, claims) {
+      const start = Number(clip.clip_start_s ?? 0);
+      const end = Math.max(start + 1, Number(clip.clip_end_s ?? (start + 100)));
+      const span = end - start;
+      const minP = 3;
+      const maxP = 97;
+      const pos = claims.map(fc => {
+        const frac = Math.max(0, Math.min(1, (fc.startS - start) / span));
+        return minP + frac * (maxP - minP);
+      });
+      const minGap = 2.4;
+      for (let i = 1; i < pos.length; i++) {
+        if (pos[i] - pos[i - 1] < minGap) pos[i] = pos[i - 1] + minGap;
+      }
+      if (pos.length && pos[pos.length - 1] > maxP) {
+        pos[pos.length - 1] = maxP;
+        for (let i = pos.length - 2; i >= 0; i--) {
+          if (pos[i + 1] - pos[i] < minGap) pos[i] = pos[i + 1] - minGap;
+        }
+        if (pos[0] < minP) {
+          pos[0] = minP;
+          for (let i = 1; i < pos.length; i++) {
+            pos[i] = Math.max(pos[i], pos[i - 1] + 1.4);
+          }
+        }
+      }
+      return pos;
     }
 
     function activeClaimIndex() {
@@ -713,18 +1052,14 @@
       }
     }
 
-    function dotPositionPct(idx, count) {
-      if (count <= 1) return 50;
-      return 4 + (idx / (count - 1)) * 92;
-    }
-
     function renderTrack(clip, activeIdx) {
       const start = Number(clip.clip_start_s ?? 0);
       const end = Math.max(start + 1, Number(clip.clip_end_s ?? (start + 100)));
       const span = end - start;
-      const pct = activeIdx >= 0 && flatClaims.length > 1
-        ? dotPositionPct(activeIdx, flatClaims.length)
-        : Math.max(0, Math.min(100, ((currentTimeSec - start) / span) * 100));
+      const frac = Math.max(0, Math.min(1, (currentTimeSec - start) / span));
+      const pct = pinnedClaimIdx !== null && activeIdx >= 0 && dotPositions[activeIdx] !== undefined
+        ? dotPositions[activeIdx]
+        : (3 + frac * 94);
       document.getElementById("trackFill").style.width = `${pct}%`;
 
       const trackKey = `${activeClipIdx}:${activeIdx}`;
@@ -734,7 +1069,7 @@
       const dotsHost = document.getElementById("trackDots");
       dotsHost.innerHTML = "";
       flatClaims.forEach((fc, idx) => {
-        const p = dotPositionPct(idx, flatClaims.length);
+        const p = dotPositions[idx] !== undefined ? dotPositions[idx] : 50;
         const verdict = (fc.verif.verification || {}).verdict || "UNVERIFIABLE";
         const btn = document.createElement("button");
         btn.className = `dot ${esc(verdict)} ${idx === activeIdx ? "selected" : ""}`;
@@ -748,8 +1083,9 @@
       });
     }
 
-    function renderFocusedReader(fc, activeIdx) {
-      const renderKey = `${activeClipIdx}:${activeIdx}:${pinnedClaimIdx === null ? "sync" : "pin"}`;
+    function renderFocusedReader(clip, fc, activeIdx) {
+      const useEn = clipHasTranslations(clip) && showEnglishTranslation;
+      const renderKey = `${activeClipIdx}:${activeIdx}:${pinnedClaimIdx === null ? "sync" : "pin"}:${useEn ? "en" : "orig"}`;
       if (renderKey === lastReaderKey) return;
       lastReaderKey = renderKey;
 
@@ -795,16 +1131,13 @@
             ${esc(vf.concise_correction)}
           </div>
         `;
-      } else if (verdict === "UNVERIFIABLE") {
-        evidenceBoxHtml = `
-          <div class="evidence-summary UNVERIFIABLE">
-            <strong>Abstention</strong>
-            Consulted primary sources did not confirm or refute this specific figure cleanly.
-          </div>
-        `;
       }
 
-      // Group quotes by source_id so the same publisher URL is never repeated as separate cards
+      const spokenDisplay = useEn && claimObj.speaker_quote_en ? claimObj.speaker_quote_en : claimObj.speaker_quote;
+      const spokenCaption = useEn && claimObj.speaker_quote_en && claimObj.speaker_quote_en !== claimObj.speaker_quote
+        ? `<span class="trans-caption">Translated from Spanish: “${esc(claimObj.speaker_quote)}”</span>`
+        : "";
+
       const grouped = [];
       const bySid = {};
       for (const ev of (v.annotated_evidence || [])) {
@@ -823,15 +1156,25 @@
         const pubDate = src && src.published_date && src.published_date !== "unknown"
           ? ` · ${src.published_date.slice(0, 10)}`
           : "";
-        const quotesHtml = grp.quotes.map(ev => `
-          <div class="quote-row">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:2px;">
-              <span class="stance-tag ${esc(ev.stance)}">${esc(stanceText(ev.stance))}</span>
-              <span class="exact-flag ${ev.byte_exact ? "" : "non-exact"}">${ev.byte_exact ? "✓ Verbatim" : "⚠ Non-exact"}</span>
+        const srcTitle = src ? ((useEn && src.title_en) ? src.title_en : src.title) : "";
+
+        const quotesHtml = grp.quotes.map(ev => {
+          const hasEnQ = useEn && ev.quote_en && ev.quote_en !== ev.quote;
+          const mainQ = hasEnQ ? ev.quote_en : ev.quote;
+          const exactLabel = ev.byte_exact
+            ? (hasEnQ ? "✓ Verbatim (ES source)" : "✓ Verbatim")
+            : "⚠ Non-exact";
+          return `
+            <div class="quote-row">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:2px;">
+                <span class="stance-tag ${esc(ev.stance)}">${esc(stanceText(ev.stance))}</span>
+                <span class="exact-flag ${ev.byte_exact ? "" : "non-exact"}">${exactLabel}</span>
+              </div>
+              <p class="source-quote">“${esc(cleanDisplayQuote(mainQ))}”</p>
+              ${hasEnQ ? `<div class="source-orig">Original ES: “${esc(cleanDisplayQuote(ev.quote))}”</div>` : ""}
             </div>
-            <p class="source-quote">“${esc(cleanDisplayQuote(ev.quote))}”</p>
-          </div>
-        `).join("");
+          `;
+        }).join("");
 
         return `
           <div class="source-item">
@@ -842,19 +1185,22 @@
               </div>
               <span style="font-size:11px; color:var(--ink-3);">${esc((src && src.retrieval_backend) || "web")}</span>
             </div>
-            ${src ? `<a class="source-link" href="${esc(src.url)}" target="_blank" rel="noreferrer">${esc(src.title)} ↗</a>` : ""}
+            ${src ? `<a class="source-link" href="${esc(src.url)}" target="_blank" rel="noreferrer">${esc(srcTitle)} ↗</a>` : ""}
             ${quotesHtml}
           </div>
         `;
       }).join("");
 
-      const allConsulted = (v.retrieved_sources || []).map(s => `
-        <li>
-          <strong>${esc(publisherLabel(s.url))}</strong>:
-          <a href="${esc(s.url)}" target="_blank" rel="noreferrer" style="color:var(--link);">${esc(s.title)} ↗</a>
-          <span style="color:var(--ink-3);">(${esc(s.retrieval_backend || "web")})</span>
-        </li>
-      `).join("");
+      const allConsulted = (v.retrieved_sources || []).map(s => {
+        const tTitle = (useEn && s.title_en) ? s.title_en : s.title;
+        return `
+          <li>
+            <strong>${esc(publisherLabel(s.url))}</strong>:
+            <a href="${esc(s.url)}" target="_blank" rel="noreferrer" style="color:var(--link);">${esc(tTitle)} ↗</a>
+            <span style="color:var(--ink-3);">(${esc(s.retrieval_backend || "web")})</span>
+          </li>
+        `;
+      }).join("");
 
       const safetyNote = v.whitecircle_flagged === false ? "Passed" : (v.whitecircle_flagged === true ? "Flagged" : "N/A");
       const verifySec = ((Number(v.verify_ms || 0) + Number(fc.item.triage_ms || 0)) / 1000).toFixed(2);
@@ -866,7 +1212,7 @@
         </div>
 
         <h2 class="claim-headline">${esc(claimObj.atomic_claim)}</h2>
-        ${claimObj.speaker_quote ? `<blockquote class="spoken-excerpt">“${esc(claimObj.speaker_quote)}”</blockquote>` : ""}
+        ${spokenDisplay ? `<blockquote class="spoken-excerpt">“${esc(spokenDisplay)}”${spokenCaption}</blockquote>` : ""}
 
         ${evidenceBoxHtml}
 
@@ -888,6 +1234,11 @@
     function buildTranscriptDom(clip) {
       const box = document.getElementById("transcriptFeed");
       box.innerHTML = "";
+      const hasEn = clipHasTranslations(clip);
+      document.getElementById("transcriptEyebrow").textContent = (hasEn && showEnglishTranslation)
+        ? "Live Captions & Triage · Translated from Spanish"
+        : "Live Captions & Triage";
+
       (clip.turns || []).forEach((item, idx) => {
         const t = item.turn || {};
         const s0 = Number(t.start_s ?? 0);
@@ -898,6 +1249,7 @@
           const verdicts = actionable.map(v => verdictText((v.verification || {}).verdict));
           badgeHtml = `<span style="font-size:11px; font-weight:600; color:var(--ink-2);">${esc(verdicts.join(" · "))}</span>`;
         }
+        const displayText = (hasEn && showEnglishTranslation && t.text_en) ? t.text_en : (t.text || "");
 
         const div = document.createElement("div");
         div.className = ["turn", isSkip ? "skip-turn" : ""].filter(Boolean).join(" ");
@@ -907,7 +1259,7 @@
             <div><span class="turn-time">${esc(t.timestamp)}</span><span class="turn-speaker">${esc(t.speaker)}</span></div>
             <div>${badgeHtml}</div>
           </div>
-          <div class="turn-body">${esc(t.text || "")}</div>
+          <div class="turn-body">${esc(displayText)}</div>
         `;
         div.onclick = () => {
           const firstClaimIdx = flatClaims.findIndex(fc => fc.turnIdx === idx);
@@ -923,6 +1275,7 @@
     }
 
     function renderTranscriptStates(clip, focusedTurnIdx, focusedClaim) {
+      const useEn = clipHasTranslations(clip) && showEnglishTranslation;
       const box = document.getElementById("transcriptFeed");
       for (const div of box.children) {
         const idx = Number(div.dataset.turnIdx);
@@ -937,13 +1290,30 @@
 
         const bodyEl = div.querySelector(".turn-body");
         if (bodyEl) {
-          let html = esc(t.text || "");
-          if (isSel && focusedClaim && focusedClaim.verif.claim && focusedClaim.verif.claim.speaker_quote) {
-            const eq = esc(focusedClaim.verif.claim.speaker_quote);
-            html = html.replace(eq, `<mark class="spoken-hit">${eq}</mark>`);
+          const baseText = (useEn && t.text_en) ? t.text_en : (t.text || "");
+          let html = esc(baseText);
+          if (isSel && focusedClaim && focusedClaim.verif.claim) {
+            const rawQ = (useEn && focusedClaim.verif.claim.speaker_quote_en)
+              ? focusedClaim.verif.claim.speaker_quote_en
+              : focusedClaim.verif.claim.speaker_quote;
+            if (rawQ) {
+              const eq = esc(rawQ);
+              html = html.replace(eq, `<mark class="spoken-hit">${eq}</mark>`);
+            }
           }
           if (bodyEl.innerHTML !== html) bodyEl.innerHTML = html;
         }
+      }
+    }
+
+    function updateLangPill(clip) {
+      const pill = document.getElementById("langTogglePill");
+      if (clipHasTranslations(clip)) {
+        pill.classList.remove("hidden");
+        document.getElementById("langEnBtn").classList.toggle("active", showEnglishTranslation);
+        document.getElementById("langEsBtn").classList.toggle("active", !showEnglishTranslation);
+      } else {
+        pill.classList.add("hidden");
       }
     }
 
@@ -955,7 +1325,7 @@
       const fc = activeIdx >= 0 ? flatClaims[activeIdx] : null;
 
       renderTrack(clip, activeIdx);
-      renderFocusedReader(fc, activeIdx);
+      renderFocusedReader(clip, fc, activeIdx);
       renderTranscriptStates(clip, fc ? fc.turnIdx : -1, fc);
     }
 
@@ -968,18 +1338,303 @@
       const clip = getActiveClip();
       if (!clip) return;
       flatClaims = buildFlatClaims(clip);
+      dotPositions = computeDotPositions(clip, flatClaims);
       currentTimeSec = Number(clip.clip_start_s ?? 0);
 
       document.querySelectorAll("#clipButtons button").forEach((b, i) => b.classList.toggle("active", i === idx));
       document.getElementById("clipSubtitle").textContent = `${clip.title} (${clip.event_date})`;
       document.getElementById("timelineLegend").textContent = abstainedCount > 0
-        ? `${flatClaims.length} verified claims (${abstainedCount} inconclusive omitted)`
+        ? `${flatClaims.length} verified claims (${abstainedCount} inconclusive hidden)`
         : `${flatClaims.length} verified claims`;
+
+      const startS = Number(clip.clip_start_s ?? 0);
+      const endS = Math.max(startS + 1, Number(clip.clip_end_s ?? (startS + 100)));
+      document.getElementById("axisStart").textContent = fmtTime(startS);
+      document.getElementById("axisMid").textContent = fmtTime((startS + endS) / 2);
+      document.getElementById("axisEnd").textContent = fmtTime(endS);
+
+      updateLangPill(clip);
       buildTranscriptDom(clip);
       if (ytPlayer && ytReady && clip.youtube_id && typeof ytPlayer.cueVideoById === "function") {
         ytPlayer.cueVideoById({ videoId: clip.youtube_id, startSeconds: Math.floor(clip.clip_start_s || 0) });
       }
       renderUI();
+    }
+
+    /* ---------------- MODEL & TELEMETRY INSPECTOR ---------------- */
+    function computeTelemetryStats(clips) {
+      let turnsTotal = 0, skipTurns = 0, checkTurns = 0;
+      let pledgesFiltered = 0;
+      let totalVerifs = 0, shownVerifs = 0, refuted = 0, supported = 0, conflicting = 0, unv = 0;
+      let exactVerifs = 0, wcClean = 0;
+      let consultedUrls = 0, keptUniqueSources = 0, firecrawlScrapes = 0, tavilySnippets = 0, queryCount = 0;
+      let triageMsSum = 0, verifyMsSum = 0, wcMsSum = 0, retrievalMsSum = 0;
+      let wcCalls = 0;
+      const domainCounts = {};
+      const rows = [];
+
+      clips.forEach(c => {
+        (c.turns || []).forEach(item => {
+          const t = item.turn || {};
+          turnsTotal += 1;
+          triageMsSum += Number(item.triage_ms || 0);
+          pledgesFiltered += (item.filtered_pledges || []).length;
+          if (item.action === "CHECK") {
+            checkTurns += 1;
+          } else {
+            skipTurns += 1;
+          }
+          if (Number(item.whitecircle_ms || 0) > 0) wcMsSum += Number(item.whitecircle_ms || 0);
+
+          (item.verifications || []).forEach(v => {
+            totalVerifs += 1;
+            const vf = v.verification || {};
+            const vd = vf.verdict || "UNVERIFIABLE";
+            if (vd === "REFUTED") refuted += 1;
+            else if (vd === "SUPPORTED") supported += 1;
+            else if (vd === "CONFLICTING") conflicting += 1;
+            else unv += 1;
+
+            if (vd !== "UNVERIFIABLE") shownVerifs += 1;
+            if (v.all_quotes_byte_exact) exactVerifs += 1;
+            if (v.whitecircle_flagged === false) wcClean += 1;
+            if (v.whitecircle_flagged !== null && v.whitecircle_flagged !== undefined) wcCalls += 1;
+
+            verifyMsSum += Number(v.verify_ms || 0);
+            retrievalMsSum += Number(v.retrieval_ms || 0);
+
+            const srcs = v.retrieved_sources || [];
+            const citedIds = new Set((v.annotated_evidence || []).map(e => e.source_id));
+            consultedUrls += srcs.length;
+            keptUniqueSources += citedIds.size;
+            const queries = (v.claim && v.claim.search_queries) || [];
+            queryCount += Math.max(1, Math.min(3, queries.length || 2));
+
+            srcs.forEach(s => {
+              if (s.retrieval_backend === "firecrawl") firecrawlScrapes += 1;
+              else tavilySnippets += 1;
+              const h = hostFromUrl(s.url);
+              if (h && citedIds.has(s.source_id)) domainCounts[h] = (domainCounts[h] || 0) + 1;
+            });
+
+            rows.push({
+              clipTitle: CLIP_LABELS[c.clip_id] || c.clip_id,
+              timestamp: t.timestamp || "00:00",
+              speaker: t.speaker || "",
+              verdict: vd,
+              claim: (v.claim || {}).atomic_claim || "",
+              queries,
+              verifyMs: Number(v.verify_ms || 0),
+              retrievalMs: Number(v.retrieval_ms || 0),
+              srcs,
+              citedIds,
+            });
+          });
+        });
+      });
+
+      const totalGpuSec = (triageMsSum + verifyMsSum) / 1000;
+      const gpuCost = totalGpuSec * RATE_H200_PER_SEC;
+      const tavilyCost = queryCount * RATE_TAVILY_PER_QUERY;
+      const firecrawlCost = firecrawlScrapes * RATE_FIRECRAWL_SCRAPE;
+      const wcCost = wcCalls * RATE_WHITECIRCLE_CHK;
+      const totalCost = gpuCost + tavilyCost + firecrawlCost + wcCost;
+      const savedBySkip = skipTurns * ((2 * RATE_TAVILY_PER_QUERY) + (3 * RATE_FIRECRAWL_SCRAPE));
+
+      return {
+        clipCount: clips.length,
+        turnsTotal, skipTurns, checkTurns, pledgesFiltered,
+        totalVerifs, shownVerifs, refuted, supported, conflicting, unv,
+        exactVerifs, wcClean, wcCalls,
+        consultedUrls, keptUniqueSources, firecrawlScrapes, tavilySnippets, queryCount,
+        meanTriageMs: triageMsSum / Math.max(1, turnsTotal),
+        meanVerifyMs: verifyMsSum / Math.max(1, totalVerifs),
+        meanRetrievalMs: retrievalMsSum / Math.max(1, totalVerifs),
+        meanWcMs: wcMsSum / Math.max(1, checkTurns),
+        totalGpuSec, gpuCost, tavilyCost, firecrawlCost, wcCost, totalCost, savedBySkip,
+        topDomains: Object.entries(domainCounts).sort((a, b) => b[1] - a[1]).slice(0, 8),
+        rows,
+      };
+    }
+
+    function renderTelemetryView() {
+      const host = document.getElementById("techView");
+      if (!videoBundle || !videoBundle.clips) {
+        host.innerHTML = `<div class="tech-card">Trace not loaded yet.</div>`;
+        return;
+      }
+      const selectedClips = telemetryScope === "all"
+        ? videoBundle.clips
+        : videoBundle.clips.filter(c => c.clip_id === telemetryScope);
+      const st = computeTelemetryStats(selectedClips.length ? selectedClips : videoBundle.clips);
+
+      const scopeBtns = [
+        `<button class="clip-btn ${telemetryScope === "all" ? "active" : ""}" data-scope="all">All ${videoBundle.clips.length} Broadcasts</button>`,
+        ...videoBundle.clips.map(c =>
+          `<button class="clip-btn ${telemetryScope === c.clip_id ? "active" : ""}" data-scope="${esc(c.clip_id)}">${esc(CLIP_LABELS[c.clip_id] || c.clip_id)}</button>`
+        ),
+      ].join("");
+
+      const retentionPct = st.consultedUrls ? Math.round((st.keptUniqueSources / st.consultedUrls) * 100) : 0;
+      const skipSavingsPct = st.turnsTotal ? Math.round((st.skipTurns / st.turnsTotal) * 100) : 0;
+      const exactPct = st.totalVerifs ? ((st.exactVerifs / st.totalVerifs) * 100).toFixed(1) : "0.0";
+      const wcPct = st.totalVerifs ? ((st.wcClean / st.totalVerifs) * 100).toFixed(1) : "0.0";
+      const costPerClaim = st.totalVerifs ? (st.totalCost / st.totalVerifs) : 0;
+      const projOneHour = (40 * costPerClaim) + (60 * RATE_WHISPER_PER_MIN);
+
+      const maxLat = Math.max(1, st.meanRetrievalMs, st.meanVerifyMs, st.meanTriageMs, st.meanWcMs);
+
+      const inspectorRowsHtml = st.rows.map(r => {
+        const domTags = r.srcs.map(s => {
+          const h = hostFromUrl(s.url);
+          const kept = r.citedIds.has(s.source_id);
+          return `<div style="margin-bottom:4px;">
+            <span class="${kept ? "tag-kept" : "tag-dropped"}">${kept ? "KEPT & CITED" : "CONSULTED"}</span>
+            <strong>${esc(publisherLabel(s.url))}</strong>
+            <span style="color:var(--ink-3);">(${esc(h)} · ${esc(s.retrieval_backend || "web")}${s.published_date && s.published_date !== "unknown" ? " · " + esc(s.published_date.slice(0, 10)) : ""})</span>
+            — <a href="${esc(s.url)}" target="_blank" rel="noreferrer" style="color:var(--link);">${esc((s.title_en || s.title || "").slice(0, 85))} ↗</a>
+          </div>`;
+        }).join("");
+
+        return `
+          <tr>
+            <td style="white-space:nowrap; font-family:var(--mono); font-size:11.5px;">${esc(r.clipTitle.split("·")[0].trim())} · ${esc(r.timestamp)}</td>
+            <td><span class="verdict-stamp ${esc(r.verdict)}" style="font-size:10px; padding:2px 6px;">${esc(verdictText(r.verdict))}</span></td>
+            <td>
+              <div style="font-weight:600;">${esc(r.speaker)}: ${esc(r.claim)}</div>
+              <details style="margin-top:4px;">
+                <summary style="font-size:11.5px;">${r.srcs.length} consulted → ${r.citedIds.size} kept (${r.queries.length} queries)</summary>
+                <div style="margin-top:6px; font-size:11.5px;">
+                  <div style="color:var(--ink-2); margin-bottom:6px;"><strong>Queries:</strong> ${r.queries.map(q => `<code>${esc(q)}</code>`).join(" · ")}</div>
+                  ${domTags}
+                </div>
+              </details>
+            </td>
+            <td style="white-space:nowrap; font-family:var(--mono); font-size:11.5px;">${(r.verifyMs / 1000).toFixed(2)}s GPU<br/>${(r.retrievalMs / 1000).toFixed(1)}s I/O</td>
+          </tr>
+        `;
+      }).join("");
+
+      host.innerHTML = `
+        <div class="tech-toolbar">
+          <h2 class="tech-title">Architecture, Latency &amp; Source Telemetry</h2>
+          <div class="clip-switcher" id="telemetryScopeBar">${scopeBtns}</div>
+        </div>
+
+        <div class="tech-grid">
+          <div class="tech-card">
+            <h3>Model &amp; Halo Post-Training</h3>
+            <div style="font-size:13px; color:var(--ink-2);">
+              Base model <strong><code>google/gemma-4-26B-A4B-it</code></strong> (MoE: 26B total, 4B active tokens/step) fine-tuned via <strong>Halo Stage-1 SFT + Stage-2 SMPO</strong> (EP=2 LoRA, vLLM on Modal H200).
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi-box"><div class="kpi-val">0.7478 → 0.8993</div><div class="kpi-lbl">Canonical 3-seed pass rate (+15.15 pp, 341 test rows)</div></div>
+              <div class="kpi-box"><div class="kpi-val">0.9567 / 1.000</div><div class="kpi-lbl">GSM8K retention · Strict JSON Format-IF (0/341 fences)</div></div>
+            </div>
+            <div class="pipeline-flow">
+              <div class="pipe-step"><strong>1 · Stream</strong>Whisper ASR or live captions segmented into speaker turns</div>
+              <div class="pipe-step"><strong>2 · Mode 1 Triage</strong>Decides <code>SKIP</code> vs <code>CHECK</code> + atomic claim + 2–3 web queries</div>
+              <div class="pipe-step"><strong>3 · Tiered Fetch</strong>Tavily search + Firecrawl full-page scrape (1 URL/domain)</div>
+              <div class="pipe-step"><strong>4 · Mode 2 + Guard</strong>Verdict + verbatim quote check + White Circle audit</div>
+            </div>
+          </div>
+
+          <div class="tech-card">
+            <h3>Real-Time Latency Profile (${st.turnsTotal} turns · ${st.totalVerifs} claims)</h3>
+            <div style="font-size:12.5px; color:var(--ink-2); margin-bottom:10px;">
+              Why live works cleanly on speech: <strong>GPU inference takes ~1.6s–2.1s per step</strong>; nearly all wall-clock delay is external Tavily + Firecrawl web scraping during sync replay.
+            </div>
+            <div class="bar-row">
+              <div class="bar-head"><span>Mode-1 Triage (GPU on every turn)</span><strong style="font-family:var(--mono);">${st.meanTriageMs.toFixed(0)} ms</strong></div>
+              <div class="bar-track"><div class="bar-fill gpu" style="width:${Math.max(4, (st.meanTriageMs / maxLat) * 100).toFixed(1)}%;"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-head"><span>Mode-2 Verification (GPU per claim)</span><strong style="font-family:var(--mono);">${st.meanVerifyMs.toFixed(0)} ms</strong></div>
+              <div class="bar-track"><div class="bar-fill gpu" style="width:${Math.max(4, (st.meanVerifyMs / maxLat) * 100).toFixed(1)}%;"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-head"><span>White Circle Policy Guard (per turn)</span><strong style="font-family:var(--mono);">${st.meanWcMs.toFixed(0)} ms</strong></div>
+              <div class="bar-track"><div class="bar-fill guard" style="width:${Math.max(3, (st.meanWcMs / maxLat) * 100).toFixed(1)}%;"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-head"><span>External Retrieval I/O (Tavily + Firecrawl per claim)</span><strong style="font-family:var(--mono);">${(st.meanRetrievalMs / 1000).toFixed(1)} s</strong></div>
+              <div class="bar-track"><div class="bar-fill io" style="width:100%;"></div></div>
+            </div>
+          </div>
+
+          <div class="tech-card">
+            <h3>Source Funnel &amp; Selection Guardrails</h3>
+            <div class="kpi-grid">
+              <div class="kpi-box"><div class="kpi-val">${st.consultedUrls} → ${st.keptUniqueSources}</div><div class="kpi-lbl">Consulted URLs → Cited Unique Sources (${retentionPct}% kept)</div></div>
+              <div class="kpi-box"><div class="kpi-val">${st.firecrawlScrapes} / ${st.tavilySnippets}</div><div class="kpi-lbl">Firecrawl full scrapes vs Tavily snippets</div></div>
+              <div class="kpi-box"><div class="kpi-val">${st.exactVerifs}/${st.totalVerifs} (${exactPct}%)</div><div class="kpi-lbl">Deterministic byte-exact quote grounding</div></div>
+              <div class="kpi-box"><div class="kpi-val">${st.wcClean}/${st.totalVerifs} (${wcPct}%)</div><div class="kpi-lbl">White Circle policy clean verifications</div></div>
+            </div>
+            <div class="rule-pills">
+              <span class="rule-pill">Skip turns filtered: ${st.skipTurns}/${st.turnsTotal} (${skipSavingsPct}%)</span>
+              <span class="rule-pill">Future pledges dropped: ${st.pledgesFiltered}</span>
+              <span class="rule-pill">Max 1 URL per root domain</span>
+              <span class="rule-pill">0 social / YouTube aggregators</span>
+              <span class="rule-pill">No gov PR self-citations</span>
+              <span class="rule-pill">Event-year freshness filter</span>
+            </div>
+          </div>
+
+          <div class="tech-card">
+            <h3>Estimated Search &amp; Compute Spend (Unit Economics)</h3>
+            <div style="font-size:12px; color:var(--ink-2);">
+              Transparent cost estimate derived from exact trace call counts and standard public API rates (not billed directly inside JSON logs).
+            </div>
+            <table class="cost-table">
+              <thead><tr><th>Component</th><th>Measured Volume</th><th>Assumed Unit Rate</th><th>Est. Spend</th></tr></thead>
+              <tbody>
+                <tr><td>Modal H200 GPU inference</td><td>${st.totalGpuSec.toFixed(1)}s compute</td><td>$${RATE_H200_PER_SEC.toFixed(4)}/s (~$3.96/hr)</td><td style="font-family:var(--mono);">$${st.gpuCost.toFixed(3)}</td></tr>
+                <tr><td>Tavily tiered queries</td><td>~${st.queryCount} search queries</td><td>$${RATE_TAVILY_PER_QUERY.toFixed(3)}/query</td><td style="font-family:var(--mono);">$${st.tavilyCost.toFixed(3)}</td></tr>
+                <tr><td>Firecrawl page scrapes</td><td>${st.firecrawlScrapes} full pages</td><td>$${RATE_FIRECRAWL_SCRAPE.toFixed(3)}/page</td><td style="font-family:var(--mono);">$${st.firecrawlCost.toFixed(3)}</td></tr>
+                <tr><td>White Circle policy audit</td><td>${st.wcCalls} API checks</td><td>$${RATE_WHITECIRCLE_CHK.toFixed(4)}/check</td><td style="font-family:var(--mono);">$${st.wcCost.toFixed(3)}</td></tr>
+                <tr><td><strong>Total across scope</strong></td><td><strong>${st.totalVerifs} claims (${st.shownVerifs} shown)</strong></td><td><strong>$${costPerClaim.toFixed(3)} / claim</strong></td><td style="font-family:var(--mono);"><strong>$${st.totalCost.toFixed(2)}</strong></td></tr>
+              </tbody>
+            </table>
+            <div style="font-size:12px; color:var(--ink-2); margin-top:10px;">
+              Mode-1 <code>SKIP</code> gating avoided retrieval on ${st.skipTurns} banter/procedural turns (~<strong>$${st.savedBySkip.toFixed(2)}</strong> saved). A live 60-min debate (~40 claims + Whisper $0.006/min) costs ~<strong>$${projOneHour.toFixed(2)}</strong> total.
+            </div>
+          </div>
+        </div>
+
+        <div class="tech-card">
+          <h3>Per-Claim Retrieval &amp; Source Selection Log (${st.rows.length} claims inspected)</h3>
+          <div style="font-size:12.5px; color:var(--ink-2); margin-bottom:10px;">
+            Expand any claim to compare all retrieved candidate URLs against the subset that survived domain deduplication, freshness checks, and verbatim grounding.
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="inspector-table">
+              <thead><tr><th>Clip · Time</th><th>Verdict</th><th>Claim &amp; Retrieved vs Kept Sources</th><th>Latency</th></tr></thead>
+              <tbody>${inspectorRowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.querySelectorAll("#telemetryScopeBar button").forEach(btn => {
+        btn.onclick = () => {
+          telemetryScope = btn.dataset.scope || "all";
+          renderTelemetryView();
+        };
+      });
+    }
+
+    function setActiveView(view) {
+      activeView = view;
+      const isDemo = view === "demo";
+      document.getElementById("demoView").classList.toggle("hidden", !isDemo);
+      document.getElementById("techView").classList.toggle("hidden", isDemo);
+      document.getElementById("clipButtons").classList.toggle("hidden", !isDemo);
+      document.getElementById("tabBroadcast").classList.toggle("active", isDemo);
+      document.getElementById("tabTelemetry").classList.toggle("active", !isDemo);
+      if (!isDemo) {
+        stopSimClock();
+        renderTelemetryView();
+      }
     }
 
     function initBundle(data) {
@@ -996,6 +1651,28 @@
       });
       selectClip(0);
     }
+
+    // View tabs & Language toggle
+    document.getElementById("tabBroadcast").onclick = () => setActiveView("demo");
+    document.getElementById("tabTelemetry").onclick = () => setActiveView("telemetry");
+    document.getElementById("langEnBtn").onclick = () => {
+      showEnglishTranslation = true;
+      const c = getActiveClip();
+      if (c) {
+        updateLangPill(c);
+        buildTranscriptDom(c);
+        renderUI();
+      }
+    };
+    document.getElementById("langEsBtn").onclick = () => {
+      showEnglishTranslation = false;
+      const c = getActiveClip();
+      if (c) {
+        updateLangPill(c);
+        buildTranscriptDom(c);
+        renderUI();
+      }
+    };
 
     // Navigation & Track click
     document.getElementById("prevClaimBtn").onclick = () => {
@@ -1046,7 +1723,7 @@
       }
       e.target.classList.add("active");
       simTimer = setInterval(() => {
-        currentTimeSec += 1.0;
+        currentTimeSec += 15.0;
         renderUI();
         if (currentTimeSec >= Number(c.clip_end_s || 200) + 1) stopSimClock();
       }, 250);
@@ -1055,7 +1732,7 @@
     // YouTube IFrame API
     window.onYouTubeIframeAPIReady = function () {
       const clip = getActiveClip();
-      const vid = (clip && clip.youtube_id) || "4dOgWZsDB6Q";
+      const vid = (clip && clip.youtube_id) || "0ge5WDh_fho";
       const startS = Math.floor((clip && clip.clip_start_s) || 0);
       ytPlayer = new YT.Player("ytPlayerHost", {
         videoId: vid,

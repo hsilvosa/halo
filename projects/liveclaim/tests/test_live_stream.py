@@ -409,11 +409,10 @@ def test_video_demo_trace_structure_and_timestamps() -> None:
     assert trace_path.exists()
     data = json.loads(trace_path.read_text(encoding="utf-8"))
     clips = data.get("clips") or []
-    assert len(clips) == 4
+    assert len(clips) == 3
     assert [c.get("clip_id") for c in clips] == [
         "es_debate_29n_2026",
         "abc_debate_balanced_2024",
-        "senate_rfk_medicaid_2025",
         "fomc_powell_2025_03_19",
     ]
 
@@ -433,6 +432,8 @@ def test_video_demo_trace_structure_and_timestamps() -> None:
             assert float(t["start_s"]) < float(t["end_s"])
             assert float(t["start_s"]) >= prev_start
             prev_start = float(t["start_s"])
+            if cid == "es_debate_29n_2026":
+                assert str(t.get("text_en") or "").strip(), f"Missing text_en in {t['timestamp']}"
             for v in item.get("verifications") or []:
                 assert "all_quotes_byte_exact" in v
                 assert "whitecircle_flagged" in v
@@ -446,6 +447,8 @@ def test_video_demo_trace_structure_and_timestamps() -> None:
                     host = urlparse(url).netloc.lower()
                     assert not any(b in host for b in live_stream.BLOCKED_DOMAINS), f"Blocked domain leaked: {url}"
                 vf = v.get("verification") or {}
+                if cid == "es_debate_29n_2026" and vf.get("verdict") != "UNVERIFIABLE":
+                    assert str((v.get("claim") or {}).get("speaker_quote_en") or "").strip()
                 if vf.get("verdict") == "REFUTED":
                     refuted_by_clip[cid] += 1
                     assert vf.get("concise_correction")
