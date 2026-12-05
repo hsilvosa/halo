@@ -529,8 +529,9 @@
       "hacienda.gob.es": "Ministerio de Hacienda",
       "agenciatributaria.es": "Agencia Tributaria",
       "airef.es": "AIReF",
+      "poderjudicial.es": "CGPJ (Poder Judicial)",
+      "ree.es": "Red Eléctrica (REE)",
       "boe.es": "BOE",
-      "lamoncloa.gob.es": "La Moncloa",
       "congreso.es": "Congreso de los Diputados",
       "reuters.com": "Reuters",
       "apnews.com": "Associated Press",
@@ -555,8 +556,10 @@
       "elpais.com": "El País",
       "elmundo.es": "El Mundo",
       "abc.es": "ABC",
+      "lavanguardia.com": "La Vanguardia",
       "newtral.es": "Newtral",
       "maldita.es": "Maldita.es",
+      "chequeado.com": "Chequeado",
     };
 
     const OFFICIAL_DOMAINS = [
@@ -565,13 +568,13 @@
       "cbo.gov", "congress.gov", "sec.gov", "eia.gov", "ustr.gov", "who.int",
       "imf.org", "worldbank.org", "oecd.org", "ec.europa.eu", "eurostat.ec.europa.eu",
       "ecb.europa.eu", "ine.es", "bde.es", "seg-social.es", "sepe.es",
-      "hacienda.gob.es", "agenciatributaria.es", "airef.es", "boe.es",
-      "lamoncloa.gob.es", "congreso.es",
+      "hacienda.gob.es", "agenciatributaria.es", "airef.es", "poderjudicial.es",
+      "ree.es", "boe.es", "congreso.es",
     ];
 
     const CLIP_LABELS = {
-      "abc_debate_balanced_2024": "1 · US Debate",
-      "es_debate_29n_2026": "2 · Debate España",
+      "es_debate_29n_2026": "1 · Debate España (29-N)",
+      "abc_debate_balanced_2024": "2 · US Debate",
       "senate_rfk_medicaid_2025": "3 · Senate Hearing",
       "fomc_powell_2025_03_19": "4 · FOMC Briefing",
     };
@@ -579,6 +582,7 @@
     let videoBundle = null;
     let activeClipIdx = 0;
     let flatClaims = [];      // [{ turnIdx, verifIdx, startS, endS, item, verif }]
+    let abstainedCount = 0;
     let pinnedClaimIdx = null;
     let lastReaderKey = "";
     let lastTrackKey = "";
@@ -648,9 +652,15 @@
 
     function buildFlatClaims(clip) {
       const out = [];
+      let omitted = 0;
       (clip.turns || []).forEach((item, turnIdx) => {
         const t = item.turn || {};
         (item.verifications || []).forEach((verif, verifIdx) => {
+          const vd = (verif.verification || {}).verdict || "UNVERIFIABLE";
+          if (vd === "UNVERIFIABLE") {
+            omitted += 1;
+            return;
+          }
           out.push({
             turnIdx,
             verifIdx,
@@ -661,6 +671,7 @@
           });
         });
       });
+      abstainedCount = omitted;
       return out;
     }
 
@@ -702,11 +713,18 @@
       }
     }
 
+    function dotPositionPct(idx, count) {
+      if (count <= 1) return 50;
+      return 4 + (idx / (count - 1)) * 92;
+    }
+
     function renderTrack(clip, activeIdx) {
       const start = Number(clip.clip_start_s ?? 0);
       const end = Math.max(start + 1, Number(clip.clip_end_s ?? (start + 100)));
       const span = end - start;
-      const pct = Math.max(0, Math.min(100, ((currentTimeSec - start) / span) * 100));
+      const pct = activeIdx >= 0 && flatClaims.length > 1
+        ? dotPositionPct(activeIdx, flatClaims.length)
+        : Math.max(0, Math.min(100, ((currentTimeSec - start) / span) * 100));
       document.getElementById("trackFill").style.width = `${pct}%`;
 
       const trackKey = `${activeClipIdx}:${activeIdx}`;
@@ -716,11 +734,7 @@
       const dotsHost = document.getElementById("trackDots");
       dotsHost.innerHTML = "";
       flatClaims.forEach((fc, idx) => {
-        let p = ((fc.startS - start) / span) * 100;
-        if (idx > 0 && Math.abs(flatClaims[idx - 1].startS - fc.startS) < 1.0) {
-          p += 2.2;
-        }
-        p = Math.max(2, Math.min(98, p));
+        const p = dotPositionPct(idx, flatClaims.length);
         const verdict = (fc.verif.verification || {}).verdict || "UNVERIFIABLE";
         const btn = document.createElement("button");
         btn.className = `dot ${esc(verdict)} ${idx === activeIdx ? "selected" : ""}`;
@@ -877,10 +891,11 @@
       (clip.turns || []).forEach((item, idx) => {
         const t = item.turn || {};
         const s0 = Number(t.start_s ?? 0);
-        const isSkip = item.action !== "CHECK" || !(item.verifications || []).length;
-        let badgeHtml = `<span style="font-size:11px; color:var(--ink-3);">skipped</span>`;
+        const actionable = (item.verifications || []).filter(v => (v.verification || {}).verdict !== "UNVERIFIABLE");
+        const isSkip = item.action !== "CHECK" || !actionable.length;
+        let badgeHtml = `<span style="font-size:11px; color:var(--ink-3);">${item.action === "CHECK" ? "inconclusive" : "skipped"}</span>`;
         if (!isSkip) {
-          const verdicts = item.verifications.map(v => verdictText((v.verification || {}).verdict));
+          const verdicts = actionable.map(v => verdictText((v.verification || {}).verdict));
           badgeHtml = `<span style="font-size:11px; font-weight:600; color:var(--ink-2);">${esc(verdicts.join(" · "))}</span>`;
         }
 
@@ -957,6 +972,9 @@
 
       document.querySelectorAll("#clipButtons button").forEach((b, i) => b.classList.toggle("active", i === idx));
       document.getElementById("clipSubtitle").textContent = `${clip.title} (${clip.event_date})`;
+      document.getElementById("timelineLegend").textContent = abstainedCount > 0
+        ? `${flatClaims.length} verified claims (${abstainedCount} inconclusive omitted)`
+        : `${flatClaims.length} verified claims`;
       buildTranscriptDom(clip);
       if (ytPlayer && ytReady && clip.youtube_id && typeof ytPlayer.cueVideoById === "function") {
         ytPlayer.cueVideoById({ videoId: clip.youtube_id, startSeconds: Math.floor(clip.clip_start_s || 0) });

@@ -89,8 +89,9 @@ PRIMARY_DATA_DOMAINS: list[str] = [
     "hacienda.gob.es",
     "agenciatributaria.es",
     "airef.es",
+    "poderjudicial.es",
+    "ree.es",
     "boe.es",
-    "lamoncloa.gob.es",
     "congreso.es",
 ]
 
@@ -118,8 +119,10 @@ WIRE_AND_RESEARCH_DOMAINS: list[str] = [
     "elpais.com",
     "elmundo.es",
     "abc.es",
+    "lavanguardia.com",
     "newtral.es",
     "maldita.es",
+    "chequeado.com",
 ]
 
 AUTHORITATIVE_DOMAINS: list[str] = PRIMARY_DATA_DOMAINS + WIRE_AND_RESEARCH_DOMAINS
@@ -350,12 +353,93 @@ def _extract_relevant_excerpt(text: str, query_text: str, max_chars: int = 2500)
     return text[best_start : best_start + max_chars]
 
 
+_FUTURE_PLEDGE_RE = re.compile(
+    r"\b(?:goal is to|aims? to|plans? to|intends? to|promises? to|pledges? to|wants? to|proposes? to|"
+    r"characterizes\b.*\bas\b|by 203[0-9]|en 203[0-9]|"
+    r"nuestra apuesta|nuestro objetivo|mi compromiso|voy a|vamos a|queremos|pretendemos|prometemos|aspiraci[oó]n)\b",
+    re.IGNORECASE,
+)
+
+_ES_CUE_RE = re.compile(
+    r"[áéíóúñ¿¡]|\b(?:millones|viviendas|euros|impuestos|españa|gobierno|paro|salarios|electricidad|ferroviario|violadores|ley)\b",
+    re.IGNORECASE,
+)
+
+_ES_STOPWORDS = {
+    "el", "la", "los", "las", "un", "una", "unos", "unas", "de", "del", "en", "con", "por", "para",
+    "que", "se", "su", "sus", "este", "esta", "estos", "estas", "más", "mas", "han", "hemos", "ha",
+    "hay", "son", "fue", "es", "al", "lo", "como", "pero", "si", "no", "usted", "señor", "hoy",
+}
+
+
+def _is_future_pledge_or_goal(claim_text: str, speaker_quote: str = "") -> bool:
+    """Filter out future promises, aspirations, and subjective characterizations."""
+    return bool(_FUTURE_PLEDGE_RE.search(claim_text) or _FUTURE_PLEDGE_RE.search(speaker_quote))
+
+
+def _is_spanish_text(text: str) -> bool:
+    return bool(_ES_CUE_RE.search(text or ""))
+
+
+def _is_stale_for_event(url: str, title: str, event_date: str, claim_text: str = "") -> bool:
+    """Reject outdated multi-year-old URLs/titles (e.g., 2021-2023 articles on a 2026 claim)."""
+    m_ev = re.match(r"^(20\d{2})", (event_date or "").strip())
+    if not m_ev:
+        return False
+    ev_year = int(m_ev.group(1))
+    if ev_year < 2025:
+        return False
+    years = [int(y) for y in re.findall(r"\b(20(?:1\d|2[0-9]))\b", f"{url} {title}")]
+    if not years:
+        return False
+    newest = max(years)
+    if newest <= ev_year - 2 and str(newest) not in (claim_text or ""):
+        return True
+    return False
+
+
+def _build_retrieval_queries(
+    claim_text: str,
+    speaker_quote: str,
+    speaker: str,
+    model_queries: list[str],
+    event_date: str,
+) -> list[str]:
+    """Ensure native Spanish queries and event_year context are included when needed."""
+    m_ev = re.match(r"^(20\d{2})", (event_date or "").strip())
+    ev_year = m_ev.group(1) if m_ev else ""
+    out: list[str] = []
+
+    if _is_spanish_text(speaker_quote):
+        surname = (speaker or "").strip().split()[-1] if (speaker or "").strip() else ""
+        toks = [
+            tok
+            for tok in re.findall(r"[A-Za-zÁÉÍÓÚÑáéíóúñ0-9,.%]+", speaker_quote or "")
+            if len(tok) >= 2 and tok.lower() not in _ES_STOPWORDS
+        ]
+        native_parts = ([surname] if surname else []) + toks[:10] + ([ev_year] if ev_year else [])
+        native_q = clean_ws(" ".join(native_parts))
+        if native_q:
+            out.append(native_q)
+
+    for q in model_queries:
+        qc = clean_ws(q)
+        if not qc:
+            continue
+        if ev_year and not re.search(r"\b20\d{2}\b", qc):
+            qc = f"{qc} {ev_year}"
+        if qc not in out:
+            out.append(qc)
+    return out or ([claim_text] if claim_text else [])
+
+
 def _retrieve_claim_sources(
     queries: list[str],
     tavily_key: str,
     firecrawl_key: str,
     *,
     claim_text: str = "",
+    event_date: str = "",
     max_urls: int = 4,
     max_chars_per_source: int = 2500,
 ) -> list[dict[str, Any]]:
@@ -368,10 +452,13 @@ def _retrieve_claim_sources(
             if len(candidates) >= cap:
                 break
             url = (res.get("url") or "").strip()
+            title = (res.get("title") or "").strip()
             rdom = _root_domain(url)
             if not url or not rdom or url in seen_urls or rdom in seen_domains:
                 continue
             if _url_matches_domain(url, BLOCKED_DOMAINS):
+                continue
+            if event_date and _is_stale_for_event(url, title, event_date, claim_text):
                 continue
             seen_urls.add(url)
             seen_domains.add(rdom)
@@ -503,15 +590,33 @@ def run_turn_pipeline(
     wc_ms_total = 0.0
     any_wc_flagged: bool | None = None
     verifications: list[dict[str, Any]] = []
+    filtered_pledges: list[str] = []
 
     for c_idx, claim_obj in enumerate(claims[:4]):
         raw_claim = str(claim_obj.get("atomic_claim") or "")
+        speaker_quote = str(claim_obj.get("speaker_quote") or turn.get("text", ""))
         norm_claim = _strip_speaker_attribution(raw_claim)
+        if _is_future_pledge_or_goal(norm_claim, speaker_quote):
+            filtered_pledges.append(norm_claim)
+            continue
         if norm_claim != raw_claim:
             claim_obj = {**claim_obj, "raw_atomic_claim": raw_claim, "atomic_claim": norm_claim}
-        queries = list(claim_obj.get("search_queries") or [norm_claim])
+        raw_queries = list(claim_obj.get("search_queries") or [norm_claim])
+        queries = _build_retrieval_queries(
+            norm_claim,
+            speaker_quote,
+            str(claim_obj.get("speaker") or turn.get("speaker") or ""),
+            raw_queries,
+            event_date,
+        )
         t_ret0 = time.perf_counter()
-        sources = _retrieve_claim_sources(queries, tavily_key, firecrawl_key, claim_text=norm_claim)
+        sources = _retrieve_claim_sources(
+            queries,
+            tavily_key,
+            firecrawl_key,
+            claim_text=norm_claim,
+            event_date=event_date,
+        )
         ret_ms = (time.perf_counter() - t_ret0) * 1000.0
         retrieval_ms_total += ret_ms
 
@@ -519,7 +624,7 @@ def run_turn_pipeline(
         verify_msgs = build_verify_messages(
             event_date,
             event_title,
-            claim_obj.get("speaker_quote") or turn.get("text", ""),
+            speaker_quote,
             norm_claim,
             sources,
         )
@@ -603,6 +708,7 @@ def run_turn_pipeline(
     base_result.update(
         {
             "verifications": verifications,
+            "filtered_pledges": filtered_pledges,
             "retrieval_ms": round(retrieval_ms_total, 2),
             "verify_ms": round(verify_ms_total, 2),
             "whitecircle_ms": round(wc_ms_total, 2),

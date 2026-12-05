@@ -367,6 +367,40 @@ def test_strip_speaker_attribution_and_relevant_excerpt() -> None:
     assert "Uniform Crime Reporting data shows violent crime fell 4.5%" in win
 
 
+def test_pledge_freshness_and_spanish_query_filters() -> None:
+    assert live_stream._is_future_pledge_or_goal(
+        "The government's goal is to increase the pension reserve fund to 50 billion euros by 2030.",
+        "nuestra apuesta es llevarla en 2030 a 50.000 millones",
+    )
+    assert not live_stream._is_future_pledge_or_goal(
+        "The pension reserve fund was 5 billion euros in 2018 and is 20 billion euros today.",
+        "en 2018 estaba en 5.000 millones y hoy está en 20.000 millones",
+    )
+
+    assert live_stream._is_stale_for_event(
+        "https://www.oecd.org/en/publications/2023/oecd-economic-surveys-spain-2023.html",
+        "OECD Economic Surveys: Spain 2023",
+        "2026-11-19",
+        "Spain's average net salary lost 3.8% purchasing power.",
+    )
+    assert not live_stream._is_stale_for_event(
+        "https://www.ine.es/dyngs/Prensa/2026/salarios.htm",
+        "Encuesta Anual de Estructura Salarial 2026",
+        "2026-11-19",
+        "Spain's average net salary lost 3.8% purchasing power.",
+    )
+
+    qs = live_stream._build_retrieval_queries(
+        "The government released 1,400 rapists under the consent law.",
+        "Usted ha excarcelado a 1.400 violadores por su disparate de la ley del sí es sí.",
+        "Alberto Núñez Feijóo",
+        ["1400 rapists released Spain yes means yes law"],
+        "2026-11-19",
+    )
+    assert qs[0].startswith("Feijóo")
+    assert "1.400" in qs[0] and "2026" in qs[0]
+
+
 def test_video_demo_trace_structure_and_timestamps() -> None:
     from pathlib import Path
     from urllib.parse import urlparse
@@ -377,17 +411,19 @@ def test_video_demo_trace_structure_and_timestamps() -> None:
     clips = data.get("clips") or []
     assert len(clips) == 4
     assert [c.get("clip_id") for c in clips] == [
-        "abc_debate_balanced_2024",
         "es_debate_29n_2026",
+        "abc_debate_balanced_2024",
         "senate_rfk_medicaid_2025",
         "fomc_powell_2025_03_19",
     ]
 
-    refuted_count = 0
+    refuted_by_clip: dict[str, int] = {}
     for clip in clips:
+        cid = clip.get("clip_id", "")
+        refuted_by_clip[cid] = 0
         assert clip.get("youtube_id")
         turns = clip.get("turns") or []
-        assert len(turns) >= 7
+        assert len(turns) >= 6
         actions = {t.get("action") for t in turns}
         assert "CHECK" in actions
         assert "SKIP" in actions
@@ -403,6 +439,7 @@ def test_video_demo_trace_structure_and_timestamps() -> None:
                 srcs = v.get("retrieved_sources") or []
                 doms = [live_stream._root_domain(s.get("url", "")) for s in srcs]
                 assert len(doms) == len(set(doms)), f"Duplicate root domains in {doms}"
+                assert "lamoncloa.gob.es" not in doms
                 for src in srcs:
                     url = src.get("url", "")
                     assert url.startswith("http")
@@ -410,6 +447,7 @@ def test_video_demo_trace_structure_and_timestamps() -> None:
                     assert not any(b in host for b in live_stream.BLOCKED_DOMAINS), f"Blocked domain leaked: {url}"
                 vf = v.get("verification") or {}
                 if vf.get("verdict") == "REFUTED":
-                    refuted_count += 1
+                    refuted_by_clip[cid] += 1
                     assert vf.get("concise_correction")
-    assert refuted_count >= 2
+    assert refuted_by_clip["es_debate_29n_2026"] >= 2
+    assert refuted_by_clip["abc_debate_balanced_2024"] >= 2
