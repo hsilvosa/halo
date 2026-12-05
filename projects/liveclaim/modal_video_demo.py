@@ -63,9 +63,10 @@ VIDEO_CLIPS: list[dict[str, Any]] = [
         "title": "Debate 29-N España — Feijóo vs. Sánchez (Debate Completo)",
         "channel": "Diario ABC",
         "event_date": "2026-11-19",
+        "allow_same_day_official": False,
         "youtube_id": "0ge5WDh_fho",
         "clip_start_s": 618,
-        "clip_end_s": 4385,
+        "clip_end_s": 5290,
         "split_note": "Debate electoral completo en español (fuera de entrenamiento y test).",
         "turns": [
             {
@@ -139,11 +140,18 @@ VIDEO_CLIPS: list[dict[str, Any]] = [
                 "text": "Hemos aumentado el presupuesto en mantenimiento y en inversión en el sistema ferroviario por 19.000 millones de euros en seguridad de alta velocidad.",
             },
             {
-                "timestamp": "50:39",
-                "start_s": 3039.22,
-                "end_s": 3088.53,
-                "speaker": "Alberto Núñez Feijóo",
-                "text": "Se incrementan los descarrilamientos un 50%, y el 70% de los muertos en alta velocidad en el mundo es suyo. Usted ha bajado un 13% el mantenimiento.",
+                "timestamp": "53:24",
+                "start_s": 3204.33,
+                "end_s": 3220.63,
+                "speaker": "Pedro Sánchez",
+                "text": "2.600 millones de euros estamos destinando a las becas de nuestros estudiantes, más de 400.000 plazas creadas para la formación profesional en nuestro país. Y en sanidad hemos aumentado en 18.000 millones de euros el presupuesto en sanidad.",
+            },
+            {
+                "timestamp": "58:09",
+                "start_s": 3489.43,
+                "end_s": 3506.03,
+                "speaker": "Moderador (RTVE)",
+                "text": "Es un dato del último Eurobarómetro que indica que nueve de cada diez españoles consideran que la corrupción está extendida en nuestro país.",
             },
             {
                 "timestamp": "72:44",
@@ -152,6 +160,20 @@ VIDEO_CLIPS: list[dict[str, Any]] = [
                 "speaker": "Alberto Núñez Feijóo",
                 "text": "Usted ha excarcelado a 1.400 violadores y gentes que han cometido abusos sexuales por su disparate de la ley del sí es sí.",
             },
+            {
+                "timestamp": "86:56",
+                "start_s": 5216.25,
+                "end_s": 5232.45,
+                "speaker": "Alberto Núñez Feijóo",
+                "text": "¿Sabe cuánta gente ha entrado de forma irregular en España desde que usted es presidente? 400.000 más 100.000 en Ceuta. ¿Sabe cuánto ha entrado los 7 años anteriores antes de que usted fuera presidente? 95.000.",
+            },
+            {
+                "timestamp": "87:48",
+                "start_s": 5268.55,
+                "end_s": 5286.15,
+                "speaker": "Pedro Sánchez",
+                "text": "Este gobierno ha reducido la migración irregular en un 21% desde el año 2018. Incluso con el repunte que estamos sufriendo ahora mismo en Canarias, siguen muy lejos de los máximos históricos que tuvimos en el año 2024, un 39% por debajo de ese pico registrado.",
+            },
         ],
     },
     {
@@ -159,6 +181,7 @@ VIDEO_CLIPS: list[dict[str, Any]] = [
         "title": "US Presidential Debate — Harris vs. Trump (Full Broadcast Highlights)",
         "channel": "ABC News",
         "event_date": "2024-09-10",
+        "allow_same_day_official": False,
         "youtube_id": "4dOgWZsDB6Q",
         "clip_start_s": 304,
         "clip_end_s": 4566,
@@ -255,6 +278,7 @@ VIDEO_CLIPS: list[dict[str, Any]] = [
         "title": "FOMC Press Conference — GDP, Jobs & Inflation",
         "channel": "Federal Reserve",
         "event_date": "2025-03-19",
+        "allow_same_day_official": True,
         "youtube_id": "zmfyoadWHME",
         "clip_start_s": 11,
         "clip_end_s": 226,
@@ -418,7 +442,7 @@ def run_video_demo(
     os.chdir("/workspace")
     sys.path.insert(0, "/workspace")
 
-    from projects.liveclaim.live_stream import run_turn_pipeline
+    from projects.liveclaim.live_stream import _causal_cutoff_date, run_turn_pipeline
 
     log_dir = Path("/mnt/halo/evals/liveclaim/video_demo")
     log_dir.mkdir(parents=True, exist_ok=True)
@@ -467,17 +491,24 @@ def run_video_demo(
                     wc_key=wc_key,
                     wc_env_id=wc_env_id,
                     wc_region=wc_region,
+                    allow_same_day_official=bool(clip.get("allow_same_day_official", False)),
                 )
                 res["clip_id"] = clip["clip_id"]
                 clip_turns.append(res)
                 ctx.append(turn)
 
+            cutoff_date = _causal_cutoff_date(
+                clip["event_date"],
+                allow_same_day=bool(clip.get("allow_same_day_official", False)),
+            )
             clips_out.append(
                 {
                     "clip_id": clip["clip_id"],
                     "title": clip["title"],
                     "channel": clip["channel"],
                     "event_date": clip["event_date"],
+                    "causal_cutoff_date": cutoff_date,
+                    "allow_same_day_official": bool(clip.get("allow_same_day_official", False)),
                     "youtube_id": clip["youtube_id"],
                     "clip_start_s": clip["clip_start_s"],
                     "clip_end_s": clip["clip_end_s"],

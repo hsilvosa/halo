@@ -394,11 +394,91 @@ def test_pledge_freshness_and_spanish_query_filters() -> None:
         "The government released 1,400 rapists under the consent law.",
         "Usted ha excarcelado a 1.400 violadores por su disparate de la ley del sí es sí.",
         "Alberto Núñez Feijóo",
-        ["1400 rapists released Spain yes means yes law"],
+        ["Feijóo debate fact check 1400 rapists released Spain yes means yes law"],
         "2026-11-19",
     )
-    assert qs[0].startswith("Feijóo")
+    assert "Feijóo" not in qs[0]
+    assert "debate" not in " ".join(qs).lower()
+    assert "fact check" not in " ".join(qs).lower()
     assert "1.400" in qs[0] and "2026" in qs[0]
+
+
+def test_causal_anti_leakage_blocks_post_event_and_debate_recaps(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert live_stream._extract_iso_date("2026-11-19T23:17:20+01:00") == "2026-11-19"
+    assert live_stream._extract_iso_date("https://www.abc.es/espana/20260102200841-nt.html") == "2026-01-02"
+    assert live_stream._causal_cutoff_date("2026-11-19", allow_same_day=False) == "2026-11-18"
+    assert live_stream._causal_cutoff_date("2025-03-19", allow_same_day=True) == "2025-03-19"
+
+    # Rejects post-debate fact-check recap even on same day
+    assert live_stream._is_post_event_or_recap(
+        "https://elpais.com/espana/elecciones-generales/2026-11-19/mentiras-y-medias-verdades-del-debate-cara-a-cara.html",
+        "Mentiras y medias verdades del debate cara a cara",
+        "2026-11-19",
+        "2026-11-19T23:17:20+01:00",
+    )
+    # Rejects post-event FOMC release coverage (9 days later)
+    assert live_stream._is_post_event_or_recap(
+        "https://www.cnbc.com/2025/03/28/pce-inflation-february-2025-.html",
+        "PCE inflation February 2025",
+        "2025-03-19",
+        "2025-03-28T12:33:18+0000",
+        allow_same_day_official=True,
+    )
+    # Allows same-day Fed press release when allow_same_day_official=True
+    assert not live_stream._is_post_event_or_recap(
+        "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250319a.htm",
+        "Federal Reserve issues FOMC statement",
+        "2025-03-19",
+        "2025-03-19T18:00:00Z",
+        allow_same_day_official=True,
+    )
+    # Allows 2023 CGPJ official judicial report for Ley del solo sí es sí
+    assert not live_stream._is_stale_for_event(
+        "https://www.poderjudicial.es/cgpj/es/Poder-Judicial/los-tribunales-126-excarcelaciones",
+        "El CGPJ registra 126 excarcelaciones por la ley del solo sí es sí",
+        "2026-11-19",
+        "Under the Ley del sí es sí law, 1,400 rapists were released.",
+    )
+
+    seen_end_dates: list[str | None] = []
+
+    def fake_tavily(query, key, max_results=4, **kwargs):
+        seen_end_dates.append(kwargs.get("end_date"))
+        if kwargs.get("include_domains") == live_stream.PRIMARY_DATA_DOMAINS:
+            return [
+                {"url": "https://www.ine.es/prensa/vivienda_20260910.htm", "title": "Estadística de Vivienda 2026", "content": "ok"},
+                {"url": "https://www.bde.es/f/webbe/post_event_20261120.pdf", "title": "Post debate note", "content": "late"},
+            ]
+        return [
+            {"url": "https://elpais.com/espana/2026-11-19/cara-a-cara-verificaciones.html", "title": "Verificaciones del cara a cara", "content": "recap"},
+            {"url": "https://elpais.com/economia/2026-09-15/viviendas-espana.html", "title": "España finaliza 719.602 viviendas", "content": "pre-event"},
+        ]
+
+    # Second official URL looks clean by URL/title until Firecrawl returns post-event publishedTime
+    def fake_scrape(url, key):
+        if "post_event" in url:
+            return "Post event text", "2026-11-20T10:00:00Z"
+        return f"Valid pre-event content for {url}", "2026-09-15T09:00:00Z"
+
+    monkeypatch.setattr(live_stream, "_tavily_search", fake_tavily)
+    monkeypatch.setattr(live_stream, "_firecrawl_scrape", fake_scrape)
+
+    srcs = live_stream._retrieve_claim_sources(
+        ["España viviendas construidas 2026"],
+        "tvly",
+        "fc",
+        claim_text="719,602 homes built",
+        event_date="2026-11-19",
+        allow_same_day_official=False,
+    )
+    assert all(ed == "2026-11-18" for ed in seen_end_dates)
+    assert [s["url"] for s in srcs] == [
+        "https://www.ine.es/prensa/vivienda_20260910.htm",
+        "https://elpais.com/economia/2026-09-15/viviendas-espana.html",
+    ]
+    assert [s["source_id"] for s in srcs] == ["S1", "S2"]
 
 
 def test_video_demo_trace_structure_and_timestamps() -> None:
