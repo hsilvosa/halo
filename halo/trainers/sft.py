@@ -180,10 +180,11 @@ class DistributedSFTTrainer(DistributedTrainerMixin, SFTTrainer):
 
     def _add_trl_forward_inputs(self, inputs, prediction_loss_only: bool | None) -> None:
         """The forward inputs ``SFTTrainer.compute_loss`` adds: router logits where TRL weighs the aux loss and, under
-        Liger, the skip-logits verdict, token accuracy and DFT's token scaling."""
+        Liger or a family chunked-head path, the skip-logits verdict, token accuracy and DFT's token scaling."""
         if self.aux_loss_enabled:
             inputs["output_router_logits"] = True
-        if self.args.use_liger_kernel:
+        supports_skip_logits = getattr(base_transformers_model(self.model), "_halo_supports_skip_logits", False)
+        if self.args.use_liger_kernel or (supports_skip_logits and not self.LOSS_READS_LOGITS):
             inputs["skip_logits"] = (
                 self.model.training
                 or self.args.prediction_loss_only
@@ -193,6 +194,7 @@ class DistributedSFTTrainer(DistributedTrainerMixin, SFTTrainer):
                     and prediction_loss_only is not False
                 )
             )
+        if self.args.use_liger_kernel:
             inputs["return_token_accuracy"] = True
             inputs["use_token_scaling"] = self.args.loss_type == "dft"
 
