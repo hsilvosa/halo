@@ -15,7 +15,7 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## What changed and why
 
-Post-training `google/gemma-4-26B-A4B-it` with Halo (SFT + SMPO/Offline-GRPO) for real-time spoken claim triage and multi-source fact verification during live interviews, debates, and podcasts. The model operates in two deterministic strict-JSON modes: `live_triage` (separating checkable factual assertions from opinions/banter with byte-exact transcript quotes and web queries) and `live_verify` (cross-checking 2–5 retrieved Firecrawl sources to produce calibrated `SUPPORTED` / `REFUTED` / `CONFLICTING` / `UNVERIFIABLE` verdicts, temporal status, and byte-exact evidence quotes).
+Post-training `google/gemma-4-26B-A4B-it` with Halo (SFT + SMPO/Offline-GRPO) for real-time spoken claim triage and multi-source fact verification during live interviews, debates, and podcasts. The model operates in two deterministic strict-JSON modes: `live_triage` (separating checkable factual assertions from opinions/banter with byte-exact transcript quotes and web queries) and `live_verify` (cross-checking 2–5 retrieved Firecrawl sources to produce calibrated `SUPPORTED` / `REFUTED` / `CONFLICTING` / `UNVERIFIABLE` verdicts, temporal status, and byte-exact evidence quotes). Includes a video-synced broadcast chyron UI (`projects/liveclaim/demo_ui.html`, `projects/liveclaim/artifacts/video_demo_trace.json`), static Space bundle (`projects/liveclaim/space/`), and OpenAI Whisper audio/microphone streaming (`projects/liveclaim/live_stream.py`).
 
 ## Result
 

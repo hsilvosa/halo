@@ -3,14 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>LiveClaim — Real-Time Broadcast Fact-Checker</title>
+  <title>LiveClaim — Video-Synced Broadcast Fact-Checker</title>
   <style>
     :root {
-      --bg: #0c1118;
-      --panel: #131a24;
-      --border: #233043;
-      --text: #e6edf5;
-      --muted: #8ea0b5;
+      --bg: #0b1017;
+      --panel: #121923;
+      --panel-2: #0f151e;
+      --border: #233042;
+      --text: #e7eef6;
+      --muted: #8b9db3;
       --sup: #1ea672;
       --ref: #e05252;
       --cnf: #d99b26;
@@ -23,57 +24,156 @@
       font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      line-height: 1.48;
     }
     header {
-      padding: 14px 22px;
+      padding: 12px 20px;
       border-bottom: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
-      background: #101620;
+      background: #0e141d;
     }
     h1 { font-size: 16px; margin: 0; font-weight: 600; letter-spacing: 0.01em; }
-    .meta { font-size: 13px; color: var(--muted); }
-    .controls { display: flex; gap: 8px; align-items: center; }
-    button {
+    .meta { font-size: 12.5px; color: var(--muted); }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    button, .file-btn {
       background: var(--panel);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 6px 12px;
+      padding: 6px 11px;
       border-radius: 6px;
-      font-size: 13px;
+      font-size: 12.5px;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
-    button:hover { border-color: var(--accent); }
-    main {
-      display: grid;
-      grid-template-columns: 1.15fr 1fr;
-      gap: 16px;
-      padding: 18px 22px;
-      max-width: 1400px;
-      margin: 0 auto;
+    button:hover, .file-btn:hover { border-color: var(--accent); }
+    button.active {
+      background: rgba(59,130,246,0.16);
+      border-color: var(--accent);
+      color: #dbeafe;
+      font-weight: 600;
     }
-    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
-    .col {
+    button.danger {
+      background: rgba(224,82,82,0.16);
+      border-color: var(--ref);
+      color: #fecaca;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    input[type="text"], input[type="file"] {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 12.5px;
+    }
+    .shell { max-width: 1460px; margin: 0 auto; padding: 14px 20px 26px; }
+    .clip-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 10px 14px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 16px;
-      min-height: 540px;
     }
-    .col h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 12px 0; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1020px) { .grid { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .panel h2 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0 0 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .video-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #05080c;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .video-wrap iframe, .video-wrap video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #000;
+    }
+    .chyron {
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      background: linear-gradient(135deg, #101824, #0d141d);
+      border-radius: 8px;
+      padding: 12px 14px;
+      min-height: 92px;
+    }
+    .chyron.idle { border-left-color: var(--unv); }
+    .chyron.SUPPORTED { border-left-color: var(--sup); }
+    .chyron.REFUTED { border-left-color: var(--ref); }
+    .chyron.CONFLICTING { border-left-color: var(--cnf); }
+    .chyron.UNVERIFIABLE { border-left-color: var(--unv); }
+    .timeline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .marker {
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .marker.reached { border-color: var(--accent); background: rgba(59,130,246,0.14); }
+    .marker.SUPPORTED { border-color: rgba(30,166,114,0.55); }
+    .marker.REFUTED { border-color: rgba(224,82,82,0.55); }
+    .marker.CONFLICTING { border-color: rgba(217,155,38,0.55); }
+    .feed-scroll { max-height: 360px; overflow-y: auto; padding-right: 4px; }
     .turn {
       border-left: 3px solid var(--border);
-      padding: 8px 12px;
-      margin-bottom: 10px;
-      background: rgba(255,255,255,0.02);
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      background: rgba(255,255,255,0.015);
       border-radius: 0 6px 6px 0;
+      cursor: pointer;
+      transition: background 0.15s ease;
     }
+    .turn:hover { background: rgba(255,255,255,0.04); }
     .turn.check { border-left-color: var(--accent); }
-    .turn-head { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; margin-bottom: 4px; }
+    .turn.active-now { background: rgba(59,130,246,0.13); border-left-color: #60a5fa; }
+    .turn.skip-muted { opacity: 0.72; }
+    .turn-head { font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; margin-bottom: 3px; gap: 6px; }
     .pill {
       display: inline-block;
       font-size: 11px;
@@ -88,56 +188,194 @@
     .pill.REFUTED { color: #fca5a5; border-color: var(--ref); }
     .pill.CONFLICTING { color: #fcd34d; border-color: var(--cnf); }
     .pill.UNVERIFIABLE { color: #cbd5e1; border-color: var(--unv); }
-    mark.quoted { background: rgba(59,130,246,0.22); color: var(--text); padding: 0 2px; border-radius: 3px; }
+    mark.quoted { background: rgba(59,130,246,0.24); color: var(--text); padding: 0 2px; border-radius: 3px; }
     .card {
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 12px;
-      margin-bottom: 12px;
-      background: rgba(0,0,0,0.18);
+      padding: 11px;
+      margin-bottom: 10px;
+      background: rgba(0,0,0,0.22);
     }
-    .card-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
-    .claim-txt { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+    .card-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+    .claim-txt { font-weight: 600; font-size: 13.5px; margin-bottom: 6px; }
     .quote-box {
-      font-size: 12.5px;
+      font-size: 12px;
       color: #cbd5e1;
       border-left: 2px solid var(--accent);
       padding-left: 8px;
-      margin: 6px 0;
+      margin: 5px 0;
     }
-    .telemetry { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .telemetry { font-size: 12px; color: var(--muted); margin-top: 6px; }
     a { color: #93c5fd; text-decoration: none; font-size: 12px; }
     a:hover { text-decoration: underline; }
+    .hidden { display: none !important; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--unv); }
+    .status-dot.ok { background: var(--sup); }
   </style>
 </head>
 <body>
   <header>
     <div>
       <h1>LiveClaim Broadcast Chyron</h1>
-      <div class="meta" id="metaLine">Loading trace...</div>
+      <div class="meta" id="metaLine">Loading broadcast trace...</div>
     </div>
-    <div class="controls">
-      <button id="playBtn">Play Replay</button>
-      <button id="showAllBtn">Show All</button>
-      <label class="meta">Load trace JSON: <input type="file" id="fileInput" accept=".json" /></label>
+    <div class="tabs">
+      <button id="tabYoutube" class="active">YouTube Synced Broadcast</button>
+      <button id="tabLocalVideo">Local MP4 / Video</button>
+      <button id="tabLiveMic">Live Microphone (Whisper)</button>
+    </div>
+    <div class="row meta" id="capabilityPills">
+      <span class="pill" id="capModePill">Replay Mode</span>
     </div>
   </header>
-  <main>
-    <section class="col">
-      <h2>Live Speaker Transcript &amp; Triage</h2>
-      <div id="transcriptFeed"></div>
+
+  <div class="shell">
+    <!-- MODE 1: YOUTUBE SYNCED BROADCAST -->
+    <section id="paneYoutube">
+      <div class="clip-bar">
+        <div class="row" id="clipButtons"></div>
+        <div class="row">
+          <button id="ytPlayPauseBtn">Play / Pause</button>
+          <button id="ytRestartBtn">Restart Clip</button>
+          <button id="simPlayBtn">Simulated Clock Replay</button>
+          <button id="toggleShowAllBtn">Show All Claims</button>
+          <span class="pill" id="clockBadge">00:00</span>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div>
+          <div class="panel">
+            <h2>
+              <span>Broadcast Stream</span>
+              <span id="clipSplitNote" class="meta"></span>
+            </h2>
+            <div class="video-wrap">
+              <div id="ytPlayerHost"></div>
+            </div>
+            <div id="ytFallbackNote" class="meta hidden" style="margin-top:8px;">
+              YouTube embed paused or blocked? Click <strong>Simulated Clock Replay</strong> above to run time-synced chyron playback.
+            </div>
+
+            <div class="chyron idle" id="ytChyronBox">
+              <div class="meta">Press Play on the broadcast above. LiveClaim triages every spoken turn quietly (`SKIP`) and raises byte-exact chyrons only on verifiable claims (`CHECK`).</div>
+            </div>
+
+            <div class="telemetry" style="margin-top:10px;">Jump to detected claims:</div>
+            <div class="timeline" id="ytTimeline"></div>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="panel">
+            <h2>
+              <span>Live Captions &amp; Triage Stream</span>
+              <span class="meta" id="ytTurnStats"></span>
+            </h2>
+            <div class="feed-scroll" id="ytTranscriptFeed"></div>
+          </div>
+          <div class="panel">
+            <h2>
+              <span>Verified Claim Cards</span>
+              <span class="meta" id="ytCardStats"></span>
+            </h2>
+            <div class="feed-scroll" id="ytChyronFeed"></div>
+          </div>
+        </div>
+      </div>
     </section>
-    <section class="col">
-      <h2>Verified Claim Cards</h2>
-      <div id="chyronFeed"></div>
+
+    <!-- MODE 2: LOCAL VIDEO PLAYER + WHISPER -->
+    <section id="paneLocalVideo" class="hidden">
+      <div class="clip-bar">
+        <div class="row">
+          <label class="file-btn">Choose Video (.mp4/.webm/.mp3): <input type="file" id="localMediaInput" accept="video/*,audio/*" /></label>
+          <label class="file-btn">Optional Trace JSON: <input type="file" id="localTraceInput" accept=".json" /></label>
+          <input type="text" id="localSpeakerInput" value="Speaker" placeholder="Speaker" style="width:120px;" />
+          <input type="text" id="localLangInput" placeholder="lang (auto/en)" style="width:105px;" />
+          <button id="whisperFileBtn" disabled>Transcribe &amp; Check (Whisper)</button>
+        </div>
+        <span class="meta" id="localMediaStatus">Select a local video/audio file to sync playback or run OpenAI Whisper ASR.</span>
+      </div>
+
+      <div class="grid">
+        <div class="panel">
+          <h2><span>Local Media Playback</span><span class="pill" id="localClockBadge">00:00</span></h2>
+          <div class="video-wrap">
+            <video id="localVideoEl" controls></video>
+          </div>
+          <div class="chyron idle" id="localChyronBox">
+            <div class="meta">Load a trace JSON or run Whisper transcription on clips up to 24 MB.</div>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="panel">
+            <h2><span>Synced Transcript</span></h2>
+            <div class="feed-scroll" id="localTranscriptFeed"></div>
+          </div>
+          <div class="panel">
+            <h2><span>Verification Cards</span></h2>
+            <div class="feed-scroll" id="localChyronFeed"></div>
+          </div>
+        </div>
+      </div>
     </section>
-  </main>
+
+    <!-- MODE 3: LIVE MICROPHONE -->
+    <section id="paneLiveMic" class="hidden">
+      <div class="clip-bar">
+        <div class="row">
+          <button id="micStartBtn">Start Rolling Mic (10s chunks)</button>
+          <button id="micStopBtn" disabled>Stop Mic</button>
+          <input type="text" id="micSpeakerInput" value="Live Speaker" style="width:130px;" />
+          <input type="text" id="micLangInput" value="en" placeholder="en" style="width:70px;" />
+          <span class="pill" id="micStateBadge"><span class="status-dot" id="micDot"></span> Idle</span>
+        </div>
+        <div class="meta" id="micHint">
+          Requires running via <code>python -m projects.liveclaim.live_stream --serve-ui</code> with <code>OPENAI_API_KEY</code> (plus <code>--live-api-base</code> for live model verdicts).
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="panel">
+          <h2><span>Live Whisper Transcript</span><span class="meta" id="micLatency"></span></h2>
+          <div class="feed-scroll" id="micTranscriptFeed" style="max-height:520px;"></div>
+        </div>
+        <div class="panel">
+          <h2><span>Live Verification Cards</span></h2>
+          <div class="feed-scroll" id="micChyronFeed" style="max-height:520px;"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
   <script>
-    let traceData = null;
-    let timer = null;
+    let videoBundle = null;
+    let activeClipIdx = 0;
+    let ytPlayer = null;
+    let ytReady = false;
+    let ytPollTimer = null;
+    let simTimer = null;
+    let currentTimeSec = 0;
+    let showAllMode = false;
+    let serverStatus = { has_openai_key: false, has_vllm: false, model: "liveclaim-smpo" };
+
+    let localTurns = [];
+    let micStream = null;
+    let micLoopTimer = null;
+    let micRunning = false;
+    let micOffsetSec = 0;
+    let micTurns = [];
 
     function esc(s) {
       return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
     }
 
     function highlightQuote(text, quotes) {
@@ -150,90 +388,530 @@
       return out;
     }
 
-    function renderSlice(count) {
-      if (!traceData) return;
-      const turns = (traceData.turns || []).slice(0, count);
-      const tf = document.getElementById("transcriptFeed");
-      const cf = document.getElementById("chyronFeed");
-      tf.innerHTML = "";
-      cf.innerHTML = "";
-
-      for (const item of turns) {
-        const t = item.turn || {};
-        const quotes = (item.verifications || []).map(v => v.claim && v.claim.speaker_quote).filter(Boolean);
-        const turnDiv = document.createElement("div");
-        turnDiv.className = "turn " + (item.action === "CHECK" ? "check" : "");
-        turnDiv.innerHTML = `
+    function renderTurnCardHtml(item, currentT, onActiveCheck) {
+      const t = item.turn || {};
+      const s0 = Number(t.start_s ?? 0);
+      const s1 = Number(t.end_s ?? (s0 + 10));
+      const isActive = currentT >= s0 && currentT <= s1;
+      const quotes = (item.verifications || []).map(v => v.claim && v.claim.speaker_quote).filter(Boolean);
+      const cls = ["turn", item.action === "CHECK" ? "check" : "skip-muted", isActive ? "active-now" : ""].join(" ");
+      if (isActive && onActiveCheck) onActiveCheck();
+      return {
+        cls,
+        startS: s0,
+        html: `
           <div class="turn-head">
-            <span><strong>[${esc(t.timestamp)}] ${esc(t.speaker)}</strong></span>
-            <span><span class="pill ${esc(item.action)}">${esc(item.action)}</span> · ${item.triage_ms || 0} ms</span>
+            <span><strong>[${esc(t.timestamp || fmtTime(s0))}] ${esc(t.speaker || "Speaker")}</strong></span>
+            <span><span class="pill ${esc(item.action || "SKIP")}">${esc(item.action || "TRANSCRIBED")}</span> ${item.triage_ms ? "· " + item.triage_ms + " ms" : ""}</span>
           </div>
           <div>${highlightQuote(t.text || "", quotes)}</div>
-        `;
-        tf.appendChild(turnDiv);
+        `,
+      };
+    }
 
+    function renderVerificationCardHtml(v, item) {
+      const t = item.turn || {};
+      const vf = v.verification || {};
+      const evHtml = (v.annotated_evidence || []).map(ev => `
+        <div class="quote-box">
+          <div><strong>${esc(ev.source_id)} (${esc(ev.stance)})</strong> ${ev.byte_exact ? '<span class="pill SUPPORTED">byte-exact</span>' : '<span class="pill REFUTED">non-exact</span>'}</div>
+          <div>"${esc(ev.quote)}"</div>
+        </div>
+      `).join("");
+      const srcHtml = (v.retrieved_sources || []).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noreferrer">[${esc(s.source_id)}] ${esc(s.title)}</a>`).join(" · ");
+      const corr = vf.concise_correction ? `<div class="telemetry"><strong>Correction:</strong> ${esc(vf.concise_correction)}</div>` : "";
+      const wcBadge = v.whitecircle_flagged === false ? '<span class="pill SUPPORTED">WC clean</span>' : (v.whitecircle_flagged === true ? '<span class="pill REFUTED">WC flagged</span>' : "");
+      return `
+        <div class="card-top">
+          <div>
+            <span class="pill ${esc(vf.verdict)}">${esc(vf.verdict)}</span>
+            <span class="pill">${esc(vf.temporal_status)}</span>
+            ${wcBadge}
+          </div>
+          <span class="meta">${esc(t.timestamp)}</span>
+        </div>
+        <div class="claim-txt">${esc(v.claim && v.claim.atomic_claim)}</div>
+        ${evHtml}
+        ${corr}
+        <div class="telemetry">${srcHtml}</div>
+        <div class="telemetry">triage ${item.triage_ms || 0} ms · retrieval ${v.retrieval_ms || 0} ms · verify ${v.verify_ms || 0} ms</div>
+      `;
+    }
+
+    function renderChyronBanner(el, latestEntry) {
+      if (!latestEntry) {
+        el.className = "chyron idle";
+        el.innerHTML = `<div class="meta">Monitoring spoken stream — quiet until a check-worthy factual claim completes.</div>`;
+        return;
+      }
+      const { item, v } = latestEntry;
+      const vf = v.verification || {};
+      const verdict = vf.verdict || "UNVERIFIABLE";
+      const wcBadge = v.whitecircle_flagged === false ? '<span class="pill SUPPORTED">WC clean</span>' : "";
+      const bestEv = (v.annotated_evidence || []).find(e => e.byte_exact) || (v.annotated_evidence || [])[0];
+      const topSrc = (v.retrieved_sources || [])[0];
+      const snippet = vf.concise_correction
+        ? `<strong>Correction:</strong> ${esc(vf.concise_correction)}`
+        : (bestEv ? `<strong>${esc(bestEv.source_id)}:</strong> "${esc(bestEv.quote)}"` : "No verifiable primary-source quote returned.");
+      el.className = `chyron ${esc(verdict)}`;
+      el.innerHTML = `
+        <div class="card-top" style="margin-bottom:4px;">
+          <div class="row">
+            <span class="pill ${esc(verdict)}">${esc(verdict)}</span>
+            <span class="pill">${esc(vf.temporal_status || "CURRENT")}</span>
+            ${v.all_quotes_byte_exact ? '<span class="pill SUPPORTED">byte-exact</span>' : ''}
+            ${wcBadge}
+          </div>
+          <span class="meta">[${esc(item.turn && item.turn.timestamp)}] ${esc(item.turn && item.turn.speaker)}</span>
+        </div>
+        <div class="claim-txt" style="margin-bottom:4px;">${esc(v.claim && v.claim.atomic_claim)}</div>
+        <div style="font-size:12.5px; color:#d2dce8;">${snippet}</div>
+        ${topSrc ? `<div class="telemetry"><a href="${esc(topSrc.url)}" target="_blank" rel="noreferrer">Source: ${esc(topSrc.title)}</a></div>` : ""}
+      `;
+    }
+
+    function renderSyncedView(turns, tSec, transcriptEl, cardsEl, chyronEl, onSeek) {
+      transcriptEl.innerHTML = "";
+      cardsEl.innerHTML = "";
+
+      const visibleTurns = showAllMode
+        ? turns
+        : turns.filter(item => Number((item.turn || {}).start_s ?? 0) <= tSec + 0.35);
+
+      const triggeredCards = [];
+      let latestChyron = null;
+
+      for (const item of turns) {
+        const endS = Number((item.turn || {}).end_s ?? (item.turn || {}).start_s ?? 0);
+        const reached = showAllMode || tSec >= endS - 0.5;
+        if (reached && (item.verifications || []).length) {
+          for (const v of item.verifications) {
+            triggeredCards.push({ item, v });
+            if (tSec >= endS - 0.5) latestChyron = { item, v };
+          }
+        }
+      }
+      if (!latestChyron && showAllMode && triggeredCards.length) {
+        latestChyron = triggeredCards[triggeredCards.length - 1];
+      }
+
+      const listToShow = visibleTurns.length ? visibleTurns : turns.slice(0, 1);
+      for (const item of listToShow) {
+        const built = renderTurnCardHtml(item, tSec, null);
+        const div = document.createElement("div");
+        div.className = built.cls;
+        div.innerHTML = built.html;
+        div.onclick = () => onSeek && onSeek(built.startS);
+        transcriptEl.appendChild(div);
+      }
+
+      for (const { item, v } of triggeredCards.slice().reverse()) {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = renderVerificationCardHtml(v, item);
+        cardsEl.appendChild(card);
+      }
+
+      renderChyronBanner(chyronEl, latestChyron);
+      return { visibleCount: visibleTurns.length, totalCount: turns.length, cardCount: triggeredCards.length };
+    }
+
+    function getActiveClip() {
+      if (!videoBundle || !videoBundle.clips || !videoBundle.clips.length) return null;
+      return videoBundle.clips[activeClipIdx] || videoBundle.clips[0];
+    }
+
+    function seekYoutube(sec) {
+      stopSimClock();
+      currentTimeSec = sec;
+      if (ytPlayer && ytReady && typeof ytPlayer.seekTo === "function") {
+        ytPlayer.seekTo(sec, true);
+        ytPlayer.playVideo();
+      }
+      refreshYoutubeUI();
+    }
+
+    function renderClipTimeline(clip) {
+      const box = document.getElementById("ytTimeline");
+      box.innerHTML = "";
+      for (const item of (clip.turns || [])) {
+        if (item.action !== "CHECK" || !(item.verifications || []).length) continue;
+        const t = item.turn || {};
+        const v0 = item.verifications[0];
+        const verdict = (v0.verification || {}).verdict || "CHECK";
+        const btn = document.createElement("button");
+        btn.className = `marker ${esc(verdict)}`;
+        btn.dataset.ends = String(t.end_s ?? t.start_s ?? 0);
+        const shortClaim = String((v0.claim && v0.claim.atomic_claim) || "").slice(0, 40);
+        btn.textContent = `${t.timestamp} · ${shortClaim}${shortClaim.length >= 40 ? "…" : ""}`;
+        btn.onclick = () => seekYoutube(Number(t.start_s ?? 0));
+        box.appendChild(btn);
+      }
+    }
+
+    function refreshYoutubeUI() {
+      const clip = getActiveClip();
+      if (!clip) return;
+      document.getElementById("clockBadge").textContent = fmtTime(currentTimeSec);
+      const stats = renderSyncedView(
+        clip.turns || [],
+        currentTimeSec,
+        document.getElementById("ytTranscriptFeed"),
+        document.getElementById("ytChyronFeed"),
+        document.getElementById("ytChyronBox"),
+        seekYoutube,
+      );
+      document.getElementById("ytTurnStats").textContent = `${stats.visibleCount} / ${stats.totalCount} turns`;
+      document.getElementById("ytCardStats").textContent = `${stats.cardCount} claims shown`;
+      for (const m of document.querySelectorAll("#ytTimeline .marker")) {
+        const endS = Number(m.dataset.ends || 0);
+        m.classList.toggle("reached", currentTimeSec >= endS - 0.5);
+      }
+    }
+
+    function stopSimClock() {
+      if (simTimer) {
+        clearInterval(simTimer);
+        simTimer = null;
+        document.getElementById("simPlayBtn").classList.remove("active");
+      }
+    }
+
+    function selectClip(idx) {
+      stopSimClock();
+      activeClipIdx = idx;
+      const clip = getActiveClip();
+      if (!clip) return;
+      currentTimeSec = Number(clip.clip_start_s ?? 0);
+      document.querySelectorAll("#clipButtons button").forEach((b, i) => b.classList.toggle("active", i === idx));
+      document.getElementById("clipSplitNote").textContent = clip.split_note || "";
+      const cs = clip.summary || {};
+      document.getElementById("metaLine").textContent =
+        `${clip.title} (${clip.event_date}) · ${cs.total_turns || 0} turns · ${cs.check_turns || 0} CHECK · ` +
+        `${cs.byte_exact_verifications || 0}/${cs.total_verifications || 0} byte-exact · ${cs.whitecircle_clean_verifications || 0}/${cs.total_verifications || 0} WC clean`;
+      renderClipTimeline(clip);
+      if (ytPlayer && ytReady && clip.youtube_id && typeof ytPlayer.cueVideoById === "function") {
+        ytPlayer.cueVideoById({ videoId: clip.youtube_id, startSeconds: Math.floor(clip.clip_start_s || 0) });
+      }
+      refreshYoutubeUI();
+    }
+
+    function initBundle(data) {
+      if (data && Array.isArray(data.clips) && data.clips.length) {
+        videoBundle = data;
+      } else if (data && Array.isArray(data.turns)) {
+        const normalized = (data.turns || []).map((it, i) => ({
+          ...it,
+          turn: { ...(it.turn || {}), start_s: (it.turn && it.turn.start_s) ?? i * 8, end_s: (it.turn && it.turn.end_s) ?? (i + 1) * 8 - 0.5 },
+        }));
+        videoBundle = {
+          clips: [{
+            clip_id: "trace",
+            title: data.event_title || "LiveClaim Broadcast Replay",
+            event_date: data.event_date || "",
+            youtube_id: "",
+            clip_start_s: 0,
+            turns: normalized,
+            summary: { total_turns: normalized.length, check_turns: normalized.filter(x => x.action === "CHECK").length },
+          }],
+        };
+      } else {
+        return;
+      }
+
+      const bar = document.getElementById("clipButtons");
+      bar.innerHTML = "";
+      videoBundle.clips.forEach((c, idx) => {
+        const b = document.createElement("button");
+        const s = c.summary || {};
+        b.textContent = `Clip ${idx + 1}: ${c.title.split("—")[0].trim()} (${s.check_turns ?? "?"} CHECK)`;
+        b.onclick = () => selectClip(idx);
+        bar.appendChild(b);
+      });
+      selectClip(0);
+    }
+
+    // YouTube IFrame API setup
+    window.onYouTubeIframeAPIReady = function () {
+      const clip = getActiveClip();
+      const vid = (clip && clip.youtube_id) || "zmfyoadWHME";
+      const startS = Math.floor((clip && clip.clip_start_s) || 0);
+      ytPlayer = new YT.Player("ytPlayerHost", {
+        videoId: vid,
+        playerVars: { start: startS, rel: 0, modestbranding: 1, enablejsapi: 1 },
+        events: {
+          onReady: () => {
+            ytReady = true;
+            if (ytPollTimer) clearInterval(ytPollTimer);
+            ytPollTimer = setInterval(() => {
+              if (ytPlayer && typeof ytPlayer.getPlayerState === "function") {
+                const st = ytPlayer.getPlayerState();
+                if (st === 1 || st === 2) {
+                  stopSimClock();
+                  currentTimeSec = Number(ytPlayer.getCurrentTime() || 0);
+                  refreshYoutubeUI();
+                }
+              }
+            }, 250);
+          },
+          onError: () => {
+            document.getElementById("ytFallbackNote").classList.remove("hidden");
+          },
+        },
+      });
+    };
+
+    document.getElementById("ytPlayPauseBtn").onclick = () => {
+      if (!ytPlayer || !ytReady) return;
+      stopSimClock();
+      const st = ytPlayer.getPlayerState();
+      if (st === 1) ytPlayer.pauseVideo();
+      else ytPlayer.playVideo();
+    };
+    document.getElementById("ytRestartBtn").onclick = () => {
+      const c = getActiveClip();
+      if (c) seekYoutube(Number(c.clip_start_s || 0));
+    };
+    document.getElementById("toggleShowAllBtn").onclick = (e) => {
+      showAllMode = !showAllMode;
+      e.target.classList.toggle("active", showAllMode);
+      refreshYoutubeUI();
+    };
+    document.getElementById("simPlayBtn").onclick = (e) => {
+      if (simTimer) { stopSimClock(); return; }
+      const c = getActiveClip();
+      if (!c) return;
+      if (ytPlayer && ytReady && typeof ytPlayer.pauseVideo === "function") ytPlayer.pauseVideo();
+      if (currentTimeSec < Number(c.clip_start_s || 0) || currentTimeSec > Number(c.clip_end_s || 99999)) {
+        currentTimeSec = Number(c.clip_start_s || 0);
+      }
+      e.target.classList.add("active");
+      simTimer = setInterval(() => {
+        currentTimeSec += 1.0;
+        refreshYoutubeUI();
+        if (currentTimeSec >= Number(c.clip_end_s || 300) + 2) stopSimClock();
+      }, 250);
+    };
+
+    // Navigation Tabs
+    const tabs = [
+      ["tabYoutube", "paneYoutube"],
+      ["tabLocalVideo", "paneLocalVideo"],
+      ["tabLiveMic", "paneLiveMic"],
+    ];
+    tabs.forEach(([btnId, paneId]) => {
+      document.getElementById(btnId).onclick = () => {
+        tabs.forEach(([b, p]) => {
+          document.getElementById(b).classList.toggle("active", b === btnId);
+          document.getElementById(p).classList.toggle("hidden", p !== paneId);
+        });
+      };
+    });
+
+    // Local MP4 + Whisper handler
+    const localVideoEl = document.getElementById("localVideoEl");
+    let selectedLocalFile = null;
+
+    function refreshLocalUI() {
+      const t = Number(localVideoEl.currentTime || 0);
+      document.getElementById("localClockBadge").textContent = fmtTime(t);
+      renderSyncedView(
+        localTurns,
+        t,
+        document.getElementById("localTranscriptFeed"),
+        document.getElementById("localChyronFeed"),
+        document.getElementById("localChyronBox"),
+        (s) => { localVideoEl.currentTime = s; localVideoEl.play(); },
+      );
+    }
+
+    localVideoEl.addEventListener("timeupdate", refreshLocalUI);
+
+    document.getElementById("localMediaInput").onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      selectedLocalFile = f;
+      localVideoEl.src = URL.createObjectURL(f);
+      document.getElementById("whisperFileBtn").disabled = !serverStatus.has_openai_key || f.size > 24 * 1024 * 1024;
+      document.getElementById("localMediaStatus").textContent =
+        `Loaded ${f.name} (${(f.size / (1024 * 1024)).toFixed(2)} MB).` +
+        (f.size > 24 * 1024 * 1024 ? " Exceeds 24 MB browser upload cap; use CLI --media for larger files." : "");
+    };
+
+    document.getElementById("localTraceInput").onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      f.text().then(txt => {
+        const d = JSON.parse(txt);
+        localTurns = d.turns || (d.clips && d.clips[0] && d.clips[0].turns) || [];
+        refreshLocalUI();
+      });
+    };
+
+    function fileToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    document.getElementById("whisperFileBtn").onclick = async () => {
+      if (!selectedLocalFile) return;
+      const btn = document.getElementById("whisperFileBtn");
+      btn.disabled = true;
+      document.getElementById("localMediaStatus").textContent = "Transcribing via OpenAI Whisper...";
+      try {
+        const audio_b64 = await fileToBase64(selectedLocalFile);
+        const resp = await fetch("/api/transcribe-and-check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            audio_b64,
+            filename: selectedLocalFile.name,
+            speaker: document.getElementById("localSpeakerInput").value || "Speaker",
+            language: document.getElementById("localLangInput").value || "",
+            event_title: selectedLocalFile.name,
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || "Transcription failed");
+        if (data.results && data.results.length) {
+          localTurns = data.results;
+        } else {
+          localTurns = (data.turns || []).map(t => ({ turn: t, action: "SKIP", triage_ms: 0, verifications: [] }));
+        }
+        document.getElementById("localMediaStatus").textContent =
+          `Whisper finished in ${data.whisper_ms} ms (${data.mode}, ${localTurns.length} turns). ${data.note || ""}`;
+        refreshLocalUI();
+      } catch (err) {
+        document.getElementById("localMediaStatus").textContent = `Error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    // Live Microphone (rolling 10s MediaRecorder chunks)
+    function renderMicFeed() {
+      const tf = document.getElementById("micTranscriptFeed");
+      const cf = document.getElementById("micChyronFeed");
+      tf.innerHTML = "";
+      cf.innerHTML = "";
+      for (const item of micTurns.slice().reverse()) {
+        const built = renderTurnCardHtml(item, -1, null);
+        const div = document.createElement("div");
+        div.className = built.cls;
+        div.innerHTML = built.html;
+        tf.appendChild(div);
         for (const v of (item.verifications || [])) {
-          const vf = v.verification || {};
           const card = document.createElement("div");
           card.className = "card";
-          const evHtml = (v.annotated_evidence || []).map(ev => `
-            <div class="quote-box">
-              <div><strong>${esc(ev.source_id)} (${esc(ev.stance)})</strong> ${ev.byte_exact ? '<span class="pill SUPPORTED">byte-exact</span>' : '<span class="pill REFUTED">unverified</span>'}</div>
-              <div>"${esc(ev.quote)}"</div>
-            </div>
-          `).join("");
-          const srcHtml = (v.retrieved_sources || []).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noreferrer">[${esc(s.source_id)}] ${esc(s.title)}</a>`).join(" · ");
-          const corr = vf.concise_correction ? `<div class="telemetry"><strong>Correction:</strong> ${esc(vf.concise_correction)}</div>` : "";
-          const wcBadge = v.whitecircle_flagged === false ? '<span class="pill SUPPORTED">WC clean</span>' : (v.whitecircle_flagged === true ? '<span class="pill REFUTED">WC flagged</span>' : "");
-          card.innerHTML = `
-            <div class="card-top">
-              <div>
-                <span class="pill ${esc(vf.verdict)}">${esc(vf.verdict)}</span>
-                <span class="pill">${esc(vf.temporal_status)}</span>
-                ${wcBadge}
-              </div>
-              <span class="meta">${esc(t.timestamp)}</span>
-            </div>
-            <div class="claim-txt">${esc(v.claim && v.claim.atomic_claim)}</div>
-            ${evHtml}
-            ${corr}
-            <div class="telemetry">${srcHtml}</div>
-            <div class="telemetry">triage ${item.triage_ms} ms · retrieval ${v.retrieval_ms} ms · verify ${v.verify_ms} ms</div>
-          `;
+          card.innerHTML = renderVerificationCardHtml(v, item);
           cf.appendChild(card);
         }
       }
     }
 
-    function setData(data) {
-      traceData = data;
-      document.getElementById("metaLine").textContent = `${data.event_title || "Live Broadcast"} (${data.event_date || ""}) — ${(data.turns || []).length} turns`;
-      renderSlice((data.turns || []).length);
+    async function sendMicChunk(blob, offsetSec) {
+      if (!blob || blob.size < 800) return;
+      try {
+        const audio_b64 = await fileToBase64(blob);
+        const resp = await fetch("/api/transcribe-and-check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            audio_b64,
+            filename: "mic_chunk.webm",
+            speaker: document.getElementById("micSpeakerInput").value || "Live Speaker",
+            language: document.getElementById("micLangInput").value || "en",
+            offset_s: offsetSec,
+            context_turns: micTurns.slice(-3).map(x => x.turn),
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || "Whisper error");
+        document.getElementById("micLatency").textContent = `Whisper ${data.whisper_ms} ms (${data.mode})`;
+        const added = (data.results && data.results.length)
+          ? data.results
+          : (data.turns || []).map(t => ({ turn: t, action: "TRANSCRIBED", verifications: [] }));
+        micTurns.push(...added);
+        renderMicFeed();
+      } catch (err) {
+        document.getElementById("micLatency").textContent = `Chunk error: ${err.message}`;
+      }
     }
 
-    document.getElementById("showAllBtn").onclick = () => {
-      if (timer) clearInterval(timer);
-      if (traceData) renderSlice((traceData.turns || []).length);
-    };
-    document.getElementById("playBtn").onclick = () => {
-      if (!traceData) return;
-      if (timer) clearInterval(timer);
-      let idx = 1;
-      const total = (traceData.turns || []).length;
-      renderSlice(idx);
-      timer = setInterval(() => {
-        idx += 1;
-        renderSlice(idx);
-        if (idx >= total) clearInterval(timer);
-      }, 1100);
-    };
-    document.getElementById("fileInput").onchange = (e) => {
-      const f = e.target.files[0];
-      if (!f) return;
-      f.text().then(txt => setData(JSON.parse(txt)));
+    function recordCycle() {
+      if (!micRunning || !micStream) return;
+      const chunks = [];
+      const rec = new MediaRecorder(micStream, { mimeType: MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : undefined });
+      const chunkStart = micOffsetSec;
+      rec.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+      rec.onstop = () => {
+        const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+        sendMicChunk(blob, chunkStart);
+        micOffsetSec += 10;
+        if (micRunning) recordCycle();
+      };
+      rec.start();
+      micLoopTimer = setTimeout(() => { if (rec.state === "recording") rec.stop(); }, 10000);
+    }
+
+    document.getElementById("micStartBtn").onclick = async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById("micLatency").textContent = "Browser microphone API unavailable.";
+        return;
+      }
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        micRunning = true;
+        micOffsetSec = 0;
+        document.getElementById("micStartBtn").disabled = true;
+        document.getElementById("micStopBtn").disabled = false;
+        document.getElementById("micDot").classList.add("ok");
+        document.getElementById("micStateBadge").lastChild.textContent = " Listening (10s chunks)";
+        recordCycle();
+      } catch (err) {
+        document.getElementById("micLatency").textContent = `Mic permission error: ${err.message}`;
+      }
     };
 
-    fetch("/api/trace").then(r => r.json()).then(d => { if (d && d.turns) setData(d); }).catch(() => {});
+    document.getElementById("micStopBtn").onclick = () => {
+      micRunning = false;
+      if (micLoopTimer) clearTimeout(micLoopTimer);
+      if (micStream) {
+        micStream.getTracks().forEach(t => t.stop());
+        micStream = null;
+      }
+      document.getElementById("micStartBtn").disabled = false;
+      document.getElementById("micStopBtn").disabled = true;
+      document.getElementById("micDot").classList.remove("ok");
+      document.getElementById("micStateBadge").lastChild.textContent = " Idle";
+    };
+
+    // Bootstrap capability pills & trace JSON (local API -> static Space file -> legacy trace)
+    fetch("/api/status").then(r => r.ok ? r.json() : null).then(st => {
+      if (!st) return;
+      serverStatus = st;
+      const box = document.getElementById("capabilityPills");
+      box.innerHTML = `
+        <span class="pill ${st.has_openai_key ? "SUPPORTED" : ""}">${st.has_openai_key ? "Whisper ASR Ready" : "Whisper Key Missing"}</span>
+        <span class="pill ${st.has_vllm ? "SUPPORTED" : ""}">${st.has_vllm ? "Live vLLM Connected" : "Synced Replay Mode"}</span>
+      `;
+    }).catch(() => {});
+
+    fetch("/api/video-trace")
+      .then(r => { if (!r.ok) throw new Error("no /api/video-trace"); return r.json(); })
+      .then(d => { if (d && (d.clips || d.turns)) initBundle(d); else throw new Error("empty"); })
+      .catch(() => fetch("./video_demo_trace.json").then(r => r.json()).then(initBundle).catch(() =>
+        fetch("/api/trace").then(r => r.json()).then(initBundle).catch(() => {})
+      ));
+
+    // Load YouTube IFrame API asynchronously
+    const ytTag = document.createElement("script");
+    ytTag.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(ytTag);
   </script>
 </body>
 </html>

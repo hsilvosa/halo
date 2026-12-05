@@ -7,13 +7,19 @@ and on local workstations without extra package dependencies.
 from __future__ import annotations
 
 import argparse
+import base64
 import http.server
 import json
+import mimetypes
 import os
+import shutil
 import socketserver
+import subprocess
+import tempfile
 import time
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -28,7 +34,9 @@ from projects.liveclaim.schema import (
 from projects.liveclaim.verifier import is_byte_exact_substring
 
 DEFAULT_TRACE_PATH = Path("projects/liveclaim/artifacts/live_demo_trace.json")
+DEFAULT_VIDEO_TRACE_PATH = Path("projects/liveclaim/artifacts/video_demo_trace.json")
 DEMO_UI_PATH = Path("projects/liveclaim/demo_ui.html")
+WHISPER_EXTENSIONS = {".mp3", ".mp4", ".mpeg", ".mpga", ".m4a", ".wav", ".webm", ".ogg"}
 
 
 def _load_dotenv(env_path: Path = Path(".env")) -> dict[str, str]:
@@ -422,30 +430,371 @@ def replay_trace_cli(trace_path: Path, speed: float = 0.0) -> None:
             time.sleep(speed)
 
 
-def serve_ui(trace_path: Path, port: int = 8765) -> None:
-    """Serve live broadcast chyron playback UI locally via Python stdlib."""
+def _infer_audio_content_type(filename: str) -> str:
+    ext = Path(filename).suffix.lower()
+    explicit = {
+        ".mp3": "audio/mpeg",
+        ".mp4": "video/mp4",
+        ".mpeg": "video/mpeg",
+        ".mpga": "audio/mpeg",
+        ".m4a": "audio/mp4",
+        ".wav": "audio/wav",
+        ".webm": "audio/webm",
+        ".ogg": "audio/ogg",
+    }
+    if ext in explicit:
+        return explicit[ext]
+    guessed, _ = mimetypes.guess_type(filename)
+    return guessed or "application/octet-stream"
+
+
+def _format_mm_ss(seconds: float) -> str:
+    sec = max(0, int(round(seconds)))
+    return f"{sec // 60:02d}:{sec % 60:02d}"
+
+
+def _build_whisper_multipart_body(
+    audio_bytes: bytes,
+    filename: str,
+    *,
+    model: str = "whisper-1",
+    response_format: str = "verbose_json",
+    language: str | None = None,
+    boundary: str | None = None,
+) -> tuple[bytes, str]:
+    b = boundary or f"----LiveClaimBoundary{uuid.uuid4().hex}"
+    parts: list[bytes] = []
+    fields: list[tuple[str, str]] = [("model", model), ("response_format", response_format)]
+    if language:
+        fields.append(("language", language))
+    for key, val in fields:
+        parts.append(
+            (
+                f"--{b}\r\n"
+                f'Content-Disposition: form-data; name="{key}"\r\n\r\n'
+                f"{val}\r\n"
+            ).encode("utf-8")
+        )
+    safe_name = os.path.basename(filename) or "audio.webm"
+    ctype = _infer_audio_content_type(safe_name)
+    parts.append(
+        (
+            f"--{b}\r\n"
+            f'Content-Disposition: form-data; name="file"; filename="{safe_name}"\r\n'
+            f"Content-Type: {ctype}\r\n\r\n"
+        ).encode("utf-8")
+        + audio_bytes
+        + f"\r\n--{b}--\r\n".encode("utf-8")
+    )
+    return b"".join(parts), f"multipart/form-data; boundary={b}"
+
+
+def transcribe_audio_whisper(
+    audio_bytes: bytes,
+    filename: str,
+    openai_key: str,
+    *,
+    language: str | None = None,
+    model: str = "whisper-1",
+    timeout_s: float = 90.0,
+) -> tuple[dict[str, Any], float]:
+    """Transcribe audio/video bytes with OpenAI Whisper verbose_json."""
+    if not openai_key:
+        raise ValueError("OPENAI_API_KEY is required for Whisper audio transcription.")
+    body, content_type = _build_whisper_multipart_body(
+        audio_bytes,
+        filename,
+        model=model,
+        response_format="verbose_json",
+        language=language,
+    )
+    req = urllib.request.Request(
+        "https://api.openai.com/v1/audio/transcriptions",
+        data=body,
+        headers={
+            "Authorization": f"Bearer {openai_key}",
+            "Content-Type": content_type,
+        },
+        method="POST",
+    )
+    t0 = time.perf_counter()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+            lat_ms = (time.perf_counter() - t0) * 1000.0
+            if resp.status != 200:
+                raise RuntimeError(f"OpenAI Whisper returned HTTP {resp.status}: {raw[:300]}")
+            return json.loads(raw) if raw.strip() else {}, lat_ms
+    except urllib.error.HTTPError as exc:
+        raw = exc.read().decode("utf-8", errors="replace") if exc.fp else ""
+        raise RuntimeError(f"OpenAI Whisper HTTP {exc.code}: {raw[:300]}") from exc
+
+
+def group_whisper_segments_to_turns(
+    segments: list[dict[str, Any]],
+    *,
+    speaker: str = "Speaker",
+    max_turn_s: float = 18.0,
+    gap_s: float = 2.0,
+    offset_s: float = 0.0,
+) -> list[dict[str, Any]]:
+    """Group Whisper timestamped segments into contiguous spoken turns."""
+    turns: list[dict[str, Any]] = []
+    cur_start: float | None = None
+    cur_end: float = 0.0
+    cur_texts: list[str] = []
+
+    def _flush() -> None:
+        nonlocal cur_start, cur_end, cur_texts
+        joined = clean_ws(" ".join(cur_texts))
+        if cur_start is not None and joined:
+            abs_start = round(cur_start + offset_s, 2)
+            abs_end = round(max(abs_start + 0.2, cur_end + offset_s), 2)
+            turns.append(
+                {
+                    "timestamp": _format_mm_ss(abs_start),
+                    "start_s": abs_start,
+                    "end_s": abs_end,
+                    "speaker": speaker,
+                    "text": joined,
+                }
+            )
+        cur_start = None
+        cur_end = 0.0
+        cur_texts = []
+
+    for seg in segments:
+        txt = clean_ws(str(seg.get("text") or ""))
+        if not txt:
+            continue
+        s0 = float(seg.get("start") or 0.0)
+        s1 = float(seg.get("end") or max(s0 + 1.0, s0))
+        if cur_start is None:
+            cur_start = s0
+            cur_end = s1
+            cur_texts = [txt]
+            continue
+        gap = s0 - cur_end
+        if gap >= gap_s or (s1 - cur_start) >= max_turn_s:
+            _flush()
+            cur_start = s0
+            cur_end = s1
+            cur_texts = [txt]
+        else:
+            cur_end = max(cur_end, s1)
+            cur_texts.append(txt)
+    _flush()
+    return turns
+
+
+def prepare_audio_for_whisper(media_path: Path, max_bytes: int = 24 * 1024 * 1024) -> tuple[bytes, str]:
+    """Read supported media or transcode to compact mono MP3 via ffmpeg."""
+    if not media_path.exists():
+        raise FileNotFoundError(f"Media file not found: {media_path}")
+    ext = media_path.suffix.lower()
+    if ext in WHISPER_EXTENSIONS and media_path.stat().st_size <= max_bytes:
+        return media_path.read_bytes(), media_path.name
+
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if not ffmpeg_bin:
+        raise RuntimeError(
+            f"Media '{media_path.name}' exceeds 24 MB or uses unsupported format '{ext}', and ffmpeg is not on PATH."
+        )
+    with tempfile.TemporaryDirectory() as tmpdir:
+        out_mp3 = Path(tmpdir) / f"{media_path.stem}.mp3"
+        cmd = [ffmpeg_bin, "-y", "-i", str(media_path), "-vn", "-ac", "1", "-ar", "16000", "-b:a", "48k", str(out_mp3)]
+        proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        if proc.returncode != 0 or not out_mp3.exists():
+            raise RuntimeError(f"ffmpeg failed ({proc.returncode}): {proc.stderr[-300:]}")
+        data = out_mp3.read_bytes()
+        if len(data) > max_bytes:
+            raise RuntimeError(f"Transcoded audio still exceeds {max_bytes} bytes ({len(data)} bytes).")
+        return data, out_mp3.name
+
+
+def process_transcribed_audio(
+    audio_bytes: bytes,
+    filename: str,
+    *,
+    speaker: str = "Speaker",
+    event_title: str = "Live Audio Stream",
+    event_date: str = "2025-03-19",
+    language: str | None = None,
+    offset_s: float = 0.0,
+    context_turns: list[dict[str, Any]] | None = None,
+    env: dict[str, str] | None = None,
+    api_base: str = "",
+    model_name: str = "liveclaim-smpo",
+) -> dict[str, Any]:
+    """Transcribe audio with OpenAI Whisper and optionally run LiveClaim verification."""
+    cfg = env if env is not None else _load_dotenv()
+    openai_key = cfg.get("OPENAI_API_KEY", "").strip()
+    whisper_data, whisper_ms = transcribe_audio_whisper(
+        audio_bytes,
+        filename,
+        openai_key,
+        language=language,
+    )
+    segments = list(whisper_data.get("segments") or [])
+    transcript = clean_ws(str(whisper_data.get("text") or ""))
+    turns = group_whisper_segments_to_turns(segments, speaker=speaker, offset_s=offset_s)
+    if not turns and transcript:
+        dur = float(whisper_data.get("duration") or 5.0)
+        turns = [
+            {
+                "timestamp": _format_mm_ss(offset_s),
+                "start_s": round(offset_s, 2),
+                "end_s": round(offset_s + max(1.0, dur), 2),
+                "speaker": speaker,
+                "text": transcript,
+            }
+        ]
+
+    payload: dict[str, Any] = {
+        "mode": "transcribed_only",
+        "whisper_ms": round(whisper_ms, 2),
+        "transcript": transcript,
+        "language": str(whisper_data.get("language") or language or "en"),
+        "turns": turns,
+        "results": [],
+    }
+    tavily_key = cfg.get("TAVILY_API_KEY", "").strip()
+    if api_base and tavily_key and turns:
+        ctx = list(context_turns or [])
+        results: list[dict[str, Any]] = []
+        for t in turns:
+            res = run_turn_pipeline(
+                turn=t,
+                context_turns=ctx[-3:],
+                event_title=event_title,
+                event_date=event_date,
+                vllm_base=api_base,
+                model_name=model_name,
+                tavily_key=tavily_key,
+                firecrawl_key=cfg.get("FIRECRAWL_API_KEY", "").strip(),
+                wc_key=cfg.get("WHITECIRCLE_API_KEY", "").strip(),
+                wc_env_id=cfg.get("WHITECIRCLE_ENVIRONMENT_ID", "").strip(),
+                wc_region=cfg.get("WHITECIRCLE_REGION", "us").strip() or "us",
+            )
+            results.append(res)
+            ctx.append(t)
+        payload["mode"] = "live_verified"
+        payload["results"] = results
+    elif not api_base:
+        payload["note"] = (
+            "Whisper transcription succeeded; launch with --live-api-base http://<vllm-host>:8000/v1 "
+            "to run live LiveClaim triage and verification."
+        )
+    elif not tavily_key:
+        payload["note"] = "Whisper transcription succeeded; TAVILY_API_KEY missing for live retrieval."
+    return payload
+
+
+def serve_ui(
+    trace_path: Path,
+    port: int = 8765,
+    *,
+    video_trace_path: Path = DEFAULT_VIDEO_TRACE_PATH,
+    api_base: str = "",
+    model_name: str = "liveclaim-smpo",
+) -> None:
+    """Serve live broadcast chyron playback and Whisper mic UI locally via Python stdlib."""
+    env = _load_dotenv()
+
     class Handler(http.server.BaseHTTPRequestHandler):
+        def _send_json(self, status_code: int, obj: Any) -> None:
+            body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+            self.send_response(status_code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
         def do_GET(self) -> None:  # noqa: N802
-            if self.path in ("/", "/index.html"):
+            path = self.path.split("?", 1)[0]
+            if path in ("/", "/index.html"):
                 body = DEMO_UI_PATH.read_bytes()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
-            elif self.path == "/api/trace":
+            elif path in ("/api/video-trace", "/video_demo_trace.json"):
+                if video_trace_path.exists():
+                    body = video_trace_path.read_bytes()
+                elif trace_path.exists():
+                    body = trace_path.read_bytes()
+                else:
+                    body = b"{}"
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            elif path == "/api/trace":
                 body = trace_path.read_bytes() if trace_path.exists() else b"{}"
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
+            elif path == "/api/status":
+                self._send_json(
+                    200,
+                    {
+                        "has_video_trace": video_trace_path.exists(),
+                        "has_openai_key": bool(env.get("OPENAI_API_KEY", "").strip()),
+                        "has_vllm": bool(api_base),
+                        "model": model_name,
+                    },
+                )
             else:
                 self.send_error(404)
+
+        def do_POST(self) -> None:  # noqa: N802
+            path = self.path.split("?", 1)[0]
+            if path != "/api/transcribe-and-check":
+                self.send_error(404)
+                return
+            try:
+                clen = int(self.headers.get("Content-Length") or "0")
+            except ValueError:
+                self._send_json(400, {"error": "Invalid Content-Length header."})
+                return
+            if clen <= 0 or clen > 36 * 1024 * 1024:
+                self._send_json(400, {"error": "Payload must be between 1 byte and 36 MB."})
+                return
+            try:
+                raw_body = self.rfile.read(clen)
+                req_json = json.loads(raw_body.decode("utf-8"))
+                audio_b64 = str(req_json.get("audio_b64") or "")
+                if "," in audio_b64 and audio_b64.startswith("data:"):
+                    audio_b64 = audio_b64.split(",", 1)[1]
+                audio_bytes = base64.b64decode(audio_b64, validate=True)
+                if not audio_bytes or len(audio_bytes) > 25 * 1024 * 1024:
+                    self._send_json(400, {"error": "Decoded audio must be 1 byte .. 25 MB."})
+                    return
+                res = process_transcribed_audio(
+                    audio_bytes,
+                    str(req_json.get("filename") or "mic_chunk.webm"),
+                    speaker=str(req_json.get("speaker") or "Live Speaker"),
+                    event_title=str(req_json.get("event_title") or "Live Broadcast Stream"),
+                    event_date=str(req_json.get("event_date") or "2025-03-19"),
+                    language=(str(req_json["language"]).strip() or None) if req_json.get("language") else None,
+                    offset_s=float(req_json.get("offset_s") or 0.0),
+                    context_turns=list(req_json.get("context_turns") or []),
+                    env=env,
+                    api_base=api_base,
+                    model_name=model_name,
+                )
+                self._send_json(200, res)
+            except Exception as exc:  # noqa: BLE001
+                self._send_json(502, {"error": str(exc)[:300]})
 
         def log_message(self, format: str, *args: Any) -> None:
             return
 
+    socketserver.TCPServer.allow_reuse_address = True
     with socketserver.TCPServer(("127.0.0.1", port), Handler) as httpd:
         print(f"LiveClaim Chyron UI running at http://127.0.0.1:{port} (Ctrl+C to stop)")
         try:
@@ -459,20 +808,65 @@ def main() -> None:
     parser.add_argument("--replay-trace", type=Path, default=None)
     parser.add_argument("--speed", type=float, default=0.6)
     parser.add_argument("--transcript", type=Path, default=None)
+    parser.add_argument("--media", type=Path, default=None, help="Audio/video file (.mp4/.mp3/.wav/.webm) for Whisper ASR")
+    parser.add_argument("--language", default=None, help="Optional ISO-639-1 language code for Whisper")
+    parser.add_argument("--speaker", default="Speaker", help="Speaker label for --media transcription")
+    parser.add_argument("--event-title", default=None, help="Override broadcast title for --media")
+    parser.add_argument("--event-date", default="2025-03-19", help="Broadcast date YYYY-MM-DD for --media")
+    parser.add_argument("--transcribe-only", action="store_true", help="Only run Whisper transcription on --media")
     parser.add_argument("--api-base", default="http://127.0.0.1:8000/v1")
+    parser.add_argument("--live-api-base", default="", help="Optional vLLM /v1 endpoint attached to --serve-ui mic/media checks")
     parser.add_argument("--model", default="liveclaim-smpo")
     parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--serve-ui", action="store_true")
     parser.add_argument("--trace", type=Path, default=DEFAULT_TRACE_PATH)
+    parser.add_argument("--video-trace", type=Path, default=DEFAULT_VIDEO_TRACE_PATH)
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
 
     if args.serve_ui:
-        serve_ui(args.trace, port=args.port)
+        serve_ui(
+            args.trace,
+            port=args.port,
+            video_trace_path=args.video_trace,
+            api_base=args.live_api_base.strip(),
+            model_name=args.model,
+        )
         return
 
     if args.replay_trace is not None:
         replay_trace_cli(args.replay_trace, speed=args.speed)
+        return
+
+    if args.media is not None:
+        env = _load_dotenv()
+        audio_bytes, filename = prepare_audio_for_whisper(args.media)
+        title = args.event_title or args.media.stem
+        out_payload = process_transcribed_audio(
+            audio_bytes,
+            filename,
+            speaker=args.speaker,
+            event_title=title,
+            event_date=args.event_date,
+            language=args.language,
+            env=env,
+            api_base="" if args.transcribe_only else args.api_base,
+            model_name=args.model,
+        )
+        if args.out is not None:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(json.dumps(out_payload, indent=2, ensure_ascii=False), encoding="utf-8")
+        print(
+            json.dumps(
+                {
+                    "mode": out_payload["mode"],
+                    "whisper_ms": out_payload["whisper_ms"],
+                    "turns": len(out_payload["turns"]),
+                    "results": len(out_payload["results"]),
+                },
+                indent=2,
+            )
+        )
         return
 
     if args.transcript is not None:

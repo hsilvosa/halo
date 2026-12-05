@@ -78,6 +78,14 @@ Streamed an `8`-turn held-out sequence (`4` `SKIP` + `4` `CHECK` turns from `tes
 - On the `3` triggered `CHECK` turns (`5` claims extracted: `SUPPORTED`, `UNVERIFIABLE`, `CONFLICTING`), **`5 / 5` (`100 %`) passed programmatic `is_byte_exact_substring` citation checks** and **`5 / 5` (`100 %`) passed White Circle clean (`flagged=false`)**.
 - Mean latency breakdown: triage `1,738.59 ms` (including cold CUDA warmup on turn 0; `154–187 ms` on warm `SKIP` turns), live retrieval `11,218.71 ms` on `CHECK`, verify `3,433.95 ms` on `CHECK`.
 
+### Video-Synced Broadcast Demo & OpenAI Whisper Live Audio (`video_demo_trace.json`)
+
+Streamed `28` consecutive timestamped turns across two real embeddable YouTube broadcasts outside `train` live on Modal `H200` against real **Tavily + Firecrawl + White Circle**:
+- **Clip 1 — FOMC Press Conference (Chair Jerome Powell, March 19, 2025, `zmfyoadWHME`, unseen broadcast outside all splits):** `18` turns (`11.57s–252.60s`), `5` `SKIP`, `12` `CHECK` (`1` `SKIP` flagged `PARSE_ERROR` by strict schema enum validation), `19` verifications (`13/19` byte-exact, `19/19` White Circle clean).
+- **Clip 2 — Satya Nadella on Dwarkesh Podcast (February 19, 2025, `8-boBsWcr5A`, held-out `test` event):** `10` turns (`3819.00s–4046.30s`), `3` `SKIP`, `7` `CHECK`, `14` verifications (`13/14` byte-exact, `14/14` White Circle clean).
+- **Combined real run:** `28` turns, `19` `CHECK` turns, `33` verifications (`26/33` deterministic byte-exact, `33/33` White Circle clean), mean triage `1,345.39 ms`, mean verify `1,859.33 ms`, mean external retrieval `18,761.17 ms`.
+- Interactive playback UI (`projects/liveclaim/demo_ui.html`, plus zero-GPU static bundle `projects/liveclaim/space/`) syncs lower-third chyron overlays millisecond-by-millisecond to the YouTube IFrame Player API and local `.mp4`/`.webm` video files, and `projects/liveclaim/live_stream.py` adds pure-stdlib OpenAI Whisper (`whisper-1`) audio/video CLI (`--media`) and live browser microphone (`POST /api/transcribe-and-check`) support.
+
 ## How to reproduce
 
 ```bash
@@ -94,7 +102,9 @@ modal run projects/liveclaim/modal_train_smpo.py
 modal run projects/liveclaim/modal_eval.py --model google/gemma-4-26B-A4B-it --tag baseline-gemma4-26b-a4b
 modal run projects/liveclaim/modal_eval.py --model /mnt/halo/checkpoints/liveclaim-smpo-gemma4-26b-a4b-merged --tag smpo-gemma4-26b-a4b
 python -m projects.liveclaim.whitecircle_audit
-python -m projects.liveclaim.live_stream --replay-trace projects/liveclaim/artifacts/live_demo_trace.json
+modal run projects/liveclaim/modal_live_demo.py
+modal run projects/liveclaim/modal_video_demo.py
+python -m projects.liveclaim.live_stream --serve-ui --port 8765
 ```
 
 ## Platforms used

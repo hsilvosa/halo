@@ -190,3 +190,136 @@ def test_paraphrased_quote_caught_by_deterministic_guard(monkeypatch: pytest.Mon
     assert v["all_quotes_byte_exact"] is False
     assert v["verified_quote_count"] == 0
     assert v["total_quote_count"] == 1
+
+
+def test_group_whisper_segments_splits_on_gap_and_duration() -> None:
+    segments = [
+        {"start": 0.0, "end": 4.0, "text": "Good afternoon everyone."},
+        {"start": 4.4, "end": 9.0, "text": "Our Q4 GDP grew 2.3 percent."},
+        {"start": 12.5, "end": 16.0, "text": "Unemployment stayed at 4.1 percent."},
+        {"start": 16.5, "end": 32.0, "text": "Core PCE rose 2.8 percent over twelve months."},
+    ]
+    turns = live_stream.group_whisper_segments_to_turns(
+        segments,
+        speaker="Chair Powell",
+        max_turn_s=15.0,
+        gap_s=2.0,
+        offset_s=10.0,
+    )
+    assert len(turns) == 3
+    assert turns[0]["timestamp"] == "00:10"
+    assert turns[0]["start_s"] == 10.0
+    assert turns[0]["end_s"] == 19.0
+    assert turns[0]["speaker"] == "Chair Powell"
+    assert "Good afternoon everyone. Our Q4 GDP grew 2.3 percent." == turns[0]["text"]
+    assert turns[1]["start_s"] == 22.5
+    assert turns[2]["start_s"] == 26.5
+
+
+def test_transcribe_audio_whisper_builds_multipart_and_parses(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict[str, object] = {}
+
+    class FakeResp:
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self) -> bytes:
+            return json.dumps(
+                {
+                    "text": "GDP rose 2.3 percent.",
+                    "language": "english",
+                    "duration": 4.2,
+                    "segments": [{"start": 0.0, "end": 4.2, "text": "GDP rose 2.3 percent."}],
+                }
+            ).encode("utf-8")
+
+    def fake_urlopen(req, timeout=90.0):
+        captured["url"] = req.full_url
+        captured["auth"] = req.get_header("Authorization")
+        captured["ctype"] = req.get_header("Content-type")
+        captured["body"] = req.data
+        return FakeResp()
+
+    monkeypatch.setattr(live_stream.urllib.request, "urlopen", fake_urlopen)
+    data, lat_ms = live_stream.transcribe_audio_whisper(b"RIFFWAVE", "clip.wav", "test_openai_token", language="en")
+    assert captured["url"] == "https://api.openai.com/v1/audio/transcriptions"
+    assert captured["auth"] == "Bearer test_openai_token"
+    assert str(captured["ctype"]).startswith("multipart/form-data; boundary=")
+    body_bytes = bytes(captured["body"])  # type: ignore[arg-type]
+    assert b'name="model"\r\n\r\nwhisper-1' in body_bytes
+    assert b'filename="clip.wav"' in body_bytes
+    assert b"RIFFWAVE" in body_bytes
+    assert data["text"] == "GDP rose 2.3 percent."
+    assert lat_ms >= 0.0
+
+
+def test_process_transcribed_audio_modes(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        live_stream,
+        "transcribe_audio_whisper",
+        lambda *a, **kw: (
+            {
+                "text": "Today rates stayed at 4.25 to 4.5 percent.",
+                "language": "en",
+                "duration": 3.5,
+                "segments": [{"start": 1.0, "end": 4.5, "text": "Today rates stayed at 4.25 to 4.5 percent."}],
+            },
+            140.0,
+        ),
+    )
+
+    out_only = live_stream.process_transcribed_audio(
+        b"AUDIO",
+        "mic.webm",
+        env={"OPENAI_API_KEY": "test_openai_token"},
+        api_base="",
+    )
+    assert out_only["mode"] == "transcribed_only"
+    assert len(out_only["turns"]) == 1
+    assert out_only["results"] == []
+
+    monkeypatch.setattr(
+        live_stream,
+        "run_turn_pipeline",
+        lambda **kw: {"turn": kw["turn"], "action": "CHECK", "verifications": [], "triage_ms": 50.0},
+    )
+    out_live = live_stream.process_transcribed_audio(
+        b"AUDIO",
+        "mic.webm",
+        env={"OPENAI_API_KEY": "test_openai_token", "TAVILY_API_KEY": "test_tavily_token"},
+        api_base="http://127.0.0.1:8000/v1",
+    )
+    assert out_live["mode"] == "live_verified"
+    assert len(out_live["results"]) == 1
+    assert out_live["results"][0]["action"] == "CHECK"
+
+
+def test_video_demo_trace_structure_and_timestamps() -> None:
+    from pathlib import Path
+
+    trace_path = Path("projects/liveclaim/artifacts/video_demo_trace.json")
+    assert trace_path.exists()
+    data = json.loads(trace_path.read_text(encoding="utf-8"))
+    clips = data.get("clips") or []
+    assert len(clips) == 2
+    for clip in clips:
+        assert clip.get("youtube_id")
+        turns = clip.get("turns") or []
+        assert len(turns) >= 10
+        actions = {t.get("action") for t in turns}
+        assert "CHECK" in actions
+        assert "SKIP" in actions
+        prev_start = -1.0
+        for item in turns:
+            t = item["turn"]
+            assert float(t["start_s"]) < float(t["end_s"])
+            assert float(t["start_s"]) >= prev_start
+            prev_start = float(t["start_s"])
+            for v in item.get("verifications") or []:
+                assert "all_quotes_byte_exact" in v
+                assert "whitecircle_flagged" in v
