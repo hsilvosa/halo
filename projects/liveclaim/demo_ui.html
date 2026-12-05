@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LiveClaim — Real-Time Broadcast Fact-Checker</title>
+  <style>
+    :root {
+      --bg: #0c1118;
+      --panel: #131a24;
+      --border: #233043;
+      --text: #e6edf5;
+      --muted: #8ea0b5;
+      --sup: #1ea672;
+      --ref: #e05252;
+      --cnf: #d99b26;
+      --unv: #6b7b8f;
+      --accent: #3b82f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 14px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: #101620;
+    }
+    h1 { font-size: 16px; margin: 0; font-weight: 600; letter-spacing: 0.01em; }
+    .meta { font-size: 13px; color: var(--muted); }
+    .controls { display: flex; gap: 8px; align-items: center; }
+    button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    main {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+      padding: 18px 22px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+    .col {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      min-height: 540px;
+    }
+    .col h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 12px 0; }
+    .turn {
+      border-left: 3px solid var(--border);
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      background: rgba(255,255,255,0.02);
+      border-radius: 0 6px 6px 0;
+    }
+    .turn.check { border-left-color: var(--accent); }
+    .turn-head { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; margin-bottom: 4px; }
+    .pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .pill.SKIP { color: var(--muted); }
+    .pill.CHECK { color: #93c5fd; border-color: #2563eb; background: rgba(37,99,235,0.12); }
+    .pill.SUPPORTED { color: #6ee7b7; border-color: var(--sup); }
+    .pill.REFUTED { color: #fca5a5; border-color: var(--ref); }
+    .pill.CONFLICTING { color: #fcd34d; border-color: var(--cnf); }
+    .pill.UNVERIFIABLE { color: #cbd5e1; border-color: var(--unv); }
+    mark.quoted { background: rgba(59,130,246,0.22); color: var(--text); padding: 0 2px; border-radius: 3px; }
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+      background: rgba(0,0,0,0.18);
+    }
+    .card-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .claim-txt { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+    .quote-box {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      border-left: 2px solid var(--accent);
+      padding-left: 8px;
+      margin: 6px 0;
+    }
+    .telemetry { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    a { color: #93c5fd; text-decoration: none; font-size: 12px; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>LiveClaim Broadcast Chyron</h1>
+      <div class="meta" id="metaLine">Loading trace...</div>
+    </div>
+    <div class="controls">
+      <button id="playBtn">Play Replay</button>
+      <button id="showAllBtn">Show All</button>
+      <label class="meta">Load trace JSON: <input type="file" id="fileInput" accept=".json" /></label>
+    </div>
+  </header>
+  <main>
+    <section class="col">
+      <h2>Live Speaker Transcript &amp; Triage</h2>
+      <div id="transcriptFeed"></div>
+    </section>
+    <section class="col">
+      <h2>Verified Claim Cards</h2>
+      <div id="chyronFeed"></div>
+    </section>
+  </main>
+  <script>
+    let traceData = null;
+    let timer = null;
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    function highlightQuote(text, quotes) {
+      let out = esc(text);
+      for (const q of quotes) {
+        if (!q) continue;
+        const eq = esc(q);
+        out = out.replace(eq, `<mark class="quoted">${eq}</mark>`);
+      }
+      return out;
+    }
+
+    function renderSlice(count) {
+      if (!traceData) return;
+      const turns = (traceData.turns || []).slice(0, count);
+      const tf = document.getElementById("transcriptFeed");
+      const cf = document.getElementById("chyronFeed");
+      tf.innerHTML = "";
+      cf.innerHTML = "";
+
+      for (const item of turns) {
+        const t = item.turn || {};
+        const quotes = (item.verifications || []).map(v => v.claim && v.claim.speaker_quote).filter(Boolean);
+        const turnDiv = document.createElement("div");
+        turnDiv.className = "turn " + (item.action === "CHECK" ? "check" : "");
+        turnDiv.innerHTML = `
+          <div class="turn-head">
+            <span><strong>[${esc(t.timestamp)}] ${esc(t.speaker)}</strong></span>
+            <span><span class="pill ${esc(item.action)}">${esc(item.action)}</span> · ${item.triage_ms || 0} ms</span>
+          </div>
+          <div>${highlightQuote(t.text || "", quotes)}</div>
+        `;
+        tf.appendChild(turnDiv);
+
+        for (const v of (item.verifications || [])) {
+          const vf = v.verification || {};
+          const card = document.createElement("div");
+          card.className = "card";
+          const evHtml = (v.annotated_evidence || []).map(ev => `
+            <div class="quote-box">
+              <div><strong>${esc(ev.source_id)} (${esc(ev.stance)})</strong> ${ev.byte_exact ? '<span class="pill SUPPORTED">byte-exact</span>' : '<span class="pill REFUTED">unverified</span>'}</div>
+              <div>"${esc(ev.quote)}"</div>
+            </div>
+          `).join("");
+          const srcHtml = (v.retrieved_sources || []).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noreferrer">[${esc(s.source_id)}] ${esc(s.title)}</a>`).join(" · ");
+          const corr = vf.concise_correction ? `<div class="telemetry"><strong>Correction:</strong> ${esc(vf.concise_correction)}</div>` : "";
+          const wcBadge = v.whitecircle_flagged === false ? '<span class="pill SUPPORTED">WC clean</span>' : (v.whitecircle_flagged === true ? '<span class="pill REFUTED">WC flagged</span>' : "");
+          card.innerHTML = `
+            <div class="card-top">
+              <div>
+                <span class="pill ${esc(vf.verdict)}">${esc(vf.verdict)}</span>
+                <span class="pill">${esc(vf.temporal_status)}</span>
+                ${wcBadge}
+              </div>
+              <span class="meta">${esc(t.timestamp)}</span>
+            </div>
+            <div class="claim-txt">${esc(v.claim && v.claim.atomic_claim)}</div>
+            ${evHtml}
+            ${corr}
+            <div class="telemetry">${srcHtml}</div>
+            <div class="telemetry">triage ${item.triage_ms} ms · retrieval ${v.retrieval_ms} ms · verify ${v.verify_ms} ms</div>
+          `;
+          cf.appendChild(card);
+        }
+      }
+    }
+
+    function setData(data) {
+      traceData = data;
+      document.getElementById("metaLine").textContent = `${data.event_title || "Live Broadcast"} (${data.event_date || ""}) — ${(data.turns || []).length} turns`;
+      renderSlice((data.turns || []).length);
+    }
+
+    document.getElementById("showAllBtn").onclick = () => {
+      if (timer) clearInterval(timer);
+      if (traceData) renderSlice((traceData.turns || []).length);
+    };
+    document.getElementById("playBtn").onclick = () => {
+      if (!traceData) return;
+      if (timer) clearInterval(timer);
+      let idx = 1;
+      const total = (traceData.turns || []).length;
+      renderSlice(idx);
+      timer = setInterval(() => {
+        idx += 1;
+        renderSlice(idx);
+        if (idx >= total) clearInterval(timer);
+      }, 1100);
+    };
+    document.getElementById("fileInput").onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      f.text().then(txt => setData(JSON.parse(txt)));
+    };
+
+    fetch("/api/trace").then(r => r.json()).then(d => { if (d && d.turns) setData(d); }).catch(() => {});
+  </script>
+</body>
+</html>

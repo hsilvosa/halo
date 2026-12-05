@@ -120,7 +120,7 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: "Firecrawl (transcript scraping and multi-source evidence retrieval for dataset construction), Modal (2x H200 SFT + SMPO training, on-policy rollout generation, and 3-seed vLLM evaluation), White Circle (policy compliance audit across 450 test interactions via /api/events)"          # which partner platforms you used, and for what
+  used: "Firecrawl (transcript scraping, conflict evidence retrieval, and live demo scraping), Modal (2x H200 SFT + SMPO training, on-policy rollouts, 3-seed evals, and live replay), White Circle (450-event policy audit + inline live checks)"          # which partner platforms you used, and for what
   url: ""           # where to look at what you built, for example a demo
   video: ""
 
@@ -155,10 +155,10 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: ["projects/liveclaim/artifacts/v1_dataset_stats.json", "projects/liveclaim/artifacts/baseline-gemma4-26b-a4b_eval.json", "projects/liveclaim/artifacts/sft_train_summary.json", "projects/liveclaim/artifacts/sft-gemma4-26b-a4b_eval.json", "projects/liveclaim/artifacts/smpo_pair_stats.json", "projects/liveclaim/artifacts/smpo_train_summary.json", "projects/liveclaim/artifacts/smpo-gemma4-26b-a4b_eval.json", "projects/liveclaim/artifacts/whitecircle_policy_audit.json"]       # paths with logs, traces or profiles
+artifacts: ["projects/liveclaim/artifacts/v1_dataset_stats.json", "projects/liveclaim/artifacts/baseline-gemma4-26b-a4b_eval.json", "projects/liveclaim/artifacts/sft_train_summary.json", "projects/liveclaim/artifacts/sft-gemma4-26b-a4b_eval.json", "projects/liveclaim/artifacts/smpo_pair_stats.json", "projects/liveclaim/artifacts/smpo_train_summary.json", "projects/liveclaim/artifacts/smpo-gemma4-26b-a4b_eval.json", "projects/liveclaim/artifacts/whitecircle_policy_audit.json", "projects/liveclaim/artifacts/live_demo_trace.json"]       # paths with logs, traces or profiles
 agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+notes: "Aligned Gemma-4 enable_thinking=False training chat template (projects/liveclaim/configs/gemma4_liveclaim_sft.jinja) to eliminate train/inference prefix mismatch (0/341 markdown fences). Stage-2 SMPO keeps GSM8K at 0.9567, Format-IF at 1.0, and White Circle audit at 150/150 clean."           # free form: anything else the judges should know
+limitations: "English-only benchmark (1,417 rows across 54 events plus multi-source conflicts); Stage-2 retains 6.12% non-verbatim quotes, 0.8889 CONFLICTING F1, and 16.0% temporal_status misses; live end-to-end latency is dominated by external web scraping (~11.2 s) rather than vLLM inference (~1.45 s p50)."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

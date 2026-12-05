@@ -36,7 +36,8 @@ Nothing (dataset `hsilvosa/liveclaim-v1` built from public spoken transcripts an
 
 ## Limits
 
-Stage-2 SFT+SMPO checkpoint evaluation and White Circle policy audit are complete; live streaming demo, final HuggingFace model upload, model card, public writeup, and `final_review: true` toggle are pending Phase 4.
+- English-only benchmark across public spoken transcripts and mined multi-source conflicts.
+- Final public HuggingFace checkpoint upload (`projects/liveclaim/modal_push_checkpoint_hf.py`), public writeup URL, and `final_review: true` toggle remain staged on this private branch until final release.
 
 ## Acknowledgment
 

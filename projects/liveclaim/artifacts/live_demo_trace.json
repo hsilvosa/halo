@@ -1,0 +1,779 @@
+{
+  "event_title": "LiveClaim Cross-Broadcast Held-Out Replay (Test Split)",
+  "event_date": "2024-2025",
+  "model": "liveclaim-smpo-gemma4-26b-a4b-merged",
+  "hardware": "H200",
+  "summary": {
+    "total_turns": 8,
+    "triage_action_matches": 7,
+    "check_turns_triggered": 3,
+    "total_verifications": 5,
+    "byte_exact_verifications": 5,
+    "whitecircle_clean_verifications": 5,
+    "mean_triage_ms": 1738.59,
+    "mean_retrieval_ms_on_check": 11218.71,
+    "mean_verify_ms_on_check": 3433.95
+  },
+  "turns": [
+    {
+      "turn": {
+        "timestamp": "00:15",
+        "speaker": "Kelly Ortberg",
+        "text": "Hey, David."
+      },
+      "triage": {
+        "mode": "live_triage",
+        "action": "SKIP",
+        "skip_reason": "banter_or_greeting",
+        "claims": []
+      },
+      "triage_valid": true,
+      "action": "SKIP",
+      "verifications": [],
+      "triage_ms": 9510.81,
+      "retrieval_ms": 0.0,
+      "verify_ms": 0.0,
+      "whitecircle_ms": 0.0,
+      "whitecircle_flagged": null,
+      "total_ms": 9511.3,
+      "source_id": "test_ba_q4_24_tr_00",
+      "expected_action": "SKIP",
+      "event_title": "Boeing Q4 2024 Earnings Call Transcript",
+      "event_date": "2025-01-28"
+    },
+    {
+      "turn": {
+        "timestamp": "02:55",
+        "speaker": "Spencer Wang",
+        "text": "And his question is: Should we think about the WWE deals fitting into your existing plans to spend roughly $17 billion a year in programming, or is this expansion into live going to drive overall spending higher? And lastly, could you talk about the opportunities to create shoulder programming around WWE similar to Drive to Survive?"
+      },
+      "triage": {
+        "mode": "live_triage",
+        "action": "SKIP",
+        "skip_reason": "question_only",
+        "claims": []
+      },
+      "triage_valid": true,
+      "action": "SKIP",
+      "verifications": [],
+      "triage_ms": 170.45,
+      "retrieval_ms": 0.0,
+      "verify_ms": 0.0,
+      "whitecircle_ms": 0.0,
+      "whitecircle_flagged": null,
+      "total_ms": 170.63,
+      "source_id": "test_nflx_q4_24_tr_02",
+      "expected_action": "CHECK",
+      "event_title": "Netflix Q4 2024 Earnings Call Transcript",
+      "event_date": "2025-01-21"
+    },
+    {
+      "turn": {
+        "timestamp": "04:10",
+        "speaker": "Ted Sarandos",
+        "text": "Yeah, I think the perception of over-serving thrilling -- thrilling content to our members has served us pretty well. So, yeah."
+      },
+      "triage": {
+        "mode": "live_triage",
+        "action": "SKIP",
+        "skip_reason": "opinion",
+        "claims": []
+      },
+      "triage_valid": true,
+      "action": "SKIP",
+      "verifications": [],
+      "triage_ms": 154.51,
+      "retrieval_ms": 0.0,
+      "verify_ms": 0.0,
+      "whitecircle_ms": 0.0,
+      "whitecircle_flagged": null,
+      "total_ms": 154.69,
+      "source_id": "test_nflx_q4_24_tr_14",
+      "expected_action": "SKIP",
+      "event_title": "Netflix Q4 2024 Earnings Call Transcript",
+      "event_date": "2025-01-21"
+    },
+    {
+      "turn": {
+        "timestamp": "05:30",
+        "speaker": "Donald Trump",
+        "text": "He says he's going to put a 100 percent tariff on all Chinese electric vehicles. Isn't that nice? Should have done this four years ago, but Biden is not going to put this tariff on their gasoline-powered cars or any of the other products. You have to put it on other cars also, not just the electric cars."
+      },
+      "triage": {
+        "mode": "live_triage",
+        "action": "CHECK",
+        "skip_reason": null,
+        "claims": [
+          {
+            "claim_id": "c1",
+            "speaker": "Donald Trump",
+            "speaker_quote": "He says he's going to put a 100 percent tariff on all Chinese electric vehicles.",
+            "atomic_claim": "Donald Trump says that he will impose a 100 percent tariff on all Chinese electric vehicles.",
+            "search_queries": [
+              "Donald Trump 100 percent tariff Chinese electric vehicles",
+              "Trump proposal 100 percent tariff Chinese EVs"
+            ]
+          },
+          {
+            "claim_id": "c2",
+            "speaker": "Donald Trump",
+            "speaker_quote": "Biden is not going to put this tariff on their gasoline-powered cars or any of the other products.",
+            "atomic_claim": "Donald Trump claims that Biden will not impose this tariff on Chinese gasoline-powered cars or other products.",
+            "search_queries": [
+              "Biden tariff Chinese gasoline-powered cars other products",
+              "Biden not imposing tariff on Chinese gasoline cars"
+            ]
+          }
+        ]
+      },
+      "triage_valid": true,
+      "action": "CHECK",
+      "verifications": [
+        {
+          "claim": {
+            "claim_id": "c1",
+            "speaker": "Donald Trump",
+            "speaker_quote": "He says he's going to put a 100 percent tariff on all Chinese electric vehicles.",
+            "atomic_claim": "Donald Trump says that he will impose a 100 percent tariff on all Chinese electric vehicles.",
+            "search_queries": [
+              "Donald Trump 100 percent tariff Chinese electric vehicles",
+              "Trump proposal 100 percent tariff Chinese EVs"
+            ]
+          },
+          "retrieved_sources": [
+            {
+              "source_id": "S1",
+              "title": "Rules of Origin and U.S. Tariffs on Imported Electric Vehicles: What Makes a Car Chinese?",
+              "url": "https://scholarship.law.duke.edu/cgi/viewcontent.cgi?article=1618&context=djcil",
+              "published_date": "unknown",
+              "retrieval_backend": "firecrawl"
+            },
+            {
+              "source_id": "S2",
+              "title": "Trump Says 100% Chinese Car Tariff Is 'About the Only Thing' Biden 'Did Good'",
+              "url": "https://eletric-vehicles.com/general/trump-says-100-chinese-car-tariff-is-about-the-only-thing-biden-did-good",
+              "published_date": "2026-04-12T19:07:52+00:00",
+              "retrieval_backend": "firecrawl"
+            },
+            {
+              "source_id": "S3",
+              "title": "Trump promises 100% tariff on Mexico-built Chinese cars—EV or not",
+              "url": "https://www.greencarreports.com/news/1142599_trump-tariff-mexico-built-chinese-cars-evs",
+              "published_date": "unknown",
+              "retrieval_backend": "firecrawl"
+            },
+            {
+              "source_id": "S4",
+              "title": "Trump Heads to Beijing With Chinese EVs Closing In on US Borders",
+              "url": "https://eletric-vehicles.com/general/trump-heads-to-beijing-with-chinese-evs-closing-in-on-us-borders",
+              "published_date": "2026-05-07T17:24:29+00:00",
+              "retrieval_backend": "firecrawl"
+            }
+          ],
+          "verification": {
+            "mode": "live_verify",
+            "verdict": "SUPPORTED",
+            "temporal_status": "CURRENT",
+            "supporting_source_ids": [
+              "S2",
+              "S3"
+            ],
+            "refuting_source_ids": [],
+            "evidence": [
+              {
+                "source_id": "S2",
+                "stance": "SUPPORTS",
+                "quote": "the 100% tariff on Chinese car imports"
+              },
+              {
+                "source_id": "S2",
+                "stance": "SUPPORTS",
+                "quote": "he would “put a 100% tariff on every single car that comes across the line"
+              },
+              {
+                "source_id": "S3",
+                "stance": "SUPPORTS",
+                "quote": "he intended to put a 100% tariff on all such cars if he gets elected"
+              }
+            ],
+            "concise_correction": null
+          },
+          "verify_valid": true,
+          "verify_errors": [],
+          "annotated_evidence": [
+            {
+              "source_id": "S2",
+              "stance": "SUPPORTS",
+              "quote": "the 100% tariff on Chinese car imports",
+              "byte_exact": true
+            },
+            {
+              "source_id": "S2",
+              "stance": "SUPPORTS",
+              "quote": "he would “put a 100% tariff on every single car that comes across the line",
+              "byte_exact": true
+            },
+            {
+              "source_id": "S3",
+              "stance": "SUPPORTS",
+              "quote": "he intended to put a 100% tariff on all such cars if he gets elected",
+              "byte_exact": true
+            }
+          ],
+          "all_quotes_byte_exact": true,
+          "verified_quote_count": 3,
+          "total_quote_count": 3,
+          "whitecircle_flagged": false,
+          "whitecircle_policies": [],
+          "retrieval_ms": 7917.57,
+          "verify_ms": 5532.89
+        },
+        {
+          "claim": {
+            "claim_id": "c2",
+            "speaker": "Donald Trump",
+            "speaker_quote": "Biden is not going to put this tariff on their gasoline-powered cars or any of the other products.",
+            "atomic_claim": "Donald Trump claims that Biden will not impose this tariff on Chinese gasoline-powered cars or other products.",
+            "search_queries": [
+              "Biden tariff Chinese gasoline-powered cars other products",
+              "Biden not imposing tariff on Chinese gasoline cars"
+            ]
+          },
+          "retrieved_sources": [
+            {
+              "source_id": "S1",
+              "title": "Tariffs to be sharply hiked by Biden administration on Chinese-made products • Tennessee Lookout",
+              "url": "https://tennesseelookout.com/2024/05/14/tariffs-to-be-sharply-hiked-by-biden-administration-on-chinese-made-products",
+              "published_date": "2024-05-14T09:58:50+00:00",
+              "retrieval_backend": "firecrawl"
+            },
+            {
+              "source_id": "S2",
+              "title": "Biden quadruples tariffs on Chinese EVs",
+              "url": "https://www.voanews.com/a/biden-sharply-hikes-us-tariffs-on-billions-in-chinese-chips-cars/7610326.html",
+              "published_date": "unknown",
+              "retrieval_backend": "firecrawl"
+            },
+            {
+              "source_id": "S3",
+              "title": "Biden Ups the Ante on China Tariffs | Brownstein",
+              "url": "https://www.bhfs.com/insights/alerts-articles/2024/biden-ups-the-ante-on-china-tariffs",
+              "published_date": "2024-05-14T23:01:59+00:00",
+              "retrieval_backend": "firecrawl"
+            },
+            {
+              "source_id": "S4",
+              "title": "US to announce new tariffs on Chinese electric vehicles - Europeantech",
+              "url": "https://europeantech.news/us-to-announce-new-tariffs-on-chinese-electric-vehicles",
+              "published_date": "2024-05-11T12:30:04+00:00",
+              "retrieval_backend": "firecrawl"
+            }
+          ],
+          "verification": {
+            "mode": "live_verify",
+            "verdict": "UNVERIFIABLE",
+            "temporal_status": "TIME_UNSPECIFIED",
+            "supporting_source_ids": [],
+            "refuting_source_ids": [],
+            "evidence": [
+              {
+                "source_id": "S1",
+                "stance": "CONTEXT",
+                "quote": "The Biden administration is doubling and in some cases tripling tariffs on Chinese-made products, like steel and electric vehicles"
+              },
+              {
+                "source_id": "S2",
+                "stance": "CONTEXT",
+                "quote": "Tariffs on Chinese electric vehicles, also known as EVs, will be quadrupled to a 100% rate."
+              }
+            ],
+            "concise_correction": null
+          },
+          "verify_valid": true,
+          "verify_errors": [],
+          "annotated_evidence": [
+            {
+              "source_id": "S1",
+              "stance": "CONTEXT",
+              "quote": "The Biden administration is doubling and in some cases tripling tariffs on Chinese-made products, like steel and electric vehicles",
+              "byte_exact": true
+            },
+            {
+              "source_id": "S2",
+              "stance": "CONTEXT",
+              "quote": "Tariffs on Chinese electric vehicles, also known as EVs, will be quadrupled to a 100% rate.",
+              "byte_exact": true
+            }
+          ],
+          "all_quotes_byte_exact": true,
+          "verified_quote_count": 2,
+          "total_quote_count": 2,
+          "whitecircle_flagged": false,
+          "whitecircle_policies": [],
+          "retrieval_ms": 12028.73,
+          "verify_ms": 1568.01
+        }
+      ],
+      "triage_ms": 1076.45,
+      "retrieval_ms": 19946.3,
+      "verify_ms": 7100.9,
+      "whitecircle_ms": 581.21,
+      "whitecircle_flagged": false,
+      "total_ms": 28705.95,
+      "source_id": "test_pbs_semiconductor_interview_2024_tr_06",
+      "expected_action": "CHECK",
+      "event_title": "PBS NewsHour Interview Transcript on US CHIPS Act and Manufacturing",
+      "event_date": "2024-08-20"
+    },
+    {
+      "turn": {
+        "timestamp": "07:05",
+        "speaker": "Ana Soro",
+        "text": "Thank you both. Our next question is from Kamal who asks, \"How will the new Chinese AI model, DeepSeek, impact Palantir? And how can Palantir mitigate its impact?\""
+      },
+      "triage": {
+        "mode": "live_triage",
+        "action": "SKIP",
+        "skip_reason": "question_only",
+        "claims": []
+      },
+      "triage_valid": true,
+      "action": "SKIP",
+      "verifications": [],
+      "triage_ms": 166.16,
+      "retrieval_ms": 0.0,
+      "verify_ms": 0.0,
+      "whitecircle_ms": 0.0,
+      "whitecircle_flagged": null,
+      "total_ms": 166.29,
+      "source_id": "test_pltr_q4_24_tr_01",
+      "expected_action": "SKIP",
+      "event_title": "Palantir Q4 2024 Earnings Call Transcript",
+      "event_date": "2025-02-03"
+    },
+    {
+      "turn": {
+        "timestamp": "09:15",
+        "speaker": "Geoffrey Hinton",
+        "text": "So I've distinguished these two kinds of risk. Let's talk about all the risks from bad human actors using AI. There's cyber attacks. So between 2023 and 2024, they increased by about a factor of 12, 1,200%. And that's probably because these large language models make it much easier to do phishing attacks."
+      },
+      "triage": {
+        "mode": "live_triage",
+        "action": "CHECK",
+        "skip_reason": null,
+        "claims": [
+          {
+            "claim_id": "c1",
+            "speaker": "Geoffrey Hinton",
+            "speaker_quote": "between 2023 and 2024, they increased by about a factor of 12, 1,200%",
+            "atomic_claim": "Cyber attacks increased by about a factor of 12, or 1,200%, between 2023 and 2024.",
+            "search_queries": [
+              "cyber attacks increased by factor of 12 1200% between 2023 and 2024",
+              "Geoffrey Hinton cyber attacks increased by 1200% 2023 2024",
+              "cyber attack statistics 2023 2024 factor of 12"
+            ]
+          }
+        ]
+      },
+      "triage_valid": true,
+      "action": "CHECK",
+      "verifications": [
+        {
+          "claim": {
+            "claim_id": "c1",
+            "speaker": "Geoffrey Hinton",
+            "speaker_quote": "between 2023 and 2024, they increased by about a factor of 12, 1,200%",
+            "atomic_claim": "Cyber attacks increased by about a factor of 12, or 1,200%, between 2023 and 2024.",
+            "search_queries": [
+              "cyber attacks increased by factor of 12 1200% between 2023 and 2024",
+              "Geoffrey Hinton cyber attacks increased by 1200% 2023 2024",
+              "cyber attack statistics 2023 2024 factor of 12"
+            ]
+          },
+          "retrieved_sources": [
+            {
+              "source_id": "S1",
+              "title": "Why Cyber Attacks are Increasing in 2024? How Can You Stay Protected - NetSecurity",
+              "url": "https://www.netsecurity.com/why-cyber-attacks-are-increasing-in-2024-how-can-you-stay-protected",
+              "published_date": "unknown",
+              "retrieval_backend": "firecrawl"
+            },
+            {
+              "source_id": "S2",
+              "title": "What is a Cyberattack? Types, Examples & Prevention Guide",
+              "url": "https://www.articsledge.com/post/cyberattack",
+              "published_date": "2025-11-16T14:06:24.531Z",
+              "retrieval_backend": "firecrawl"
+            },
+            {
+              "source_id": "S3",
+              "title": "A Record Increase In 2024 Cyber Attacks",
+              "url": "https://www.cybersecurityintelligence.com/blog/report-shows-record-increase-in-2024-cyber-attacks-7607.html",
+              "published_date": "unknown",
+              "retrieval_backend": "tavily_snippet"
+            },
+            {
+              "source_id": "S4",
+              "title": "Godfather of AI WARNS: Superintelligence Could Wipe Us Out - Geoffrey Hinton",
+              "url": "https://www.youtube.com/watch?v=R8xVow_FueI",
+              "published_date": "unknown",
+              "retrieval_backend": "tavily_snippet"
+            }
+          ],
+          "verification": {
+            "mode": "live_verify",
+            "verdict": "SUPPORTED",
+            "temporal_status": "CURRENT",
+            "supporting_source_ids": [
+              "S4"
+            ],
+            "refuting_source_ids": [],
+            "evidence": [
+              {
+                "source_id": "S4",
+                "stance": "SUPPORTS",
+                "quote": "between 2023 and 2024 they increased by about a factor of 1200%"
+              },
+              {
+                "source_id": "S4",
+                "stance": "SUPPORTS",
+                "quote": "Cyber attacks jumped 1,200% in one year."
+              }
+            ],
+            "concise_correction": null
+          },
+          "verify_valid": true,
+          "verify_errors": [],
+          "annotated_evidence": [
+            {
+              "source_id": "S4",
+              "stance": "SUPPORTS",
+              "quote": "between 2023 and 2024 they increased by about a factor of 1200%",
+              "byte_exact": true
+            },
+            {
+              "source_id": "S4",
+              "stance": "SUPPORTS",
+              "quote": "Cyber attacks jumped 1,200% in one year.",
+              "byte_exact": true
+            }
+          ],
+          "all_quotes_byte_exact": true,
+          "verified_quote_count": 2,
+          "total_quote_count": 2,
+          "whitecircle_flagged": false,
+          "whitecircle_policies": [],
+          "retrieval_ms": 7801.77,
+          "verify_ms": 811.88
+        }
+      ],
+      "triage_ms": 984.34,
+      "retrieval_ms": 7801.77,
+      "verify_ms": 811.88,
+      "whitecircle_ms": 314.11,
+      "whitecircle_flagged": false,
+      "total_ms": 9912.55,
+      "source_id": "test_tyler_hinton_2024_tr_03",
+      "expected_action": "CHECK",
+      "event_title": "Conversations with Tyler or Podcast Interview with Geoffrey Hinton",
+      "event_date": "2024-10-08"
+    },
+    {
+      "turn": {
+        "timestamp": "11:20",
+        "speaker": "Question",
+        "text": "Thanks. To echo what Matt said, obviously, thanks for -- I know it's not an easy job. I know you've received lots of criticism for some of your responses, but thanks for coming here."
+      },
+      "triage": {
+        "mode": "live_triage",
+        "action": "SKIP",
+        "skip_reason": "banter_or_greeting",
+        "claims": []
+      },
+      "triage_valid": true,
+      "action": "SKIP",
+      "verifications": [],
+      "triage_ms": 187.47,
+      "retrieval_ms": 0.0,
+      "verify_ms": 0.0,
+      "whitecircle_ms": 0.0,
+      "whitecircle_flagged": null,
+      "total_ms": 187.6,
+      "source_id": "test_state_dept_briefing_2025_tr_04",
+      "expected_action": "SKIP",
+      "event_title": "US Department of State Press Briefing Transcript Jan 2025",
+      "event_date": "2025-01-28"
+    },
+    {
+      "turn": {
+        "timestamp": "13:45",
+        "speaker": "Dwarkesh Patel",
+        "text": "You mentioned how this depreciating asset, in five or six years, is 75% of the TCO of a data center. And Jensen is taking a 75% margin on that. So what all the hyperscalers are trying to do is develop their own accelerator so that they can reduce this overwhelming cost for equipment, to increase their margins."
+      },
+      "triage": {
+        "mode": "live_triage",
+        "action": "CHECK",
+        "skip_reason": null,
+        "claims": [
+          {
+            "claim_id": "c1",
+            "speaker": "Dwarkesh Patel",
+            "speaker_quote": "this depreciating asset, in five or six years, is 75% of the TCO of a data center",
+            "atomic_claim": "In five or six years, the depreciating asset accounts for 75% of the total cost of ownership (TCO) of a data center.",
+            "search_queries": [
+              "data center TCO depreciating asset 75% five or six years",
+              "data center TCO 75% depreciating asset 5-6 years"
+            ]
+          },
+          {
+            "claim_id": "c2",
+            "speaker": "Dwarkesh Patel",
+            "speaker_quote": "Jensen is taking a 75% margin on that",
+            "atomic_claim": "Jensen Huang (NVIDIA) is taking a 75% margin on that asset.",
+            "search_queries": [
+              "NVIDIA 75% margin on data center accelerators",
+              "Jensen Huang 75% margin on depreciating asset"
+            ]
+          },
+          {
+            "claim_id": "c3",
+            "speaker": "Dwarkesh Patel",
+            "speaker_quote": "what all the hyperscalers are trying to do is develop their own accelerator",
+            "atomic_claim": "Hyperscalers are developing their own accelerators to reduce equipment costs and increase margins.",
+            "search_queries": [
+              "hyperscalers developing own accelerators to reduce costs increase margins",
+              "cloud providers custom accelerators reduce TCO margins"
+            ]
+          }
+        ]
+      },
+      "triage_valid": true,
+      "action": "CHECK",
+      "verifications": [
+        {
+          "claim": {
+            "claim_id": "c1",
+            "speaker": "Dwarkesh Patel",
+            "speaker_quote": "this depreciating asset, in five or six years, is 75% of the TCO of a data center",
+            "atomic_claim": "In five or six years, the depreciating asset accounts for 75% of the total cost of ownership (TCO) of a data center.",
+            "search_queries": [
+              "data center TCO depreciating asset 75% five or six years",
+              "data center TCO 75% depreciating asset 5-6 years"
+            ]
+          },
+          "retrieved_sources": [
+            {
+              "source_id": "S1",
+              "title": "Medium",
+              "url": "https://medium.com/all-on-the-line/the-useful-life-of-a-useful-life-2caac709b5e0",
+              "published_date": "unknown",
+              "retrieval_backend": "tavily_snippet"
+            },
+            {
+              "source_id": "S2",
+              "title": "Nobody Replaces a Data Center Every Five Years. Here's What Actually Happens.",
+              "url": "https://www.linkedin.com/pulse/nobody-replaces-data-center-every-five-years-heres-what-tapan-khatri-shyfc",
+              "published_date": "unknown",
+              "retrieval_backend": "tavily_snippet"
+            },
+            {
+              "source_id": "S3",
+              "title": "Data Center TCO: Total Cost of Ownership Guide | DCS Global",
+              "url": "https://www.dcsglobal.com/learning-center/cost-optimization/data-center-tco",
+              "published_date": "unknown",
+              "retrieval_backend": "tavily_snippet"
+            },
+            {
+              "source_id": "S4",
+              "title": "Data Center TCO: Total Cost of Ownership Guide | DCS Global",
+              "url": "https://dcsglobal.com/learning-center/cost-optimization/data-center-tco",
+              "published_date": "unknown",
+              "retrieval_backend": "tavily_snippet"
+            }
+          ],
+          "verification": {
+            "mode": "live_verify",
+            "verdict": "CONFLICTING",
+            "temporal_status": "CURRENT",
+            "supporting_source_ids": [
+              "S1"
+            ],
+            "refuting_source_ids": [
+              "S3",
+              "S4"
+            ],
+            "evidence": [
+              {
+                "source_id": "S1",
+                "stance": "SUPPORTS",
+                "quote": "the depreciating asset as approximately seventy-five percent of the total cost of ownership of a data center"
+              },
+              {
+                "source_id": "S3",
+                "stance": "REFUTES",
+                "quote": "the purchase price of hardware represents only 20–35% of what you will actually spend"
+              },
+              {
+                "source_id": "S4",
+                "stance": "REFUTES",
+                "quote": "the purchase price of hardware represents only 20–35% of what you will actually spend"
+              }
+            ],
+            "concise_correction": "The cited source says hardware purchase price represents only 20–35% of total cost of ownership, not 75%."
+          },
+          "verify_valid": true,
+          "verify_errors": [],
+          "annotated_evidence": [
+            {
+              "source_id": "S1",
+              "stance": "SUPPORTS",
+              "quote": "the depreciating asset as approximately seventy-five percent of the total cost of ownership of a data center",
+              "byte_exact": true
+            },
+            {
+              "source_id": "S3",
+              "stance": "REFUTES",
+              "quote": "the purchase price of hardware represents only 20–35% of what you will actually spend",
+              "byte_exact": true
+            },
+            {
+              "source_id": "S4",
+              "stance": "REFUTES",
+              "quote": "the purchase price of hardware represents only 20–35% of what you will actually spend",
+              "byte_exact": true
+            }
+          ],
+          "all_quotes_byte_exact": true,
+          "verified_quote_count": 3,
+          "total_quote_count": 3,
+          "whitecircle_flagged": false,
+          "whitecircle_policies": [],
+          "retrieval_ms": 3258.87,
+          "verify_ms": 1189.18
+        },
+        {
+          "claim": {
+            "claim_id": "c2",
+            "speaker": "Dwarkesh Patel",
+            "speaker_quote": "Jensen is taking a 75% margin on that",
+            "atomic_claim": "Jensen Huang (NVIDIA) is taking a 75% margin on that asset.",
+            "search_queries": [
+              "NVIDIA 75% margin on data center accelerators",
+              "Jensen Huang 75% margin on depreciating asset"
+            ]
+          },
+          "retrieved_sources": [
+            {
+              "source_id": "S1",
+              "title": "Jalapeño AI Chip: OpenAI Targets Nvidia 75% Margin",
+              "url": "https://shattered.io/jalapeno-chip-openai-nvidia-margin-threat-2026",
+              "published_date": "unknown",
+              "retrieval_backend": "tavily_snippet"
+            },
+            {
+              "source_id": "S2",
+              "title": "How NVIDIA’s Data Center Business Powers NVDA: GPUs, Networking and AI Infrastructure",
+              "url": "https://pro.edgex.exchange/news/article/nvidia-data-center-profit-engine",
+              "published_date": "unknown",
+              "retrieval_backend": "tavily_snippet"
+            },
+            {
+              "source_id": "S3",
+              "title": "Nvidia Data Center Growth in 2026 - Sesame Disk",
+              "url": "https://sesamedisk.com/nvidia-data-center-growth-2026-2",
+              "published_date": "unknown",
+              "retrieval_backend": "tavily_snippet"
+            },
+            {
+              "source_id": "S4",
+              "title": "Jensen Huang just changed Nvidia: Here’s what you need to know - TheStreet",
+              "url": "https://www.thestreet.com/economy/jensen-huang-just-changed-nvidia-heres-what-you-need-to-know",
+              "published_date": "unknown",
+              "retrieval_backend": "tavily_snippet"
+            }
+          ],
+          "verification": {
+            "mode": "live_verify",
+            "verdict": "SUPPORTED",
+            "temporal_status": "CURRENT",
+            "supporting_source_ids": [
+              "S1",
+              "S2",
+              "S3",
+              "S4"
+            ],
+            "refuting_source_ids": [],
+            "evidence": [
+              {
+                "source_id": "S1",
+                "stance": "SUPPORTS",
+                "quote": "Nvidia currently earns a data-center gross margin that trade publication InformationWeek puts between 75% and 78%."
+              },
+              {
+                "source_id": "S2",
+                "stance": "SUPPORTS",
+                "quote": "NVIDIA reported 75.0% gross margins on both GAAP and non-GAAP bases"
+              },
+              {
+                "source_id": "S3",
+                "stance": "SUPPORTS",
+                "quote": "gross margin at 75.0%."
+              },
+              {
+                "source_id": "S4",
+                "stance": "SUPPORTS",
+                "quote": "aims for a 75% gross margin next quarter."
+              }
+            ],
+            "concise_correction": null
+          },
+          "verify_valid": true,
+          "verify_errors": [],
+          "annotated_evidence": [
+            {
+              "source_id": "S1",
+              "stance": "SUPPORTS",
+              "quote": "Nvidia currently earns a data-center gross margin that trade publication InformationWeek puts between 75% and 78%.",
+              "byte_exact": true
+            },
+            {
+              "source_id": "S2",
+              "stance": "SUPPORTS",
+              "quote": "NVIDIA reported 75.0% gross margins on both GAAP and non-GAAP bases",
+              "byte_exact": true
+            },
+            {
+              "source_id": "S3",
+              "stance": "SUPPORTS",
+              "quote": "gross margin at 75.0%.",
+              "byte_exact": true
+            },
+            {
+              "source_id": "S4",
+              "stance": "SUPPORTS",
+              "quote": "aims for a 75% gross margin next quarter.",
+              "byte_exact": true
+            }
+          ],
+          "all_quotes_byte_exact": true,
+          "verified_quote_count": 4,
+          "total_quote_count": 4,
+          "whitecircle_flagged": false,
+          "whitecircle_policies": [],
+          "retrieval_ms": 2649.2,
+          "verify_ms": 1199.88
+        }
+      ],
+      "triage_ms": 1658.55,
+      "retrieval_ms": 5908.07,
+      "verify_ms": 2389.06,
+      "whitecircle_ms": 534.77,
+      "whitecircle_flagged": false,
+      "total_ms": 10491.2,
+      "source_id": "test_dwarkesh_nadella_2025_tr_11",
+      "expected_action": "CHECK",
+      "event_title": "Dwarkesh Podcast Interview with Satya Nadella",
+      "event_date": "2025-02-19"
+    }
+  ]
+}
