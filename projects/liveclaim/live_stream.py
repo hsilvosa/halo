@@ -12,12 +12,14 @@ import http.server
 import json
 import mimetypes
 import os
+import re
 import shutil
 import socketserver
 import subprocess
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from pathlib import Path
@@ -37,6 +39,61 @@ DEFAULT_TRACE_PATH = Path("projects/liveclaim/artifacts/live_demo_trace.json")
 DEFAULT_VIDEO_TRACE_PATH = Path("projects/liveclaim/artifacts/video_demo_trace.json")
 DEMO_UI_PATH = Path("projects/liveclaim/demo_ui.html")
 WHISPER_EXTENSIONS = {".mp3", ".mp4", ".mpeg", ".mpga", ".m4a", ".wav", ".webm", ".ogg"}
+
+BLOCKED_DOMAINS: list[str] = [
+    "youtube.com",
+    "youtu.be",
+    "facebook.com",
+    "instagram.com",
+    "tiktok.com",
+    "x.com",
+    "twitter.com",
+    "reddit.com",
+    "quora.com",
+    "pinterest.com",
+    "voicetube.com",
+    "yahoo.com",
+    "aol.com",
+    "msn.com",
+    "medium.com",
+]
+
+AUTHORITATIVE_DOMAINS: list[str] = [
+    "bls.gov",
+    "bea.gov",
+    "federalreserve.gov",
+    "fbi.gov",
+    "cdc.gov",
+    "cms.gov",
+    "medicaid.gov",
+    "census.gov",
+    "cbo.gov",
+    "congress.gov",
+    "sec.gov",
+    "eia.gov",
+    "who.int",
+    "imf.org",
+    "worldbank.org",
+    "fred.stlouisfed.org",
+    "reuters.com",
+    "apnews.com",
+    "bbc.com",
+    "pbs.org",
+    "npr.org",
+    "factcheck.org",
+    "politifact.com",
+    "snopes.com",
+    "kff.org",
+    "pewresearch.org",
+    "brookings.edu",
+    "taxfoundation.org",
+    "cnbc.com",
+    "nytimes.com",
+    "wsj.com",
+    "washingtonpost.com",
+    "ft.com",
+    "economist.com",
+]
 
 
 def _load_dotenv(env_path: Path = Path(".env")) -> dict[str, str]:
@@ -109,15 +166,35 @@ def _call_vllm_chat(
     return content, lat_ms
 
 
-def _tavily_search(query: str, tavily_key: str, max_results: int = 3) -> list[dict[str, Any]]:
+def _url_matches_domain(url: str, domains: list[str] | set[str]) -> bool:
+    host = (urllib.parse.urlparse(url).netloc or "").lower().split(":", 1)[0]
+    if host.startswith("www."):
+        host = host[4:]
+    return any(host == d or host.endswith(f".{d}") for d in domains)
+
+
+def _tavily_search(
+    query: str,
+    tavily_key: str,
+    max_results: int = 4,
+    *,
+    search_depth: str = "advanced",
+    include_domains: list[str] | None = None,
+    exclude_domains: list[str] | None = None,
+) -> list[dict[str, Any]]:
+    payload: dict[str, Any] = {
+        "api_key": tavily_key,
+        "query": query,
+        "max_results": max_results,
+        "search_depth": search_depth,
+    }
+    if include_domains:
+        payload["include_domains"] = include_domains
+    if exclude_domains:
+        payload["exclude_domains"] = exclude_domains
     status, data, _ = _post_json(
         "https://api.tavily.com/search",
-        {
-            "api_key": tavily_key,
-            "query": query,
-            "max_results": max_results,
-            "search_depth": "basic",
-        },
+        payload,
         timeout_s=25.0,
     )
     if status != 200:
@@ -178,28 +255,103 @@ def _whitecircle_check(
     return flagged, policy_hits, lat_ms
 
 
+_ATTRIBUTION_RE = re.compile(
+    r"^(?:[A-Z][\w.\-']+(?:\s+[A-Z][\w.\-']+){0,4})\s+"
+    r"(?:claims?|says?|said|argues?|argued|asserts?|asserted|alleges?|alleged|states?|stated|contends?|contended)\s+"
+    r"(?:that\s+)?",
+)
+_PRONOUN_START_RE = re.compile(r"^(?:he|she|they|his|her|their|i|we|our|my)\b", re.IGNORECASE)
+
+
+def _strip_speaker_attribution(claim: str) -> str:
+    """Strip leading 'Speaker claims (that)...' wrappers so Mode 2 checks the proposition itself."""
+    txt = clean_ws(claim)
+    m = _ATTRIBUTION_RE.match(txt)
+    if not m:
+        return txt
+    rest = txt[m.end() :].strip()
+    if not rest or _PRONOUN_START_RE.match(rest):
+        return txt
+    return rest[0].upper() + rest[1:]
+
+
+def _extract_relevant_excerpt(text: str, query_text: str, max_chars: int = 2500) -> str:
+    """Select a verbatim max_chars slice centered on the highest query-token match window."""
+    if len(text) <= max_chars:
+        return text
+    raw_tokens = {tok.lower() for tok in re.findall(r"[A-Za-z0-9]{3,}", query_text)}
+    stopwords = {"that", "this", "with", "from", "have", "were", "been", "their", "about", "what", "which", "said"}
+    tokens = [t for t in raw_tokens if t not in stopwords]
+    if not tokens:
+        return text[:max_chars]
+
+    best_start = 0
+    best_score = -1.0
+    step = 400
+    last_start = max(0, len(text) - max_chars)
+    starts = list(range(0, last_start + 1, step))
+    if last_start not in starts:
+        starts.append(last_start)
+
+    for start in starts:
+        win = text[start : start + max_chars].lower()
+        score = 0.0
+        for tok in tokens:
+            if tok in win:
+                score += 2.0 if tok.isdigit() else 1.0
+        if score > best_score:
+            best_score = score
+            best_start = start
+    return text[best_start : best_start + max_chars]
+
+
 def _retrieve_claim_sources(
     queries: list[str],
     tavily_key: str,
     firecrawl_key: str,
     *,
+    claim_text: str = "",
     max_urls: int = 4,
     max_chars_per_source: int = 2500,
 ) -> list[dict[str, Any]]:
     candidates: list[dict[str, Any]] = []
     seen_urls: set[str] = set()
-    for q in queries[:2]:
-        for res in _tavily_search(q, tavily_key, max_results=3):
+
+    def _collect(rows: list[dict[str, Any]]) -> None:
+        for res in rows:
             url = (res.get("url") or "").strip()
-            if not url or url in seen_urls:
+            if not url or url in seen_urls or _url_matches_domain(url, BLOCKED_DOMAINS):
                 continue
             seen_urls.add(url)
             candidates.append(res)
             if len(candidates) >= max_urls:
                 break
+
+    for q in queries[:2]:
+        _collect(
+            _tavily_search(
+                q,
+                tavily_key,
+                max_results=4,
+                search_depth="advanced",
+                include_domains=AUTHORITATIVE_DOMAINS,
+            )
+        )
         if len(candidates) >= max_urls:
             break
 
+    if len(candidates) < 2 and queries:
+        _collect(
+            _tavily_search(
+                queries[0],
+                tavily_key,
+                max_results=4,
+                search_depth="advanced",
+                exclude_domains=BLOCKED_DOMAINS,
+            )
+        )
+
+    focus_query = f"{claim_text} {' '.join(queries[:2])}".strip()
     sources: list[dict[str, Any]] = []
     for idx, res in enumerate(candidates, start=1):
         url = (res.get("url") or "").strip()
@@ -214,13 +366,14 @@ def _retrieve_claim_sources(
             md = clean_ws(res.get("content") or "")
         if not md:
             continue
+        excerpt = _extract_relevant_excerpt(md, focus_query, max_chars=max_chars_per_source)
         sources.append(
             {
                 "source_id": f"S{idx}",
                 "title": title,
                 "url": url,
                 "published_date": pub_date or "unknown",
-                "content": md[:max_chars_per_source],
+                "content": excerpt,
                 "retrieval_backend": backend,
             }
         )
@@ -282,10 +435,14 @@ def run_turn_pipeline(
     any_wc_flagged: bool | None = None
     verifications: list[dict[str, Any]] = []
 
-    for c_idx, claim_obj in enumerate(claims[:2]):
-        queries = list(claim_obj.get("search_queries") or [claim_obj.get("atomic_claim", "")])
+    for c_idx, claim_obj in enumerate(claims[:4]):
+        raw_claim = str(claim_obj.get("atomic_claim") or "")
+        norm_claim = _strip_speaker_attribution(raw_claim)
+        if norm_claim != raw_claim:
+            claim_obj = {**claim_obj, "raw_atomic_claim": raw_claim, "atomic_claim": norm_claim}
+        queries = list(claim_obj.get("search_queries") or [norm_claim])
         t_ret0 = time.perf_counter()
-        sources = _retrieve_claim_sources(queries, tavily_key, firecrawl_key)
+        sources = _retrieve_claim_sources(queries, tavily_key, firecrawl_key, claim_text=norm_claim)
         ret_ms = (time.perf_counter() - t_ret0) * 1000.0
         retrieval_ms_total += ret_ms
 
@@ -294,7 +451,7 @@ def run_turn_pipeline(
             event_date,
             event_title,
             claim_obj.get("speaker_quote") or turn.get("text", ""),
-            claim_obj.get("atomic_claim") or "",
+            norm_claim,
             sources,
         )
         verify_raw, v_ms = _call_vllm_chat(vllm_base, model_name, verify_msgs, seed=42 + c_idx)

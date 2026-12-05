@@ -299,22 +299,80 @@ def test_process_transcribed_audio_modes(monkeypatch: pytest.MonkeyPatch) -> Non
     assert out_live["results"][0]["action"] == "CHECK"
 
 
+def test_retrieve_claim_sources_prioritizes_authoritative_and_blocks_social(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[dict[str, object]] = []
+
+    def fake_tavily(query, key, max_results=4, **kwargs):
+        calls.append({"query": query, **kwargs})
+        return [
+            {"url": "https://www.youtube.com/watch?v=junk123", "title": "YouTube Clip", "content": "video"},
+            {"url": "https://www.facebook.com/post/99", "title": "Facebook Post", "content": "social"},
+            {"url": "https://www.factcheck.org/2024/09/debate/", "title": "FactCheck Debate", "content": "Snippet A"},
+            {"url": "https://www.bls.gov/news.release/empsit.htm", "title": "BLS Employment", "content": "Snippet B"},
+        ]
+
+    monkeypatch.setattr(live_stream, "_tavily_search", fake_tavily)
+    monkeypatch.setattr(live_stream, "_firecrawl_scrape", lambda url, key: (f"Scraped body from {url}", "2024-09-11"))
+
+    sources = live_stream._retrieve_claim_sources(["test query"], "test_tavily", "test_firecrawl")
+    assert len(sources) == 2
+    assert all("youtube.com" not in s["url"] and "facebook.com" not in s["url"] for s in sources)
+    assert sources[0]["url"] == "https://www.factcheck.org/2024/09/debate/"
+    assert sources[1]["url"] == "https://www.bls.gov/news.release/empsit.htm"
+    assert calls[0]["include_domains"] == live_stream.AUTHORITATIVE_DOMAINS
+
+
+def test_strip_speaker_attribution_and_relevant_excerpt() -> None:
+    assert (
+        live_stream._strip_speaker_attribution(
+            "Trump claims the FBI's crime data excluded the worst cities."
+        )
+        == "The FBI's crime data excluded the worst cities."
+    )
+    assert (
+        live_stream._strip_speaker_attribution(
+            "Donald Trump says that 818,000 jobs turned out to be a fraud."
+        )
+        == "818,000 jobs turned out to be a fraud."
+    )
+    # Keep first-person / personal statements intact when remaining clause starts with pronoun
+    assert (
+        live_stream._strip_speaker_attribution(
+            "Robert F. Kennedy Jr. says he is on Medicare Advantage."
+        )
+        == "Robert F. Kennedy Jr. says he is on Medicare Advantage."
+    )
+
+    long_md = ("Intro text about debate night. " * 200) + (
+        "In fact, the FBI's 2023 and 2024 Uniform Crime Reporting data shows violent crime fell 4.5% nationwide."
+    ) + (" Closing remarks. " * 200)
+    win = live_stream._extract_relevant_excerpt(long_md, "FBI violent crime data 2024 fell", max_chars=500)
+    assert len(win) == 500
+    assert "Uniform Crime Reporting data shows violent crime fell 4.5%" in win
+
+
 def test_video_demo_trace_structure_and_timestamps() -> None:
     from pathlib import Path
+    from urllib.parse import urlparse
 
     trace_path = Path("projects/liveclaim/artifacts/video_demo_trace.json")
     assert trace_path.exists()
     data = json.loads(trace_path.read_text(encoding="utf-8"))
     clips = data.get("clips") or []
     assert len(clips) == 3
-    assert clips[0].get("clip_id") == "abc_debate_2024_09_10"
-    assert clips[0].get("youtube_id") == "4dOgWZsDB6Q"
+    assert [c.get("clip_id") for c in clips] == [
+        "abc_debate_crime_2024",
+        "senate_rfk_medicaid_2025",
+        "fomc_powell_2025_03_19",
+    ]
 
-    clip0_refuted = 0
+    refuted_count = 0
     for clip in clips:
         assert clip.get("youtube_id")
         turns = clip.get("turns") or []
-        assert len(turns) >= 10
+        assert len(turns) >= 5
         actions = {t.get("action") for t in turns}
         assert "CHECK" in actions
         assert "SKIP" in actions
@@ -328,9 +386,12 @@ def test_video_demo_trace_structure_and_timestamps() -> None:
                 assert "all_quotes_byte_exact" in v
                 assert "whitecircle_flagged" in v
                 for src in v.get("retrieved_sources") or []:
-                    assert src.get("url", "").startswith("http")
+                    url = src.get("url", "")
+                    assert url.startswith("http")
+                    host = urlparse(url).netloc.lower()
+                    assert not any(b in host for b in live_stream.BLOCKED_DOMAINS), f"Blocked domain leaked: {url}"
                 vf = v.get("verification") or {}
-                if clip is clips[0] and vf.get("verdict") == "REFUTED":
-                    clip0_refuted += 1
+                if vf.get("verdict") == "REFUTED":
+                    refuted_count += 1
                     assert vf.get("concise_correction")
-    assert clip0_refuted >= 2
+    assert refuted_count >= 2
