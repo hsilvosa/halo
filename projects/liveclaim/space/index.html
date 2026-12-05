@@ -8,7 +8,7 @@
     :root {
       --bg: #0b1017;
       --panel: #121923;
-      --panel-2: #0f151e;
+      --panel-2: #0d131c;
       --border: #233042;
       --text: #e7eef6;
       --muted: #8b9db3;
@@ -54,13 +54,13 @@
     }
     button:hover, .file-btn:hover { border-color: var(--accent); }
     button.active {
-      background: rgba(59,130,246,0.16);
+      background: rgba(59,130,246,0.18);
       border-color: var(--accent);
       color: #dbeafe;
       font-weight: 600;
     }
-    button.danger {
-      background: rgba(224,82,82,0.16);
+    button.ref-chip.active {
+      background: rgba(224,82,82,0.18);
       border-color: var(--ref);
       color: #fecaca;
     }
@@ -73,7 +73,7 @@
       padding: 5px 9px;
       font-size: 12.5px;
     }
-    .shell { max-width: 1460px; margin: 0 auto; padding: 14px 20px 26px; }
+    .shell { max-width: 1480px; margin: 0 auto; padding: 14px 20px 28px; }
     .clip-bar {
       display: flex;
       justify-content: space-between;
@@ -88,11 +88,11 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: 1.15fr 1fr;
+      grid-template-columns: 1.08fr 1fr;
       gap: 16px;
       align-items: start;
     }
-    @media (max-width: 1020px) { .grid { grid-template-columns: 1fr; } }
+    @media (max-width: 1040px) { .grid { grid-template-columns: 1fr; } }
     .panel {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -108,6 +108,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
     .video-wrap {
       position: relative;
@@ -137,29 +139,36 @@
     }
     .chyron.idle { border-left-color: var(--unv); }
     .chyron.SUPPORTED { border-left-color: var(--sup); }
-    .chyron.REFUTED { border-left-color: var(--ref); }
-    .chyron.CONFLICTING { border-left-color: var(--cnf); }
+    .chyron.REFUTED { border-left-color: var(--ref); background: linear-gradient(135deg, rgba(224,82,82,0.12), #0d141d); }
+    .chyron.CONFLICTING { border-left-color: var(--cnf); background: linear-gradient(135deg, rgba(217,155,38,0.1), #0d141d); }
     .chyron.UNVERIFIABLE { border-left-color: var(--unv); }
+
     .timeline {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-top: 10px;
+      margin-top: 8px;
     }
     .marker {
       font-size: 11.5px;
-      padding: 3px 8px;
+      padding: 4px 9px;
       border-radius: 999px;
       background: var(--panel-2);
       border: 1px solid var(--border);
       color: var(--text);
       cursor: pointer;
     }
-    .marker.reached { border-color: var(--accent); background: rgba(59,130,246,0.14); }
-    .marker.SUPPORTED { border-color: rgba(30,166,114,0.55); }
-    .marker.REFUTED { border-color: rgba(224,82,82,0.55); }
-    .marker.CONFLICTING { border-color: rgba(217,155,38,0.55); }
-    .feed-scroll { max-height: 360px; overflow-y: auto; padding-right: 4px; }
+    .marker.reached { border-color: var(--accent); background: rgba(59,130,246,0.12); }
+    .marker.SUPPORTED { border-color: rgba(30,166,114,0.5); }
+    .marker.REFUTED { border-color: rgba(224,82,82,0.65); color: #fecaca; }
+    .marker.CONFLICTING { border-color: rgba(217,155,38,0.65); color: #fde68a; }
+    .marker.selected {
+      outline: 2px solid #93c5fd;
+      outline-offset: 1px;
+      font-weight: 600;
+    }
+    .feed-scroll { max-height: 290px; overflow-y: auto; padding-right: 4px; }
+    .inspector-scroll { max-height: 540px; overflow-y: auto; padding-right: 4px; }
     .turn {
       border-left: 3px solid var(--border);
       padding: 8px 10px;
@@ -171,8 +180,10 @@
     }
     .turn:hover { background: rgba(255,255,255,0.04); }
     .turn.check { border-left-color: var(--accent); }
-    .turn.active-now { background: rgba(59,130,246,0.13); border-left-color: #60a5fa; }
-    .turn.skip-muted { opacity: 0.72; }
+    .turn.has-refuted { border-left-color: var(--ref); }
+    .turn.active-now { background: rgba(59,130,246,0.12); }
+    .turn.selected-turn { background: rgba(59,130,246,0.2); outline: 1px solid rgba(96,165,250,0.6); }
+    .turn.skip-muted { opacity: 0.68; }
     .turn-head { font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; margin-bottom: 3px; gap: 6px; }
     .pill {
       display: inline-block;
@@ -181,32 +192,120 @@
       padding: 1px 7px;
       border-radius: 999px;
       border: 1px solid var(--border);
+      white-space: nowrap;
     }
     .pill.SKIP { color: var(--muted); }
+    .pill.PARSE_ERROR { color: var(--muted); }
     .pill.CHECK { color: #93c5fd; border-color: #2563eb; background: rgba(37,99,235,0.12); }
-    .pill.SUPPORTED { color: #6ee7b7; border-color: var(--sup); }
-    .pill.REFUTED { color: #fca5a5; border-color: var(--ref); }
-    .pill.CONFLICTING { color: #fcd34d; border-color: var(--cnf); }
-    .pill.UNVERIFIABLE { color: #cbd5e1; border-color: var(--unv); }
+    .pill.SUPPORTED { color: #6ee7b7; border-color: var(--sup); background: rgba(30,166,114,0.1); }
+    .pill.REFUTED { color: #fecaca; border-color: var(--ref); background: rgba(224,82,82,0.18); }
+    .pill.CONFLICTING { color: #fde68a; border-color: var(--cnf); background: rgba(217,155,38,0.14); }
+    .pill.UNVERIFIABLE { color: #cbd5e1; border-color: var(--unv); background: rgba(107,123,143,0.12); }
+    .pill.domain { color: #93c5fd; border-color: #2c4364; background: #0c1624; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .pill.REFUTES { color: #fca5a5; border-color: var(--ref); }
+    .pill.SUPPORTS { color: #6ee7b7; border-color: var(--sup); }
     mark.quoted { background: rgba(59,130,246,0.24); color: var(--text); padding: 0 2px; border-radius: 3px; }
     .card {
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 11px;
-      margin-bottom: 10px;
-      background: rgba(0,0,0,0.22);
+      border-radius: 9px;
+      padding: 13px;
+      margin-bottom: 12px;
+      background: rgba(0,0,0,0.24);
     }
-    .card-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
-    .claim-txt { font-weight: 600; font-size: 13.5px; margin-bottom: 6px; }
-    .quote-box {
-      font-size: 12px;
-      color: #cbd5e1;
+    .card.REFUTED { border-color: rgba(224,82,82,0.55); }
+    .card.CONFLICTING { border-color: rgba(217,155,38,0.55); }
+    .card-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; align-items: center; }
+    .claim-txt { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+    .spoken-quote {
+      font-size: 12.5px;
+      color: #b8c7d9;
+      background: rgba(255,255,255,0.03);
+      border-left: 2px solid var(--muted);
+      padding: 5px 9px;
+      margin-bottom: 8px;
+      border-radius: 0 5px 5px 0;
+    }
+    .correction-box {
+      border: 1px solid rgba(224,82,82,0.5);
+      background: rgba(224,82,82,0.1);
+      border-radius: 7px;
+      padding: 8px 10px;
+      margin: 8px 0 10px;
+      font-size: 12.8px;
+      color: #fee2e2;
+    }
+    .CONFLICTING .correction-box {
+      border-color: rgba(217,155,38,0.5);
+      background: rgba(217,155,38,0.1);
+      color: #fef3c7;
+    }
+    .section-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 10px 0 6px;
+      font-weight: 600;
+    }
+    .source-card {
+      border: 1px solid #223247;
+      background: var(--panel-2);
+      border-radius: 7px;
+      padding: 9px 11px;
+      margin-bottom: 8px;
+    }
+    .source-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+    .source-title {
+      display: inline-block;
+      font-weight: 600;
+      font-size: 12.5px;
+      color: #93c5fd;
+      margin-bottom: 5px;
+    }
+    .source-quote {
+      font-size: 12.5px;
+      color: #dbe5f0;
       border-left: 2px solid var(--accent);
       padding-left: 8px;
-      margin: 5px 0;
     }
-    .telemetry { font-size: 12px; color: var(--muted); margin-top: 6px; }
-    a { color: #93c5fd; text-decoration: none; font-size: 12px; }
+    .other-sources {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .other-source-row { margin-top: 4px; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+    .focus-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+    }
+    .compact-card {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 11px;
+      margin-bottom: 8px;
+      background: var(--panel-2);
+      cursor: pointer;
+    }
+    .compact-card:hover { border-color: var(--accent); }
+    .telemetry { font-size: 11.8px; color: var(--muted); margin-top: 6px; }
+    a { color: #93c5fd; text-decoration: none; }
     a:hover { text-decoration: underline; }
     .hidden { display: none !important; }
     .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--unv); }
@@ -225,7 +324,7 @@
       <button id="tabLiveMic">Live Microphone (Whisper)</button>
     </div>
     <div class="row meta" id="capabilityPills">
-      <span class="pill" id="capModePill">Replay Mode</span>
+      <span class="pill" id="capModePill">Synced Replay Mode</span>
     </div>
   </header>
 
@@ -238,48 +337,75 @@
           <button id="ytPlayPauseBtn">Play / Pause</button>
           <button id="ytRestartBtn">Restart Clip</button>
           <button id="simPlayBtn">Simulated Clock Replay</button>
-          <button id="toggleShowAllBtn">Show All Claims</button>
           <span class="pill" id="clockBadge">00:00</span>
         </div>
       </div>
 
       <div class="grid">
-        <div>
-          <div class="panel">
-            <h2>
-              <span>Broadcast Stream</span>
-              <span id="clipSplitNote" class="meta"></span>
-            </h2>
-            <div class="video-wrap">
-              <div id="ytPlayerHost"></div>
-            </div>
-            <div id="ytFallbackNote" class="meta hidden" style="margin-top:8px;">
-              YouTube embed paused or blocked? Click <strong>Simulated Clock Replay</strong> above to run time-synced chyron playback.
-            </div>
-
-            <div class="chyron idle" id="ytChyronBox">
-              <div class="meta">Press Play on the broadcast above. LiveClaim triages every spoken turn quietly (`SKIP`) and raises byte-exact chyrons only on verifiable claims (`CHECK`).</div>
-            </div>
-
-            <div class="telemetry" style="margin-top:10px;">Jump to detected claims:</div>
-            <div class="timeline" id="ytTimeline"></div>
+        <!-- LEFT: VIDEO + LOWER-THIRD CHYRON + CLAIM TIMELINE -->
+        <div class="panel">
+          <h2>
+            <span>Broadcast Stream</span>
+            <span id="clipSplitNote" class="meta"></span>
+          </h2>
+          <div class="video-wrap">
+            <div id="ytPlayerHost"></div>
           </div>
+          <div id="ytFallbackNote" class="meta hidden" style="margin-top:8px;">
+            YouTube embed paused or blocked? Click <strong>Simulated Clock Replay</strong> above to run time-synced chyron playback.
+          </div>
+
+          <div class="chyron idle" id="ytChyronBox">
+            <div class="meta">Click any claim marker below or press Play. Click any check to inspect ONLY that claim and its primary sources.</div>
+          </div>
+
+          <div class="section-label" style="margin-top:12px;">Click a claim marker to focus ONLY that check &amp; seek video:</div>
+          <div class="timeline" id="ytTimeline"></div>
         </div>
 
+        <!-- RIGHT: FOCUSED CLAIM INSPECTOR + CAPTIONS -->
         <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="panel">
+            <h2>
+              <span>Claim Inspector &amp; Sources</span>
+              <div class="tabs">
+                <button id="subTabFocused" class="active">Focused Claim</button>
+                <button id="subTabAll">All Claims (0)</button>
+              </div>
+            </h2>
+
+            <!-- FOCUSED INSPECTOR -->
+            <div id="focusedPane">
+              <div class="focus-bar">
+                <span class="meta" id="focusStatusLabel">Auto-following video playback</span>
+                <div class="row">
+                  <button id="prevClaimBtn">← Prev</button>
+                  <button id="nextClaimBtn">Next →</button>
+                  <button id="followVideoBtn" class="hidden">Resume Auto-Follow</button>
+                </div>
+              </div>
+              <div class="inspector-scroll" id="ytFocusedFeed"></div>
+            </div>
+
+            <!-- ALL CLAIMS BROWSER WITH FILTERS -->
+            <div id="allClaimsPane" class="hidden">
+              <div class="row" style="margin-bottom:10px;" id="verdictFilterBar">
+                <button class="active" data-verdict="ALL">All</button>
+                <button class="ref-chip" data-verdict="REFUTED">REFUTED</button>
+                <button data-verdict="CONFLICTING">CONFLICTING</button>
+                <button data-verdict="SUPPORTED">SUPPORTED</button>
+                <button data-verdict="UNVERIFIABLE">UNVERIFIABLE</button>
+              </div>
+              <div class="inspector-scroll" id="ytAllClaimsFeed"></div>
+            </div>
+          </div>
+
           <div class="panel">
             <h2>
               <span>Live Captions &amp; Triage Stream</span>
               <span class="meta" id="ytTurnStats"></span>
             </h2>
             <div class="feed-scroll" id="ytTranscriptFeed"></div>
-          </div>
-          <div class="panel">
-            <h2>
-              <span>Verified Claim Cards</span>
-              <span class="meta" id="ytCardStats"></span>
-            </h2>
-            <div class="feed-scroll" id="ytChyronFeed"></div>
           </div>
         </div>
       </div>
@@ -310,12 +436,12 @@
         </div>
         <div style="display:flex; flex-direction:column; gap:14px;">
           <div class="panel">
-            <h2><span>Synced Transcript</span></h2>
-            <div class="feed-scroll" id="localTranscriptFeed"></div>
+            <h2><span>Focused Verification Card</span></h2>
+            <div class="inspector-scroll" id="localChyronFeed"></div>
           </div>
           <div class="panel">
-            <h2><span>Verification Cards</span></h2>
-            <div class="feed-scroll" id="localChyronFeed"></div>
+            <h2><span>Synced Transcript</span></h2>
+            <div class="feed-scroll" id="localTranscriptFeed"></div>
           </div>
         </div>
       </div>
@@ -332,7 +458,7 @@
           <span class="pill" id="micStateBadge"><span class="status-dot" id="micDot"></span> Idle</span>
         </div>
         <div class="meta" id="micHint">
-          Requires running via <code>python -m projects.liveclaim.live_stream --serve-ui</code> with <code>OPENAI_API_KEY</code> (plus <code>--live-api-base</code> for live model verdicts).
+          Requires <code>python -m projects.liveclaim.live_stream --serve-ui</code> with <code>OPENAI_API_KEY</code> (plus <code>--live-api-base</code> for live model verdicts).
         </div>
       </div>
 
@@ -343,7 +469,7 @@
         </div>
         <div class="panel">
           <h2><span>Live Verification Cards</span></h2>
-          <div class="feed-scroll" id="micChyronFeed" style="max-height:520px;"></div>
+          <div class="inspector-scroll" id="micChyronFeed" style="max-height:520px;"></div>
         </div>
       </div>
     </section>
@@ -357,10 +483,15 @@
     let ytPollTimer = null;
     let simTimer = null;
     let currentTimeSec = 0;
-    let showAllMode = false;
+
+    // Right-column focus & filter state
+    let rightSubTab = "focused"; // "focused" | "all"
+    let pinnedTurnIdx = null;    // null = auto-follow video playback; number = inspect ONLY that turn
+    let verdictFilter = "ALL";
     let serverStatus = { has_openai_key: false, has_vllm: false, model: "liveclaim-smpo" };
 
     let localTurns = [];
+    let localPinnedIdx = null;
     let micStream = null;
     let micLoopTimer = null;
     let micRunning = false;
@@ -378,6 +509,22 @@
       return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
     }
 
+    function extractDomain(url) {
+      try {
+        return new URL(url).hostname.replace(/^www\./, "");
+      } catch {
+        return "source";
+      }
+    }
+
+    function verdictDisplay(v) {
+      if (v === "REFUTED") return "FALSE / REFUTED";
+      if (v === "CONFLICTING") return "CONFLICTING";
+      if (v === "SUPPORTED") return "SUPPORTED";
+      if (v === "UNVERIFIABLE") return "UNVERIFIABLE";
+      return v || "UNVERIFIED";
+    }
+
     function highlightQuote(text, quotes) {
       let out = esc(text);
       for (const q of quotes) {
@@ -388,21 +535,34 @@
       return out;
     }
 
-    function renderTurnCardHtml(item, currentT, onActiveCheck) {
+    function renderTurnCardHtml(item, currentT, isPinned) {
       const t = item.turn || {};
       const s0 = Number(t.start_s ?? 0);
       const s1 = Number(t.end_s ?? (s0 + 10));
       const isActive = currentT >= s0 && currentT <= s1;
-      const quotes = (item.verifications || []).map(v => v.claim && v.claim.speaker_quote).filter(Boolean);
-      const cls = ["turn", item.action === "CHECK" ? "check" : "skip-muted", isActive ? "active-now" : ""].join(" ");
-      if (isActive && onActiveCheck) onActiveCheck();
+      const verifs = item.verifications || [];
+      const hasRefuted = verifs.some(v => (v.verification || {}).verdict === "REFUTED");
+      const quotes = verifs.map(v => v.claim && v.claim.speaker_quote).filter(Boolean);
+      const cls = [
+        "turn",
+        item.action === "CHECK" ? "check" : "skip-muted",
+        hasRefuted ? "has-refuted" : "",
+        isActive ? "active-now" : "",
+        isPinned ? "selected-turn" : "",
+      ].filter(Boolean).join(" ");
+
+      const vBadges = verifs.map(v => {
+        const vd = (v.verification || {}).verdict || "";
+        return vd ? `<span class="pill ${esc(vd)}">${esc(verdictDisplay(vd))}</span>` : "";
+      }).join(" ");
+
       return {
         cls,
         startS: s0,
         html: `
           <div class="turn-head">
             <span><strong>[${esc(t.timestamp || fmtTime(s0))}] ${esc(t.speaker || "Speaker")}</strong></span>
-            <span><span class="pill ${esc(item.action || "SKIP")}">${esc(item.action || "TRANSCRIBED")}</span> ${item.triage_ms ? "· " + item.triage_ms + " ms" : ""}</span>
+            <span class="row" style="gap:4px;">${vBadges}<span class="pill ${esc(item.action || "SKIP")}">${esc(item.action || "TRANSCRIBED")}</span></span>
           </div>
           <div>${highlightQuote(t.text || "", quotes)}</div>
         `,
@@ -412,108 +572,122 @@
     function renderVerificationCardHtml(v, item) {
       const t = item.turn || {};
       const vf = v.verification || {};
-      const evHtml = (v.annotated_evidence || []).map(ev => `
-        <div class="quote-box">
-          <div><strong>${esc(ev.source_id)} (${esc(ev.stance)})</strong> ${ev.byte_exact ? '<span class="pill SUPPORTED">byte-exact</span>' : '<span class="pill REFUTED">non-exact</span>'}</div>
-          <div>"${esc(ev.quote)}"</div>
-        </div>
-      `).join("");
-      const srcHtml = (v.retrieved_sources || []).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noreferrer">[${esc(s.source_id)}] ${esc(s.title)}</a>`).join(" · ");
-      const corr = vf.concise_correction ? `<div class="telemetry"><strong>Correction:</strong> ${esc(vf.concise_correction)}</div>` : "";
-      const wcBadge = v.whitecircle_flagged === false ? '<span class="pill SUPPORTED">WC clean</span>' : (v.whitecircle_flagged === true ? '<span class="pill REFUTED">WC flagged</span>' : "");
-      return `
-        <div class="card-top">
-          <div>
-            <span class="pill ${esc(vf.verdict)}">${esc(vf.verdict)}</span>
-            <span class="pill">${esc(vf.temporal_status)}</span>
-            ${wcBadge}
+      const verdict = vf.verdict || "UNVERIFIABLE";
+      const srcById = {};
+      for (const s of (v.retrieved_sources || [])) {
+        srcById[s.source_id] = s;
+      }
+      const usedSourceIds = new Set();
+
+      const evCards = (v.annotated_evidence || []).map(ev => {
+        usedSourceIds.add(ev.source_id);
+        const src = srcById[ev.source_id];
+        const domain = src ? extractDomain(src.url) : "source";
+        const pub = src && src.published_date && src.published_date !== "unknown" ? src.published_date : "";
+        const backend = src && src.retrieval_backend ? src.retrieval_backend : "web";
+        return `
+          <div class="source-card">
+            <div class="source-head">
+              <div class="row" style="gap:5px;">
+                <span class="pill">[${esc(ev.source_id)}]</span>
+                <span class="pill domain">${esc(domain)}</span>
+                ${pub ? `<span class="meta">${esc(pub)}</span>` : ""}
+                <span class="pill ${esc(ev.stance)}">${esc(ev.stance)}</span>
+              </div>
+              <div class="row" style="gap:5px;">
+                ${ev.byte_exact ? '<span class="pill SUPPORTED">✓ Byte-exact</span>' : '<span class="pill REFUTED">⚠ Non-exact</span>'}
+                <span class="meta">${esc(backend)}</span>
+              </div>
+            </div>
+            ${src ? `<a class="source-title" href="${esc(src.url)}" target="_blank" rel="noreferrer">${esc(src.title)} ↗</a>` : ""}
+            <div class="source-quote">"${esc(ev.quote)}"</div>
           </div>
-          <span class="meta">${esc(t.timestamp)}</span>
+        `;
+      }).join("");
+
+      const unusedSources = (v.retrieved_sources || []).filter(s => !usedSourceIds.has(s.source_id));
+      const otherHtml = unusedSources.length ? `
+        <div class="other-sources">
+          <div><strong>Additional sources retrieved &amp; consulted:</strong></div>
+          ${unusedSources.map(s => `
+            <div class="other-source-row">
+              <span class="pill">[${esc(s.source_id)}]</span>
+              <span class="pill domain">${esc(extractDomain(s.url))}</span>
+              <a href="${esc(s.url)}" target="_blank" rel="noreferrer">${esc(s.title)} ↗</a>
+              <span class="meta">(${esc(s.retrieval_backend || "web")})</span>
+            </div>
+          `).join("")}
         </div>
-        <div class="claim-txt">${esc(v.claim && v.claim.atomic_claim)}</div>
-        ${evHtml}
-        ${corr}
-        <div class="telemetry">${srcHtml}</div>
-        <div class="telemetry">triage ${item.triage_ms || 0} ms · retrieval ${v.retrieval_ms || 0} ms · verify ${v.verify_ms || 0} ms</div>
+      ` : "";
+
+      const wcBadge = v.whitecircle_flagged === false
+        ? '<span class="pill SUPPORTED">White Circle clean</span>'
+        : (v.whitecircle_flagged === true ? '<span class="pill REFUTED">White Circle flagged</span>' : "");
+
+      const corrBox = vf.concise_correction ? `
+        <div class="correction-box">
+          <strong>Fact-Check Correction:</strong> ${esc(vf.concise_correction)}
+        </div>
+      ` : "";
+
+      const spokenQ = (v.claim && v.claim.speaker_quote) ? `
+        <div class="spoken-quote"><strong>Spoken quote:</strong> "${esc(v.claim.speaker_quote)}"</div>
+      ` : "";
+
+      return `
+        <div class="card ${esc(verdict)}">
+          <div class="card-top">
+            <div class="row" style="gap:6px;">
+              <span class="pill ${esc(verdict)}">${esc(verdictDisplay(verdict))}</span>
+              <span class="pill">${esc(vf.temporal_status || "CURRENT")}</span>
+              ${wcBadge}
+            </div>
+            <span class="meta">[${esc(t.timestamp)}] ${esc(t.speaker)}</span>
+          </div>
+          <div class="claim-txt">${esc(v.claim && v.claim.atomic_claim)}</div>
+          ${spokenQ}
+          ${corrBox}
+          <div class="section-label">Primary Sources &amp; Quoted Evidence (${(v.retrieved_sources || []).length} sources consulted)</div>
+          ${evCards || '<div class="meta">No quoted primary-source passages returned.</div>'}
+          ${otherHtml}
+          <div class="telemetry">triage ${item.triage_ms || 0} ms · retrieval ${v.retrieval_ms || 0} ms · verify ${v.verify_ms || 0} ms</div>
+        </div>
       `;
     }
 
-    function renderChyronBanner(el, latestEntry) {
-      if (!latestEntry) {
+    function renderChyronBanner(el, item) {
+      if (!item || !(item.verifications || []).length) {
         el.className = "chyron idle";
-        el.innerHTML = `<div class="meta">Monitoring spoken stream — quiet until a check-worthy factual claim completes.</div>`;
+        el.innerHTML = `<div class="meta">Monitoring spoken stream — click any claim marker below to focus and jump straight to that fact-check.</div>`;
         return;
       }
-      const { item, v } = latestEntry;
+      const verifs = item.verifications;
+      const v = verifs.find(x => (x.verification || {}).verdict === "REFUTED") || verifs[0];
       const vf = v.verification || {};
       const verdict = vf.verdict || "UNVERIFIABLE";
-      const wcBadge = v.whitecircle_flagged === false ? '<span class="pill SUPPORTED">WC clean</span>' : "";
+      const srcById = {};
+      for (const s of (v.retrieved_sources || [])) srcById[s.source_id] = s;
       const bestEv = (v.annotated_evidence || []).find(e => e.byte_exact) || (v.annotated_evidence || [])[0];
-      const topSrc = (v.retrieved_sources || [])[0];
+      const bestSrc = (bestEv && srcById[bestEv.source_id]) || (v.retrieved_sources || [])[0];
       const snippet = vf.concise_correction
         ? `<strong>Correction:</strong> ${esc(vf.concise_correction)}`
-        : (bestEv ? `<strong>${esc(bestEv.source_id)}:</strong> "${esc(bestEv.quote)}"` : "No verifiable primary-source quote returned.");
+        : (bestEv ? `"${esc(bestEv.quote)}"` : "No primary-source quote returned.");
+
       el.className = `chyron ${esc(verdict)}`;
       el.innerHTML = `
         <div class="card-top" style="margin-bottom:4px;">
-          <div class="row">
-            <span class="pill ${esc(verdict)}">${esc(verdict)}</span>
+          <div class="row" style="gap:6px;">
+            <span class="pill ${esc(verdict)}">${esc(verdictDisplay(verdict))}</span>
             <span class="pill">${esc(vf.temporal_status || "CURRENT")}</span>
-            ${v.all_quotes_byte_exact ? '<span class="pill SUPPORTED">byte-exact</span>' : ''}
-            ${wcBadge}
+            ${bestSrc ? `<span class="pill domain">${esc(extractDomain(bestSrc.url))}</span>` : ""}
+            ${v.whitecircle_flagged === false ? '<span class="pill SUPPORTED">WC clean</span>' : ''}
           </div>
-          <span class="meta">[${esc(item.turn && item.turn.timestamp)}] ${esc(item.turn && item.turn.speaker)}</span>
+          <span class="meta">[${esc((item.turn || {}).timestamp)}] ${esc((item.turn || {}).speaker)}</span>
         </div>
         <div class="claim-txt" style="margin-bottom:4px;">${esc(v.claim && v.claim.atomic_claim)}</div>
-        <div style="font-size:12.5px; color:#d2dce8;">${snippet}</div>
-        ${topSrc ? `<div class="telemetry"><a href="${esc(topSrc.url)}" target="_blank" rel="noreferrer">Source: ${esc(topSrc.title)}</a></div>` : ""}
+        <div style="font-size:12.5px; color:#dce6f2;">${snippet}</div>
+        ${bestSrc ? `<div class="telemetry"><a href="${esc(bestSrc.url)}" target="_blank" rel="noreferrer">Source: ${esc(bestSrc.title)} ↗</a></div>` : ""}
       `;
-    }
-
-    function renderSyncedView(turns, tSec, transcriptEl, cardsEl, chyronEl, onSeek) {
-      transcriptEl.innerHTML = "";
-      cardsEl.innerHTML = "";
-
-      const visibleTurns = showAllMode
-        ? turns
-        : turns.filter(item => Number((item.turn || {}).start_s ?? 0) <= tSec + 0.35);
-
-      const triggeredCards = [];
-      let latestChyron = null;
-
-      for (const item of turns) {
-        const endS = Number((item.turn || {}).end_s ?? (item.turn || {}).start_s ?? 0);
-        const reached = showAllMode || tSec >= endS - 0.5;
-        if (reached && (item.verifications || []).length) {
-          for (const v of item.verifications) {
-            triggeredCards.push({ item, v });
-            if (tSec >= endS - 0.5) latestChyron = { item, v };
-          }
-        }
-      }
-      if (!latestChyron && showAllMode && triggeredCards.length) {
-        latestChyron = triggeredCards[triggeredCards.length - 1];
-      }
-
-      const listToShow = visibleTurns.length ? visibleTurns : turns.slice(0, 1);
-      for (const item of listToShow) {
-        const built = renderTurnCardHtml(item, tSec, null);
-        const div = document.createElement("div");
-        div.className = built.cls;
-        div.innerHTML = built.html;
-        div.onclick = () => onSeek && onSeek(built.startS);
-        transcriptEl.appendChild(div);
-      }
-
-      for (const { item, v } of triggeredCards.slice().reverse()) {
-        const card = document.createElement("div");
-        card.className = "card";
-        card.innerHTML = renderVerificationCardHtml(v, item);
-        cardsEl.appendChild(card);
-      }
-
-      renderChyronBanner(chyronEl, latestChyron);
-      return { visibleCount: visibleTurns.length, totalCount: turns.length, cardCount: triggeredCards.length };
     }
 
     function getActiveClip() {
@@ -521,8 +695,45 @@
       return videoBundle.clips[activeClipIdx] || videoBundle.clips[0];
     }
 
-    function seekYoutube(sec) {
+    function getCheckIndices(clip) {
+      const idxs = [];
+      (clip.turns || []).forEach((it, i) => {
+        if (it.action === "CHECK" && (it.verifications || []).length) idxs.push(i);
+      });
+      return idxs;
+    }
+
+    function pickFocusedTurnIndex(clip, tSec) {
+      const checkIdxs = getCheckIndices(clip);
+      if (!checkIdxs.length) return null;
+      if (pinnedTurnIdx !== null && clip.turns[pinnedTurnIdx]) {
+        return pinnedTurnIdx;
+      }
+      let latest = null;
+      for (const idx of checkIdxs) {
+        const turn = clip.turns[idx].turn || {};
+        const s0 = Number(turn.start_s ?? 0);
+        if (tSec >= s0 - 0.5) latest = idx;
+      }
+      return latest !== null ? latest : checkIdxs[0];
+    }
+
+    function focusTurn(turnIdx, shouldSeek) {
+      const clip = getActiveClip();
+      if (!clip || !clip.turns[turnIdx]) return;
+      pinnedTurnIdx = turnIdx;
+      rightSubTab = "focused";
+      if (shouldSeek) {
+        const s0 = Number((clip.turns[turnIdx].turn || {}).start_s ?? 0);
+        seekYoutube(s0, true);
+      } else {
+        refreshYoutubeUI();
+      }
+    }
+
+    function seekYoutube(sec, keepPin = false) {
       stopSimClock();
+      if (!keepPin) pinnedTurnIdx = null;
       currentTimeSec = sec;
       if (ytPlayer && ytReady && typeof ytPlayer.seekTo === "function") {
         ytPlayer.seekTo(sec, true);
@@ -534,18 +745,60 @@
     function renderClipTimeline(clip) {
       const box = document.getElementById("ytTimeline");
       box.innerHTML = "";
-      for (const item of (clip.turns || [])) {
-        if (item.action !== "CHECK" || !(item.verifications || []).length) continue;
+      (clip.turns || []).forEach((item, idx) => {
+        if (item.action !== "CHECK" || !(item.verifications || []).length) return;
         const t = item.turn || {};
-        const v0 = item.verifications[0];
+        const refuted = item.verifications.find(v => (v.verification || {}).verdict === "REFUTED");
+        const v0 = refuted || item.verifications[0];
         const verdict = (v0.verification || {}).verdict || "CHECK";
         const btn = document.createElement("button");
         btn.className = `marker ${esc(verdict)}`;
-        btn.dataset.ends = String(t.end_s ?? t.start_s ?? 0);
-        const shortClaim = String((v0.claim && v0.claim.atomic_claim) || "").slice(0, 40);
-        btn.textContent = `${t.timestamp} · ${shortClaim}${shortClaim.length >= 40 ? "…" : ""}`;
-        btn.onclick = () => seekYoutube(Number(t.start_s ?? 0));
+        btn.dataset.turnIdx = String(idx);
+        btn.dataset.startS = String(t.start_s ?? 0);
+        const tag = verdict === "REFUTED" ? "FALSE" : verdict;
+        const shortClaim = String((v0.claim && v0.claim.atomic_claim) || "").slice(0, 34);
+        btn.textContent = `${t.timestamp} · ${tag}: ${shortClaim}${shortClaim.length >= 34 ? "…" : ""}`;
+        btn.onclick = () => focusTurn(idx, true);
         box.appendChild(btn);
+      });
+    }
+
+    function renderAllClaimsPane(clip) {
+      const box = document.getElementById("ytAllClaimsFeed");
+      box.innerHTML = "";
+      const checkIdxs = getCheckIndices(clip);
+      let shown = 0;
+      for (const idx of checkIdxs) {
+        const item = clip.turns[idx];
+        const t = item.turn || {};
+        const matches = (item.verifications || []).filter(v =>
+          verdictFilter === "ALL" || (v.verification || {}).verdict === verdictFilter
+        );
+        if (!matches.length) continue;
+        for (const v of matches) {
+          shown += 1;
+          const vf = v.verification || {};
+          const vd = vf.verdict || "UNVERIFIABLE";
+          const s0 = (v.retrieved_sources || [])[0];
+          const div = document.createElement("div");
+          div.className = "compact-card";
+          div.innerHTML = `
+            <div class="card-top" style="margin-bottom:4px;">
+              <div class="row" style="gap:5px;">
+                <span class="pill ${esc(vd)}">${esc(verdictDisplay(vd))}</span>
+                ${s0 ? `<span class="pill domain">${esc(extractDomain(s0.url))}</span>` : ""}
+              </div>
+              <span class="meta">[${esc(t.timestamp)}] ${esc(t.speaker)}</span>
+            </div>
+            <div style="font-size:13px; font-weight:600;">${esc(v.claim && v.claim.atomic_claim)}</div>
+            ${vf.concise_correction ? `<div class="meta" style="color:#fca5a5; margin-top:4px;">${esc(vf.concise_correction)}</div>` : ""}
+          `;
+          div.onclick = () => focusTurn(idx, true);
+          box.appendChild(div);
+        }
+      }
+      if (!shown) {
+        box.innerHTML = `<div class="meta">No claims match filter "${esc(verdictFilter)}" in this clip.</div>`;
       }
     }
 
@@ -553,20 +806,78 @@
       const clip = getActiveClip();
       if (!clip) return;
       document.getElementById("clockBadge").textContent = fmtTime(currentTimeSec);
-      const stats = renderSyncedView(
-        clip.turns || [],
-        currentTimeSec,
-        document.getElementById("ytTranscriptFeed"),
-        document.getElementById("ytChyronFeed"),
-        document.getElementById("ytChyronBox"),
-        seekYoutube,
-      );
-      document.getElementById("ytTurnStats").textContent = `${stats.visibleCount} / ${stats.totalCount} turns`;
-      document.getElementById("ytCardStats").textContent = `${stats.cardCount} claims shown`;
-      for (const m of document.querySelectorAll("#ytTimeline .marker")) {
-        const endS = Number(m.dataset.ends || 0);
-        m.classList.toggle("reached", currentTimeSec >= endS - 0.5);
+
+      // Update right sub-tabs visibility
+      document.getElementById("subTabFocused").classList.toggle("active", rightSubTab === "focused");
+      document.getElementById("subTabAll").classList.toggle("active", rightSubTab === "all");
+      document.getElementById("focusedPane").classList.toggle("hidden", rightSubTab !== "focused");
+      document.getElementById("allClaimsPane").classList.toggle("hidden", rightSubTab !== "all");
+
+      const checkIdxs = getCheckIndices(clip);
+      const focusedIdx = pickFocusedTurnIndex(clip, currentTimeSec);
+      const focusedItem = focusedIdx !== null ? clip.turns[focusedIdx] : null;
+      const posInChecks = focusedIdx !== null ? checkIdxs.indexOf(focusedIdx) : -1;
+
+      const totalVerifs = checkIdxs.reduce((acc, i) => acc + (clip.turns[i].verifications || []).length, 0);
+      document.getElementById("subTabAll").textContent = `All Claims (${totalVerifs})`;
+
+      // Focus bar controls
+      const focusLabel = document.getElementById("focusStatusLabel");
+      const followBtn = document.getElementById("followVideoBtn");
+      if (focusedItem) {
+        const ft = focusedItem.turn || {};
+        focusLabel.textContent = pinnedTurnIdx !== null
+          ? `Pinned (${posInChecks + 1}/${checkIdxs.length}): [${ft.timestamp}] ${ft.speaker}`
+          : `Synced to video (${posInChecks + 1}/${checkIdxs.length}): [${ft.timestamp}] ${ft.speaker}`;
+      } else {
+        focusLabel.textContent = "No claims checked in this clip.";
       }
+      followBtn.classList.toggle("hidden", pinnedTurnIdx === null);
+      document.getElementById("prevClaimBtn").disabled = posInChecks <= 0;
+      document.getElementById("nextClaimBtn").disabled = posInChecks < 0 || posInChecks >= checkIdxs.length - 1;
+
+      // Render ONLY the focused turn's verifications
+      const focusedBox = document.getElementById("ytFocusedFeed");
+      if (focusedItem && (focusedItem.verifications || []).length) {
+        focusedBox.innerHTML = focusedItem.verifications
+          .map(v => renderVerificationCardHtml(v, focusedItem))
+          .join("");
+      } else {
+        focusedBox.innerHTML = `<div class="meta">No claim selected.</div>`;
+      }
+
+      // Update lower-third chyron (matches pinned turn or current playback turn)
+      renderChyronBanner(document.getElementById("ytChyronBox"), focusedItem);
+
+      // Highlight active & pinned timeline markers
+      for (const m of document.querySelectorAll("#ytTimeline .marker")) {
+        const mIdx = Number(m.dataset.turnIdx);
+        const mStart = Number(m.dataset.startS || 0);
+        m.classList.toggle("reached", currentTimeSec >= mStart - 0.5);
+        m.classList.toggle("selected", mIdx === focusedIdx);
+      }
+
+      // Render transcript feed (clicking CHECK focuses that check; clicking SKIP seeks cleanly)
+      const tf = document.getElementById("ytTranscriptFeed");
+      tf.innerHTML = "";
+      const turns = clip.turns || [];
+      turns.forEach((item, idx) => {
+        const built = renderTurnCardHtml(item, currentTimeSec, idx === focusedIdx);
+        const div = document.createElement("div");
+        div.className = built.cls;
+        div.innerHTML = built.html;
+        div.onclick = () => {
+          if (item.action === "CHECK" && (item.verifications || []).length) {
+            focusTurn(idx, true);
+          } else {
+            seekYoutube(built.startS, true);
+          }
+        };
+        tf.appendChild(div);
+      });
+      document.getElementById("ytTurnStats").textContent = `${turns.length} turns`;
+
+      if (rightSubTab === "all") renderAllClaimsPane(clip);
     }
 
     function stopSimClock() {
@@ -580,15 +891,22 @@
     function selectClip(idx) {
       stopSimClock();
       activeClipIdx = idx;
+      pinnedTurnIdx = null;
+      verdictFilter = "ALL";
+      document.querySelectorAll("#verdictFilterBar button").forEach(b => {
+        b.classList.toggle("active", b.dataset.verdict === "ALL");
+      });
       const clip = getActiveClip();
       if (!clip) return;
       currentTimeSec = Number(clip.clip_start_s ?? 0);
       document.querySelectorAll("#clipButtons button").forEach((b, i) => b.classList.toggle("active", i === idx));
       document.getElementById("clipSplitNote").textContent = clip.split_note || "";
       const cs = clip.summary || {};
+      const refCnt = cs.refuted_verifications ?? (clip.turns || []).flatMap(t => t.verifications || []).filter(v => (v.verification || {}).verdict === "REFUTED").length;
       document.getElementById("metaLine").textContent =
         `${clip.title} (${clip.event_date}) · ${cs.total_turns || 0} turns · ${cs.check_turns || 0} CHECK · ` +
-        `${cs.byte_exact_verifications || 0}/${cs.total_verifications || 0} byte-exact · ${cs.whitecircle_clean_verifications || 0}/${cs.total_verifications || 0} WC clean`;
+        `${refCnt} REFUTED · ${cs.byte_exact_verifications || 0}/${cs.total_verifications || 0} byte-exact · ` +
+        `${cs.whitecircle_clean_verifications || 0}/${cs.total_verifications || 0} WC clean`;
       renderClipTimeline(clip);
       if (ytPlayer && ytReady && clip.youtube_id && typeof ytPlayer.cueVideoById === "function") {
         ytPlayer.cueVideoById({ videoId: clip.youtube_id, startSeconds: Math.floor(clip.clip_start_s || 0) });
@@ -623,18 +941,59 @@
       bar.innerHTML = "";
       videoBundle.clips.forEach((c, idx) => {
         const b = document.createElement("button");
-        const s = c.summary || {};
-        b.textContent = `Clip ${idx + 1}: ${c.title.split("—")[0].trim()} (${s.check_turns ?? "?"} CHECK)`;
+        const refCnt = (c.summary && c.summary.refuted_verifications !== undefined)
+          ? c.summary.refuted_verifications
+          : (c.turns || []).flatMap(t => t.verifications || []).filter(v => (v.verification || {}).verdict === "REFUTED").length;
+        const shortName = c.title.split("(")[0].split("—")[0].trim();
+        b.textContent = `Clip ${idx + 1}: ${shortName}${refCnt > 0 ? ` (${refCnt} REFUTED)` : ""}`;
         b.onclick = () => selectClip(idx);
         bar.appendChild(b);
       });
       selectClip(0);
     }
 
-    // YouTube IFrame API setup
+    // Sub-tab & Inspector navigation controls
+    document.getElementById("subTabFocused").onclick = () => {
+      rightSubTab = "focused";
+      refreshYoutubeUI();
+    };
+    document.getElementById("subTabAll").onclick = () => {
+      rightSubTab = "all";
+      refreshYoutubeUI();
+    };
+    document.getElementById("followVideoBtn").onclick = () => {
+      pinnedTurnIdx = null;
+      refreshYoutubeUI();
+    };
+    document.getElementById("prevClaimBtn").onclick = () => {
+      const clip = getActiveClip();
+      if (!clip) return;
+      const checkIdxs = getCheckIndices(clip);
+      const cur = pickFocusedTurnIndex(clip, currentTimeSec);
+      const pos = checkIdxs.indexOf(cur);
+      if (pos > 0) focusTurn(checkIdxs[pos - 1], true);
+    };
+    document.getElementById("nextClaimBtn").onclick = () => {
+      const clip = getActiveClip();
+      if (!clip) return;
+      const checkIdxs = getCheckIndices(clip);
+      const cur = pickFocusedTurnIndex(clip, currentTimeSec);
+      const pos = checkIdxs.indexOf(cur);
+      if (pos >= 0 && pos < checkIdxs.length - 1) focusTurn(checkIdxs[pos + 1], true);
+    };
+    document.querySelectorAll("#verdictFilterBar button").forEach(btn => {
+      btn.onclick = () => {
+        verdictFilter = btn.dataset.verdict || "ALL";
+        document.querySelectorAll("#verdictFilterBar button").forEach(b => b.classList.toggle("active", b === btn));
+        const clip = getActiveClip();
+        if (clip) renderAllClaimsPane(clip);
+      };
+    });
+
+    // YouTube IFrame API
     window.onYouTubeIframeAPIReady = function () {
       const clip = getActiveClip();
-      const vid = (clip && clip.youtube_id) || "zmfyoadWHME";
+      const vid = (clip && clip.youtube_id) || "4dOgWZsDB6Q";
       const startS = Math.floor((clip && clip.clip_start_s) || 0);
       ytPlayer = new YT.Player("ytPlayerHost", {
         videoId: vid,
@@ -670,17 +1029,13 @@
     };
     document.getElementById("ytRestartBtn").onclick = () => {
       const c = getActiveClip();
-      if (c) seekYoutube(Number(c.clip_start_s || 0));
-    };
-    document.getElementById("toggleShowAllBtn").onclick = (e) => {
-      showAllMode = !showAllMode;
-      e.target.classList.toggle("active", showAllMode);
-      refreshYoutubeUI();
+      if (c) seekYoutube(Number(c.clip_start_s || 0), false);
     };
     document.getElementById("simPlayBtn").onclick = (e) => {
       if (simTimer) { stopSimClock(); return; }
       const c = getActiveClip();
       if (!c) return;
+      pinnedTurnIdx = null;
       if (ytPlayer && ytReady && typeof ytPlayer.pauseVideo === "function") ytPlayer.pauseVideo();
       if (currentTimeSec < Number(c.clip_start_s || 0) || currentTimeSec > Number(c.clip_end_s || 99999)) {
         currentTimeSec = Number(c.clip_start_s || 0);
@@ -689,11 +1044,11 @@
       simTimer = setInterval(() => {
         currentTimeSec += 1.0;
         refreshYoutubeUI();
-        if (currentTimeSec >= Number(c.clip_end_s || 300) + 2) stopSimClock();
-      }, 250);
+        if (currentTimeSec >= Number(c.clip_end_s || 500) + 2) stopSimClock();
+      }, 220);
     };
 
-    // Navigation Tabs
+    // Main Top Tabs
     const tabs = [
       ["tabYoutube", "paneYoutube"],
       ["tabLocalVideo", "paneLocalVideo"],
@@ -715,17 +1070,43 @@
     function refreshLocalUI() {
       const t = Number(localVideoEl.currentTime || 0);
       document.getElementById("localClockBadge").textContent = fmtTime(t);
-      renderSyncedView(
-        localTurns,
-        t,
-        document.getElementById("localTranscriptFeed"),
-        document.getElementById("localChyronFeed"),
-        document.getElementById("localChyronBox"),
-        (s) => { localVideoEl.currentTime = s; localVideoEl.play(); },
-      );
+      const tf = document.getElementById("localTranscriptFeed");
+      const cf = document.getElementById("localChyronFeed");
+      tf.innerHTML = "";
+
+      let focusIdx = localPinnedIdx;
+      if (focusIdx === null) {
+        localTurns.forEach((it, idx) => {
+          if ((it.verifications || []).length && Number((it.turn || {}).start_s ?? 0) <= t + 0.5) {
+            focusIdx = idx;
+          }
+        });
+        if (focusIdx === null) {
+          focusIdx = localTurns.findIndex(it => (it.verifications || []).length > 0);
+        }
+      }
+      const focusItem = (focusIdx !== null && focusIdx >= 0) ? localTurns[focusIdx] : null;
+      renderChyronBanner(document.getElementById("localChyronBox"), focusItem);
+      cf.innerHTML = focusItem && (focusItem.verifications || []).length
+        ? focusItem.verifications.map(v => renderVerificationCardHtml(v, focusItem)).join("")
+        : `<div class="meta">Load a trace JSON or run Whisper transcription on a local clip.</div>`;
+
+      localTurns.forEach((item, idx) => {
+        const built = renderTurnCardHtml(item, t, idx === focusIdx);
+        const div = document.createElement("div");
+        div.className = built.cls;
+        div.innerHTML = built.html;
+        div.onclick = () => {
+          localPinnedIdx = (item.verifications || []).length ? idx : null;
+          localVideoEl.currentTime = built.startS;
+          localVideoEl.play();
+          refreshLocalUI();
+        };
+        tf.appendChild(div);
+      });
     }
 
-    localVideoEl.addEventListener("timeupdate", refreshLocalUI);
+    localVideoEl.addEventListener("timeupdate", () => { localPinnedIdx = null; refreshLocalUI(); });
 
     document.getElementById("localMediaInput").onchange = (e) => {
       const f = e.target.files[0];
@@ -743,6 +1124,7 @@
       if (!f) return;
       f.text().then(txt => {
         const d = JSON.parse(txt);
+        localPinnedIdx = null;
         localTurns = d.turns || (d.clips && d.clips[0] && d.clips[0].turns) || [];
         refreshLocalUI();
       });
@@ -777,11 +1159,10 @@
         });
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.error || "Transcription failed");
-        if (data.results && data.results.length) {
-          localTurns = data.results;
-        } else {
-          localTurns = (data.turns || []).map(t => ({ turn: t, action: "SKIP", triage_ms: 0, verifications: [] }));
-        }
+        localPinnedIdx = null;
+        localTurns = (data.results && data.results.length)
+          ? data.results
+          : (data.turns || []).map(t => ({ turn: t, action: "SKIP", triage_ms: 0, verifications: [] }));
         document.getElementById("localMediaStatus").textContent =
           `Whisper finished in ${data.whisper_ms} ms (${data.mode}, ${localTurns.length} turns). ${data.note || ""}`;
         refreshLocalUI();
@@ -799,16 +1180,15 @@
       tf.innerHTML = "";
       cf.innerHTML = "";
       for (const item of micTurns.slice().reverse()) {
-        const built = renderTurnCardHtml(item, -1, null);
+        const built = renderTurnCardHtml(item, -1, false);
         const div = document.createElement("div");
         div.className = built.cls;
         div.innerHTML = built.html;
         tf.appendChild(div);
         for (const v of (item.verifications || [])) {
-          const card = document.createElement("div");
-          card.className = "card";
-          card.innerHTML = renderVerificationCardHtml(v, item);
-          cf.appendChild(card);
+          const wrap = document.createElement("div");
+          wrap.innerHTML = renderVerificationCardHtml(v, item);
+          cf.appendChild(wrap);
         }
       }
     }
@@ -890,12 +1270,11 @@
       document.getElementById("micStateBadge").lastChild.textContent = " Idle";
     };
 
-    // Bootstrap capability pills & trace JSON (local API -> static Space file -> legacy trace)
+    // Bootstrap capabilities & trace
     fetch("/api/status").then(r => r.ok ? r.json() : null).then(st => {
       if (!st) return;
       serverStatus = st;
-      const box = document.getElementById("capabilityPills");
-      box.innerHTML = `
+      document.getElementById("capabilityPills").innerHTML = `
         <span class="pill ${st.has_openai_key ? "SUPPORTED" : ""}">${st.has_openai_key ? "Whisper ASR Ready" : "Whisper Key Missing"}</span>
         <span class="pill ${st.has_vllm ? "SUPPORTED" : ""}">${st.has_vllm ? "Live vLLM Connected" : "Synced Replay Mode"}</span>
       `;
@@ -908,7 +1287,6 @@
         fetch("/api/trace").then(r => r.json()).then(initBundle).catch(() => {})
       ));
 
-    // Load YouTube IFrame API asynchronously
     const ytTag = document.createElement("script");
     ytTag.src = "https://www.youtube.com/iframe_api";
     document.head.appendChild(ytTag);

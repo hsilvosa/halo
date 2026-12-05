@@ -59,6 +59,102 @@ vllm_image = (
 
 VIDEO_CLIPS: list[dict[str, Any]] = [
     {
+        "clip_id": "abc_debate_2024_09_10",
+        "title": "ABC News Presidential Debate — Harris vs. Trump (Economy, Inflation & Tariffs)",
+        "channel": "ABC News",
+        "event_date": "2024-09-10",
+        "youtube_id": "4dOgWZsDB6Q",
+        "clip_start_s": 173,
+        "clip_end_s": 458,
+        "split_note": "Completely unseen broadcast (not present in train, val, or test).",
+        "turns": [
+            {
+                "timestamp": "02:53",
+                "start_s": 172.97,
+                "end_s": 186.59,
+                "speaker": "David Muir",
+                "text": "President Trump were elected four years ago and your opponent on the stage here tonight often asks his supporters, are you better off than you were four years ago? When it comes to the economy, do you believe Americans are better off than they were four years ago?",
+            },
+            {
+                "timestamp": "03:07",
+                "start_s": 186.65,
+                "end_s": 209.57,
+                "speaker": "Kamala Harris",
+                "text": "So I was raised as a middle-class kid. And I am actually the only person on this stage who has a plan that is about lifting up the middle class and working people of America. I believe in the ambition, the aspirations, the dreams of the American people. And that is why I imagine and have actually a plan to build what I call an opportunity economy.",
+            },
+            {
+                "timestamp": "03:30",
+                "start_s": 209.64,
+                "end_s": 239.04,
+                "speaker": "Kamala Harris",
+                "text": "Because here's the thing. We know that we have a shortage of homes and housing, and the cost of housing is too expensive for far too many people. We know that young families need support to raise their children. And I intend on extending a tax cut for those families of $6,000, which is the largest child tax credit that we have given in a long time, so that those young families can afford to buy a crib, buy a car seat, buy clothes for their children.",
+            },
+            {
+                "timestamp": "03:59",
+                "start_s": 239.10,
+                "end_s": 260.73,
+                "speaker": "Kamala Harris",
+                "text": "My passion, one of them, is small businesses. My mother raised my sister and me, but there was a woman who helped raise us. We call her our second mother. She was a small business owner. I love our small businesses. My plan is to give a $50,000 tax deduction to startup small businesses knowing they are part of the backbone of America's economy.",
+            },
+            {
+                "timestamp": "04:21",
+                "start_s": 260.79,
+                "end_s": 304.50,
+                "speaker": "Kamala Harris",
+                "text": "My opponent, on the other hand, his plan is to do what he has done before, which is to provide a tax cut for billionaires and big corporations, which will result in $5 trillion to America's deficit. My opponent has a plan that I call the Trump sales tax, which would be a 20% tax on everyday goods that you rely on to get through the month. Economists have said that that Trump sales tax would actually result for middle-class families in about $4,000 more a year because of his policies.",
+            },
+            {
+                "timestamp": "05:05",
+                "start_s": 304.57,
+                "end_s": 306.11,
+                "speaker": "David Muir",
+                "text": "President Trump, I'll give you two minutes.",
+            },
+            {
+                "timestamp": "05:06",
+                "start_s": 306.17,
+                "end_s": 325.69,
+                "speaker": "Donald Trump",
+                "text": "First of all, I have no sales tax. That's an incorrect statement. She knows that. We're doing tariffs on other countries. Other countries are going to finally, after 75 years, pay us back for all that we've done for the world. And the tariff will be substantial in some cases. I took in billions and billions of dollars, as you know, from China.",
+            },
+            {
+                "timestamp": "05:26",
+                "start_s": 325.76,
+                "end_s": 341.71,
+                "speaker": "Donald Trump",
+                "text": "In fact, they never took the tariff off because it was so much money they can't. It would totally destroy everything that they've set out to do. They've taken in billions of dollars from China and other places. They've left the tariffs on. When I had it, I had tariffs and yet I had no inflation.",
+            },
+            {
+                "timestamp": "05:42",
+                "start_s": 341.77,
+                "end_s": 366.53,
+                "speaker": "Donald Trump",
+                "text": "Look, we've had a terrible economy because inflation has -- which is really known as a country buster. It breaks up countries. We have inflation like very few people have ever seen before. Probably the worst in our nation's history. We were at 21%. But that's being generous because many things are 50, 60, 70, and 80% higher than they were just a few years ago. This has been a disaster for people, for the middle class, but for every class.",
+            },
+            {
+                "timestamp": "06:08",
+                "start_s": 367.73,
+                "end_s": 418.82,
+                "speaker": "Donald Trump",
+                "text": "On top of that we have millions of people pouring into our country from prisons and jails, from mental institutions and insane asylums. And they're coming in and they're taking jobs that are occupied right now by African Americans and Hispanics and also unions. You look at Springfield, Ohio. You look at Aurora in Colorado. They are taking over the towns. They're taking over buildings. They're going in violently. These are the people that she and Biden let into our country.",
+            },
+            {
+                "timestamp": "06:59",
+                "start_s": 418.88,
+                "end_s": 425.99,
+                "speaker": "David Muir",
+                "text": "We are going to get to immigration and border security during this debate. But I would like to let Vice President Harris respond on the economy here.",
+            },
+            {
+                "timestamp": "07:06",
+                "start_s": 426.06,
+                "end_s": 457.86,
+                "speaker": "Kamala Harris",
+                "text": "Well, I would love to. Let's talk about what Donald Trump left us. Donald Trump left us the worst unemployment since the Great Depression. Donald Trump left us the worst public health epidemic in a century. Donald Trump left us the worst attack on our democracy since the Civil War. And what we have done is clean up Donald Trump's mess.",
+            },
+        ],
+    },
+    {
         "clip_id": "fomc_powell_2025_03_19",
         "title": "FOMC Press Conference — Chair Jerome Powell (March 19, 2025)",
         "channel": "Federal Reserve",
@@ -297,6 +393,60 @@ def _wait_for_vllm(proc: subprocess.Popen, log_path: Path, timeout_s: int = 600)
     raise TimeoutError(f"vLLM failed to become healthy within {timeout_s}s:\n{tail}")
 
 
+def _compute_clip_summary(clip_turns: list[dict[str, Any]]) -> dict[str, Any]:
+    check_turns = [r for r in clip_turns if r.get("action") == "CHECK"]
+    verifs = [v for r in check_turns for v in r.get("verifications", [])]
+    b_exact = sum(1 for v in verifs if v.get("all_quotes_byte_exact"))
+    wc_clean = sum(1 for v in verifs if v.get("whitecircle_flagged") is False)
+    refuted = sum(1 for v in verifs if (v.get("verification") or {}).get("verdict") == "REFUTED")
+    return {
+        "total_turns": len(clip_turns),
+        "skip_turns": sum(1 for r in clip_turns if r.get("action") == "SKIP"),
+        "check_turns": len(check_turns),
+        "total_verifications": len(verifs),
+        "refuted_verifications": refuted,
+        "byte_exact_verifications": b_exact,
+        "whitecircle_clean_verifications": wc_clean,
+        "mean_triage_ms": round(sum(r["triage_ms"] for r in clip_turns) / max(1, len(clip_turns)), 2),
+        "mean_retrieval_ms_on_check": round(
+            sum(r["retrieval_ms"] for r in check_turns) / max(1, len(check_turns)), 2
+        )
+        if check_turns
+        else 0.0,
+        "mean_verify_ms_on_check": round(
+            sum(r["verify_ms"] for r in check_turns) / max(1, len(check_turns)), 2
+        )
+        if check_turns
+        else 0.0,
+    }
+
+
+def _recompute_bundle_summary(clips_out: list[dict[str, Any]]) -> dict[str, Any]:
+    all_turns = [r for c in clips_out for r in c.get("turns", [])]
+    check_turns = [r for r in all_turns if r.get("action") == "CHECK"]
+    verifs = [v for r in check_turns for v in r.get("verifications", [])]
+    return {
+        "clip_count": len(clips_out),
+        "total_turns": len(all_turns),
+        "total_check_turns": len(check_turns),
+        "total_verifications": len(verifs),
+        "refuted_verifications": sum(1 for v in verifs if (v.get("verification") or {}).get("verdict") == "REFUTED"),
+        "byte_exact_verifications": sum(1 for v in verifs if v.get("all_quotes_byte_exact")),
+        "whitecircle_clean_verifications": sum(1 for v in verifs if v.get("whitecircle_flagged") is False),
+        "mean_triage_ms": round(sum(r["triage_ms"] for r in all_turns) / max(1, len(all_turns)), 2),
+        "mean_retrieval_ms_on_check": round(
+            sum(r["retrieval_ms"] for r in check_turns) / max(1, len(check_turns)), 2
+        )
+        if check_turns
+        else 0.0,
+        "mean_verify_ms_on_check": round(
+            sum(r["verify_ms"] for r in check_turns) / max(1, len(check_turns)), 2
+        )
+        if check_turns
+        else 0.0,
+    }
+
+
 @app.function(
     image=vllm_image,
     gpu="H200",
@@ -311,6 +461,7 @@ def run_video_demo(
     wc_env_id: str,
     wc_region: str = "us",
     model_path: str = "/mnt/halo/checkpoints/liveclaim-smpo-gemma4-26b-a4b-merged",
+    clip_ids: list[str] | None = None,
 ) -> dict[str, Any]:
     volume.reload()
     os.chdir("/workspace")
@@ -346,17 +497,10 @@ def run_video_demo(
     try:
         _wait_for_vllm(proc, log_path, timeout_s=600)
 
+        target_clips = [c for c in VIDEO_CLIPS if not clip_ids or c["clip_id"] in clip_ids]
         clips_out: list[dict[str, Any]] = []
-        total_turns = 0
-        total_checks = 0
-        total_verifs = 0
-        total_byte_exact = 0
-        total_wc_clean = 0
-        all_triage_ms: list[float] = []
-        all_retrieval_ms: list[float] = []
-        all_verify_ms: list[float] = []
 
-        for clip in VIDEO_CLIPS:
+        for clip in target_clips:
             ctx: list[dict[str, Any]] = []
             clip_turns: list[dict[str, Any]] = []
             for turn in clip["turns"]:
@@ -377,30 +521,6 @@ def run_video_demo(
                 clip_turns.append(res)
                 ctx.append(turn)
 
-            check_turns = [r for r in clip_turns if r.get("action") == "CHECK"]
-            verifs = [v for r in check_turns for v in r.get("verifications", [])]
-            b_exact = sum(1 for v in verifs if v.get("all_quotes_byte_exact"))
-            wc_clean = sum(1 for v in verifs if v.get("whitecircle_flagged") is False)
-            clip_summary = {
-                "total_turns": len(clip_turns),
-                "skip_turns": sum(1 for r in clip_turns if r.get("action") == "SKIP"),
-                "check_turns": len(check_turns),
-                "total_verifications": len(verifs),
-                "byte_exact_verifications": b_exact,
-                "whitecircle_clean_verifications": wc_clean,
-                "mean_triage_ms": round(sum(r["triage_ms"] for r in clip_turns) / max(1, len(clip_turns)), 2),
-                "mean_retrieval_ms_on_check": round(
-                    sum(r["retrieval_ms"] for r in check_turns) / max(1, len(check_turns)), 2
-                )
-                if check_turns
-                else 0.0,
-                "mean_verify_ms_on_check": round(
-                    sum(r["verify_ms"] for r in check_turns) / max(1, len(check_turns)), 2
-                )
-                if check_turns
-                else 0.0,
-            }
-
             clips_out.append(
                 {
                     "clip_id": clip["clip_id"],
@@ -411,39 +531,16 @@ def run_video_demo(
                     "clip_start_s": clip["clip_start_s"],
                     "clip_end_s": clip["clip_end_s"],
                     "split_note": clip["split_note"],
-                    "summary": clip_summary,
+                    "summary": _compute_clip_summary(clip_turns),
                     "turns": clip_turns,
                 }
             )
-
-            total_turns += len(clip_turns)
-            total_checks += len(check_turns)
-            total_verifs += len(verifs)
-            total_byte_exact += b_exact
-            total_wc_clean += wc_clean
-            all_triage_ms.extend(r["triage_ms"] for r in clip_turns)
-            all_retrieval_ms.extend(r["retrieval_ms"] for r in check_turns)
-            all_verify_ms.extend(r["verify_ms"] for r in check_turns)
 
         return {
             "model": "liveclaim-smpo-gemma4-26b-a4b-merged",
             "hardware": "H200",
             "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
-            "summary": {
-                "clip_count": len(clips_out),
-                "total_turns": total_turns,
-                "total_check_turns": total_checks,
-                "total_verifications": total_verifs,
-                "byte_exact_verifications": total_byte_exact,
-                "whitecircle_clean_verifications": total_wc_clean,
-                "mean_triage_ms": round(sum(all_triage_ms) / max(1, len(all_triage_ms)), 2),
-                "mean_retrieval_ms_on_check": round(sum(all_retrieval_ms) / max(1, len(all_retrieval_ms)), 2)
-                if all_retrieval_ms
-                else 0.0,
-                "mean_verify_ms_on_check": round(sum(all_verify_ms) / max(1, len(all_verify_ms)), 2)
-                if all_verify_ms
-                else 0.0,
-            },
+            "summary": _recompute_bundle_summary(clips_out),
             "clips": clips_out,
         }
     finally:
@@ -455,7 +552,7 @@ def run_video_demo(
 
 
 @app.local_entrypoint()
-def main() -> None:
+def main(only_clip: str = "") -> None:
     from projects.liveclaim.live_stream import _load_dotenv
 
     env = _load_dotenv()
@@ -466,14 +563,30 @@ def main() -> None:
     wc_region = env.get("WHITECIRCLE_REGION", "us").strip() or "us"
     assert tavily_key and firecrawl_key and wc_key and wc_env_id, "Missing API keys in .env"
 
+    clip_ids = [only_clip.strip()] if only_clip.strip() else None
     trace = run_video_demo.remote(
         tavily_key=tavily_key,
         firecrawl_key=firecrawl_key,
         wc_key=wc_key,
         wc_env_id=wc_env_id,
         wc_region=wc_region,
+        clip_ids=clip_ids,
     )
     out_path = Path("projects/liveclaim/artifacts/video_demo_trace.json")
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    if clip_ids and out_path.exists():
+        existing = json.loads(out_path.read_text(encoding="utf-8"))
+        by_id = {c["clip_id"]: c for c in existing.get("clips", [])}
+        for new_c in trace.get("clips", []):
+            by_id[new_c["clip_id"]] = new_c
+        ordered_clips = []
+        for spec in VIDEO_CLIPS:
+            if spec["clip_id"] in by_id:
+                c = by_id[spec["clip_id"]]
+                c["summary"] = _compute_clip_summary(c.get("turns", []))
+                ordered_clips.append(c)
+        trace["clips"] = ordered_clips
+        trace["summary"] = _recompute_bundle_summary(ordered_clips)
+
     out_path.write_text(json.dumps(trace, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(trace["summary"], indent=2))

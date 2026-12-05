@@ -1,19 +1,1926 @@
 {
   "model": "liveclaim-smpo-gemma4-26b-a4b-merged",
   "hardware": "H200",
-  "generated_at": "2026-12-05T09:17:24.447985+00:00",
+  "generated_at": "2026-12-05T09:34:46.937691+00:00",
   "summary": {
-    "clip_count": 2,
-    "total_turns": 28,
-    "total_check_turns": 19,
-    "total_verifications": 33,
-    "byte_exact_verifications": 26,
-    "whitecircle_clean_verifications": 33,
-    "mean_triage_ms": 1345.39,
-    "mean_retrieval_ms_on_check": 18761.17,
-    "mean_verify_ms_on_check": 1859.33
+    "clip_count": 3,
+    "total_turns": 40,
+    "total_check_turns": 27,
+    "total_verifications": 48,
+    "refuted_verifications": 3,
+    "byte_exact_verifications": 40,
+    "whitecircle_clean_verifications": 48,
+    "mean_triage_ms": 1585.74,
+    "mean_retrieval_ms_on_check": 18482.57,
+    "mean_verify_ms_on_check": 1874.02
   },
   "clips": [
+    {
+      "clip_id": "abc_debate_2024_09_10",
+      "title": "ABC News Presidential Debate — Harris vs. Trump (Economy, Inflation & Tariffs)",
+      "channel": "ABC News",
+      "event_date": "2024-09-10",
+      "youtube_id": "4dOgWZsDB6Q",
+      "clip_start_s": 173,
+      "clip_end_s": 458,
+      "split_note": "Completely unseen broadcast (not present in train, val, or test).",
+      "summary": {
+        "total_turns": 12,
+        "skip_turns": 4,
+        "check_turns": 8,
+        "total_verifications": 15,
+        "refuted_verifications": 2,
+        "byte_exact_verifications": 14,
+        "whitecircle_clean_verifications": 15,
+        "mean_triage_ms": 2146.56,
+        "mean_retrieval_ms_on_check": 17820.89,
+        "mean_verify_ms_on_check": 1908.9
+      },
+      "turns": [
+        {
+          "turn": {
+            "timestamp": "02:53",
+            "start_s": 172.97,
+            "end_s": 186.59,
+            "speaker": "David Muir",
+            "text": "President Trump were elected four years ago and your opponent on the stage here tonight often asks his supporters, are you better off than you were four years ago? When it comes to the economy, do you believe Americans are better off than they were four years ago?"
+          },
+          "triage": {
+            "mode": "live_triage",
+            "action": "SKIP",
+            "skip_reason": "question_only",
+            "claims": []
+          },
+          "triage_valid": true,
+          "action": "SKIP",
+          "verifications": [],
+          "triage_ms": 13990.96,
+          "retrieval_ms": 0.0,
+          "verify_ms": 0.0,
+          "whitecircle_ms": 0.0,
+          "whitecircle_flagged": null,
+          "total_ms": 13991.13,
+          "clip_id": "abc_debate_2024_09_10"
+        },
+        {
+          "turn": {
+            "timestamp": "03:07",
+            "start_s": 186.65,
+            "end_s": 209.57,
+            "speaker": "Kamala Harris",
+            "text": "So I was raised as a middle-class kid. And I am actually the only person on this stage who has a plan that is about lifting up the middle class and working people of America. I believe in the ambition, the aspirations, the dreams of the American people. And that is why I imagine and have actually a plan to build what I call an opportunity economy."
+          },
+          "triage": {
+            "mode": "live_triage",
+            "action": "SKIP",
+            "skip_reason": "opinion",
+            "claims": []
+          },
+          "triage_valid": true,
+          "action": "SKIP",
+          "verifications": [],
+          "triage_ms": 156.69,
+          "retrieval_ms": 0.0,
+          "verify_ms": 0.0,
+          "whitecircle_ms": 0.0,
+          "whitecircle_flagged": null,
+          "total_ms": 156.83,
+          "clip_id": "abc_debate_2024_09_10"
+        },
+        {
+          "turn": {
+            "timestamp": "03:30",
+            "start_s": 209.64,
+            "end_s": 239.04,
+            "speaker": "Kamala Harris",
+            "text": "Because here's the thing. We know that we have a shortage of homes and housing, and the cost of housing is too expensive for far too many people. We know that young families need support to raise their children. And I intend on extending a tax cut for those families of $6,000, which is the largest child tax credit that we have given in a long time, so that those young families can afford to buy a crib, buy a car seat, buy clothes for their children."
+          },
+          "triage": {
+            "mode": "live_triage",
+            "action": "CHECK",
+            "skip_reason": null,
+            "claims": [
+              {
+                "claim_id": "c1",
+                "speaker": "Kamala Harris",
+                "speaker_quote": "We know that we have a shortage of homes and housing, and the cost of housing is too expensive for far too many people.",
+                "atomic_claim": "The United States has a shortage of homes and housing, and housing costs are too expensive for many people.",
+                "search_queries": [
+                  "U.S. housing shortage cost of housing too expensive for many people 2024",
+                  "U.S. housing affordability crisis 2024 statistics",
+                  "housing shortage United States 2024"
+                ]
+              },
+              {
+                "claim_id": "c2",
+                "speaker": "Kamala Harris",
+                "speaker_quote": "I intend on extending a tax cut for those families of $6,000, which is the largest child tax credit that we have given in a long time",
+                "atomic_claim": "Kamala Harris proposes extending a $6,000 child tax credit, which she says is the largest child tax credit given in a long time.",
+                "search_queries": [
+                  "Kamala Harris $6,000 child tax credit proposal largest in a long time",
+                  "Harris child tax credit 6000 proposal",
+                  "largest child tax credit in a long time Harris debate"
+                ]
+              }
+            ]
+          },
+          "triage_valid": true,
+          "action": "CHECK",
+          "verifications": [
+            {
+              "claim": {
+                "claim_id": "c1",
+                "speaker": "Kamala Harris",
+                "speaker_quote": "We know that we have a shortage of homes and housing, and the cost of housing is too expensive for far too many people.",
+                "atomic_claim": "The United States has a shortage of homes and housing, and housing costs are too expensive for many people.",
+                "search_queries": [
+                  "U.S. housing shortage cost of housing too expensive for many people 2024",
+                  "U.S. housing affordability crisis 2024 statistics",
+                  "housing shortage United States 2024"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "Why the Housing Shortage Matters for Apartment Investors",
+                  "url": "https://www.fariscapitalpartners.com/blogs/the-housing-shortage-is-getting-worse-not-better-and-that-changes-everything-for-apartment-investors",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "Why Are Houses So Expensive 2024? National & Local Causes",
+                  "url": "https://www.cgaa.org/article/why-are-houses-so-expensive-2024",
+                  "published_date": "2025-09-24T09:09:01.279Z",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "[PDF] THE STATE OF THE NATION'S HOUSING 2024",
+                  "url": "https://www.jchs.harvard.edu/sites/default/files/reports/files/Harvard_JCHS_The_State_of_the_Nations_Housing_2024.pdf",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "Housing Unaffordability Soared to New Highs in 2024 | Joint Center for Housing Studies",
+                  "url": "https://www.jchs.harvard.edu/blog/housing-unaffordability-soared-new-highs-2024",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "SUPPORTED",
+                "temporal_status": "CURRENT",
+                "supporting_source_ids": [
+                  "S2",
+                  "S3",
+                  "S4"
+                ],
+                "refuting_source_ids": [],
+                "evidence": [
+                  {
+                    "source_id": "S2",
+                    "stance": "SUPPORTS",
+                    "quote": "The supply and **demand imbalance is a major contributor** to the high cost of housing."
+                  },
+                  {
+                    "source_id": "S3",
+                    "stance": "SUPPORTS",
+                    "quote": "Both homeowners and renters are struggling with high housing costs."
+                  },
+                  {
+                    "source_id": "S4",
+                    "stance": "SUPPORTS",
+                    "quote": "The number of cost-burdened households rose to record highs in 2024 as housing affordability remained a widespread challenge."
+                  }
+                ],
+                "concise_correction": null
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S2",
+                  "stance": "SUPPORTS",
+                  "quote": "The supply and **demand imbalance is a major contributor** to the high cost of housing.",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S3",
+                  "stance": "SUPPORTS",
+                  "quote": "Both homeowners and renters are struggling with high housing costs.",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S4",
+                  "stance": "SUPPORTS",
+                  "quote": "The number of cost-burdened households rose to record highs in 2024 as housing affordability remained a widespread challenge.",
+                  "byte_exact": true
+                }
+              ],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 3,
+              "total_quote_count": 3,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 9193.77,
+              "verify_ms": 1804.69
+            },
+            {
+              "claim": {
+                "claim_id": "c2",
+                "speaker": "Kamala Harris",
+                "speaker_quote": "I intend on extending a tax cut for those families of $6,000, which is the largest child tax credit that we have given in a long time",
+                "atomic_claim": "Kamala Harris proposes extending a $6,000 child tax credit, which she says is the largest child tax credit given in a long time.",
+                "search_queries": [
+                  "Kamala Harris $6,000 child tax credit proposal largest in a long time",
+                  "Harris child tax credit 6000 proposal",
+                  "largest child tax credit in a long time Harris debate"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "Kamala Harris One-Ups JD Vance With $6,000 Child Tax Credit Proposal | HuffPost Latest News",
+                  "url": "https://www.huffpost.com/entry/kamala-harris-child-tax-credit-jd-vance_n_66bf75c9e4b031661caa8cd6",
+                  "published_date": "2024-08-16T17:09:10Z",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "Harris calls for child tax credit of up to $6,000 for newborn children",
+                  "url": "https://www.cnbc.com/2024/08/16/kamala-harris-child-tax-credit.html",
+                  "published_date": "2024-08-16T20:11:05+0000",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "Harris wants to give families a big tax break for a new baby : NPR",
+                  "url": "https://www.npr.org/2024/08/15/nx-s1-5077776/kamala-harris-child-tax-credit-housing",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "A $6,000 Child Tax Credit Expansion For New Parents? Kamala Harris Just Proposed A Big Change–Here's What It Means",
+                  "url": "https://finance.yahoo.com/news/6-000-child-tax-credit-134521207.html",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "SUPPORTED",
+                "temporal_status": "CURRENT",
+                "supporting_source_ids": [
+                  "S2",
+                  "S3",
+                  "S4"
+                ],
+                "refuting_source_ids": [],
+                "evidence": [
+                  {
+                    "source_id": "S2",
+                    "stance": "SUPPORTS",
+                    "quote": "expanded child tax credit, which has been a priority for Democrats."
+                  },
+                  {
+                    "source_id": "S2",
+                    "stance": "SUPPORTS",
+                    "quote": "up to $6,000 in total benefits for middle- and low-income families during the first year of a child’s life."
+                  },
+                  {
+                    "source_id": "S3",
+                    "stance": "SUPPORTS",
+                    "quote": "The plan includes a major expansion in the child tax credit."
+                  },
+                  {
+                    "source_id": "S3",
+                    "stance": "SUPPORTS",
+                    "quote": "Low- and middle-income families would get up to $6,000 when they have a new baby."
+                  },
+                  {
+                    "source_id": "S4",
+                    "stance": "SUPPORTS",
+                    "quote": "Harris proposed expanding the child tax credit to provide up to $6,000 in tax relief during the first year of a child's life."
+                  },
+                  {
+                    "source_id": "S4",
+                    "stance": "SUPPORTS",
+                    "quote": "It's a quantum leap from the 2021 child tax credit, which paid out up to $3,600 per child."
+                  }
+                ],
+                "concise_correction": null
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S2",
+                  "stance": "SUPPORTS",
+                  "quote": "expanded child tax credit, which has been a priority for Democrats.",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S2",
+                  "stance": "SUPPORTS",
+                  "quote": "up to $6,000 in total benefits for middle- and low-income families during the first year of a child’s life.",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S3",
+                  "stance": "SUPPORTS",
+                  "quote": "The plan includes a major expansion in the child tax credit.",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S3",
+                  "stance": "SUPPORTS",
+                  "quote": "Low- and middle-income families would get up to $6,000 when they have a new baby.",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S4",
+                  "stance": "SUPPORTS",
+                  "quote": "Harris proposed expanding the child tax credit to provide up to $6,000 in tax relief during the first year of a child's life.",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S4",
+                  "stance": "SUPPORTS",
+                  "quote": "It's a quantum leap from the 2021 child tax credit, which paid out up to $3,600 per child.",
+                  "byte_exact": true
+                }
+              ],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 6,
+              "total_quote_count": 6,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 18212.09,
+              "verify_ms": 2036.5
+            }
+          ],
+          "triage_ms": 1478.12,
+          "retrieval_ms": 27405.87,
+          "verify_ms": 3841.19,
+          "whitecircle_ms": 483.24,
+          "whitecircle_flagged": false,
+          "total_ms": 33209.32,
+          "clip_id": "abc_debate_2024_09_10"
+        },
+        {
+          "turn": {
+            "timestamp": "03:59",
+            "start_s": 239.1,
+            "end_s": 260.73,
+            "speaker": "Kamala Harris",
+            "text": "My passion, one of them, is small businesses. My mother raised my sister and me, but there was a woman who helped raise us. We call her our second mother. She was a small business owner. I love our small businesses. My plan is to give a $50,000 tax deduction to startup small businesses knowing they are part of the backbone of America's economy."
+          },
+          "triage": {
+            "mode": "live_triage",
+            "action": "CHECK",
+            "skip_reason": null,
+            "claims": [
+              {
+                "claim_id": "c1",
+                "speaker": "Kamala Harris",
+                "speaker_quote": "My plan is to give a $50,000 tax deduction to startup small businesses",
+                "atomic_claim": "Kamala Harris's plan includes a $50,000 tax deduction for startup small businesses.",
+                "search_queries": [
+                  "Kamala Harris $50,000 tax deduction startup small businesses plan",
+                  "Harris small business startup tax deduction 50000",
+                  "2024 debate Harris small business plan 50000 tax deduction"
+                ]
+              }
+            ]
+          },
+          "triage_valid": true,
+          "action": "CHECK",
+          "verifications": [
+            {
+              "claim": {
+                "claim_id": "c1",
+                "speaker": "Kamala Harris",
+                "speaker_quote": "My plan is to give a $50,000 tax deduction to startup small businesses",
+                "atomic_claim": "Kamala Harris's plan includes a $50,000 tax deduction for startup small businesses.",
+                "search_queries": [
+                  "Kamala Harris $50,000 tax deduction startup small businesses plan",
+                  "Harris small business startup tax deduction 50000",
+                  "2024 debate Harris small business plan 50000 tax deduction"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "Kamala Harris Proposes $50,000 Tax Cut for Entrepreneurs to Support Small Business Growth",
+                  "url": "https://americatimesmag.com/Kamala-Harris.html",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "Harris proposes 10x increase in small business startup deduction to $50,000 | Fortune",
+                  "url": "https://fortune.com/2024/09/03/harris-10x-increase-small-business-startup-deduction-50000-tax-plan",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "Kamala Harris Unveils Plan for $50,000 Small Business Tax Deduction For Startup Expenses",
+                  "url": "https://tehcpa.net/kamala-harris-unveils-plan-for-50000-small-business-tax-deduction-for-startup-expenses",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "Harris small business tour launches in play for Latino, Black voters",
+                  "url": "https://www.cnbc.com/2024/10/01/harris-small-business-tour-latino-black-voters-trump-election.html",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "SUPPORTED",
+                "temporal_status": "CURRENT",
+                "supporting_source_ids": [
+                  "S2",
+                  "S3",
+                  "S4"
+                ],
+                "refuting_source_ids": [],
+                "evidence": [
+                  {
+                    "source_id": "S2",
+                    "stance": "SUPPORTS",
+                    "quote": "Harris proposes 10x increase in small business startup deduction to $50,000"
+                  },
+                  {
+                    "source_id": "S3",
+                    "stance": "SUPPORTS",
+                    "quote": "increasing it from $5,000 to $50,000 to help entrepreneurs offset the average $40,000 startup cost"
+                  },
+                  {
+                    "source_id": "S4",
+                    "stance": "SUPPORTS",
+                    "quote": "Harris has proposed giving small businesses a $50,000 tax deduction for their startup expenses"
+                  }
+                ],
+                "concise_correction": null
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S2",
+                  "stance": "SUPPORTS",
+                  "quote": "Harris proposes 10x increase in small business startup deduction to $50,000",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S3",
+                  "stance": "SUPPORTS",
+                  "quote": "increasing it from $5,000 to $50,000 to help entrepreneurs offset the average $40,000 startup cost",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S4",
+                  "stance": "SUPPORTS",
+                  "quote": "Harris has proposed giving small businesses a $50,000 tax deduction for their startup expenses",
+                  "byte_exact": true
+                }
+              ],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 3,
+              "total_quote_count": 3,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 8709.02,
+              "verify_ms": 1144.33
+            }
+          ],
+          "triage_ms": 777.08,
+          "retrieval_ms": 8709.02,
+          "verify_ms": 1144.33,
+          "whitecircle_ms": 268.19,
+          "whitecircle_flagged": false,
+          "total_ms": 10899.06,
+          "clip_id": "abc_debate_2024_09_10"
+        },
+        {
+          "turn": {
+            "timestamp": "04:21",
+            "start_s": 260.79,
+            "end_s": 304.5,
+            "speaker": "Kamala Harris",
+            "text": "My opponent, on the other hand, his plan is to do what he has done before, which is to provide a tax cut for billionaires and big corporations, which will result in $5 trillion to America's deficit. My opponent has a plan that I call the Trump sales tax, which would be a 20% tax on everyday goods that you rely on to get through the month. Economists have said that that Trump sales tax would actually result for middle-class families in about $4,000 more a year because of his policies."
+          },
+          "triage": {
+            "mode": "live_triage",
+            "action": "CHECK",
+            "skip_reason": null,
+            "claims": [
+              {
+                "claim_id": "c1",
+                "speaker": "Kamala Harris",
+                "speaker_quote": "which will result in $5 trillion to America's deficit",
+                "atomic_claim": "Trump's tax plan would increase America's deficit by $5 trillion.",
+                "search_queries": [
+                  "Trump tax plan $5 trillion deficit claim",
+                  "Trump tax cuts deficit $5 trillion estimate",
+                  "CBO Trump tax cuts deficit 5 trillion"
+                ]
+              },
+              {
+                "claim_id": "c2",
+                "speaker": "Kamala Harris",
+                "speaker_quote": "which would be a 20% tax on everyday goods",
+                "atomic_claim": "Trump's plan includes a 20% tax on everyday goods.",
+                "search_queries": [
+                  "Trump 20% tax on everyday goods claim",
+                  "Trump tariff everyday goods 20% proposal",
+                  "Trump sales tax 20% everyday goods"
+                ]
+              },
+              {
+                "claim_id": "c3",
+                "speaker": "Kamala Harris",
+                "speaker_quote": "would actually result for middle-class families in about $4,000 more a year",
+                "atomic_claim": "Economists say Trump's policies would cost middle-class families about $4,000 more per year.",
+                "search_queries": [
+                  "Trump policies middle class $4000 more a year economists",
+                  "Trump sales tax middle class $4000 per year claim",
+                  "economists say Trump plan costs middle class 4000 more"
+                ]
+              }
+            ]
+          },
+          "triage_valid": true,
+          "action": "CHECK",
+          "verifications": [
+            {
+              "claim": {
+                "claim_id": "c1",
+                "speaker": "Kamala Harris",
+                "speaker_quote": "which will result in $5 trillion to America's deficit",
+                "atomic_claim": "Trump's tax plan would increase America's deficit by $5 trillion.",
+                "search_queries": [
+                  "Trump tax plan $5 trillion deficit claim",
+                  "Trump tax cuts deficit $5 trillion estimate",
+                  "CBO Trump tax cuts deficit 5 trillion"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "CBO: Extending Trump's tax relief could add $5T to deficit",
+                  "url": "https://thehill.com/homenews/senate/5435415-cbo-trump-tax-provisions-deficit",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "The $5 trillion deficit battle to extend President-elect Trump's 2017 tax policy",
+                  "url": "https://www.youtube.com/watch?v=HvvnbVE9JvA",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "Democrats Overstate Trump Tax Plan Effects - FactCheck.org",
+                  "url": "https://www.factcheck.org/2017/10/democrats-overstate-trump-tax-plan-effects",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "Trump tax cuts' cost estimated at $5 trillion to $11 trillion | Accounting Today",
+                  "url": "https://www.accountingtoday.com/articles/trump-tax-cuts-cost-estimated-at-5-trillion-to-11-trillion",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "SUPPORTED",
+                "temporal_status": "CURRENT",
+                "supporting_source_ids": [
+                  "S1",
+                  "S2",
+                  "S4"
+                ],
+                "refuting_source_ids": [],
+                "evidence": [
+                  {
+                    "source_id": "S1",
+                    "stance": "SUPPORTS",
+                    "quote": "would add $5 trillion to the deficit over the next decade"
+                  },
+                  {
+                    "source_id": "S2",
+                    "stance": "SUPPORTS",
+                    "quote": "WOULD ADD $5 TRILLION TO THE DEFICIT OVER TEN YEARS"
+                  },
+                  {
+                    "source_id": "S4",
+                    "stance": "SUPPORTS",
+                    "quote": "would cost the federal government between $5 trillion and $11.2 trillion"
+                  }
+                ],
+                "concise_correction": null
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S1",
+                  "stance": "SUPPORTS",
+                  "quote": "would add $5 trillion to the deficit over the next decade",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S2",
+                  "stance": "SUPPORTS",
+                  "quote": "WOULD ADD $5 TRILLION TO THE DEFICIT OVER TEN YEARS",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S4",
+                  "stance": "SUPPORTS",
+                  "quote": "would cost the federal government between $5 trillion and $11.2 trillion",
+                  "byte_exact": true
+                }
+              ],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 3,
+              "total_quote_count": 3,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 3742.93,
+              "verify_ms": 951.27
+            },
+            {
+              "claim": {
+                "claim_id": "c2",
+                "speaker": "Kamala Harris",
+                "speaker_quote": "which would be a 20% tax on everyday goods",
+                "atomic_claim": "Trump's plan includes a 20% tax on everyday goods.",
+                "search_queries": [
+                  "Trump 20% tax on everyday goods claim",
+                  "Trump tariff everyday goods 20% proposal",
+                  "Trump sales tax 20% everyday goods"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "Fact Check: Trump Wants to Implement a 20% Sales Tax | Fiscal Report",
+                  "url": "https://www.fiscalreport.com/fact-check-trump-wants-to-implement-a-20-sales-tax",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "Trump-Harris debate updates: Candidates go on the attack in zinger-filled showdown - Good Morning America",
+                  "url": "https://www.goodmorningamerica.com/Politics/live-updates/trump-harris-2024-presidential-debate-113525682/claim-trump-wants-20-tax-on-everyday-goods-that-would-cost-families-about-4000-more-a-year-113569538?offset=116",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "Trump’s suggestion of 20% tariffs elevates trade issues again in the 2024 campaign - AOL",
+                  "url": "https://www.aol.com/finance/trump-suggestion-20-tariffs-elevates-131554755.html",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "Trump doubles down on tariff proposals—what it means for your money",
+                  "url": "https://www.cnbc.com/2024/09/13/what-trump-tariff-proposals-would-mean-for-your-money.html",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "CONFLICTING",
+                "temporal_status": "CURRENT",
+                "supporting_source_ids": [
+                  "S2",
+                  "S4"
+                ],
+                "refuting_source_ids": [
+                  "S1"
+                ],
+                "evidence": [
+                  {
+                    "source_id": "S2",
+                    "stance": "SUPPORTS",
+                    "quote": "Trump wants '20% tax on everyday goods'"
+                  },
+                  {
+                    "source_id": "S4",
+                    "stance": "SUPPORTS",
+                    "quote": "a \"20% sales tax on everyday goods that you rely on to get through the month.\""
+                  },
+                  {
+                    "source_id": "S1",
+                    "stance": "REFUTES",
+                    "quote": "Trump strongly denied the claim. “I have no sales tax,” he insisted."
+                  }
+                ],
+                "concise_correction": "Trump denied the claim, saying he has no sales tax and is instead proposing tariffs on other countries."
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S2",
+                  "stance": "SUPPORTS",
+                  "quote": "Trump wants '20% tax on everyday goods'",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S4",
+                  "stance": "SUPPORTS",
+                  "quote": "a \"20% sales tax on everyday goods that you rely on to get through the month.\"",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S1",
+                  "stance": "REFUTES",
+                  "quote": "Trump strongly denied the claim. “I have no sales tax,” he insisted.",
+                  "byte_exact": true
+                }
+              ],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 3,
+              "total_quote_count": 3,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 2463.72,
+              "verify_ms": 1040.65
+            }
+          ],
+          "triage_ms": 1756.4,
+          "retrieval_ms": 6206.65,
+          "verify_ms": 1991.93,
+          "whitecircle_ms": 534.25,
+          "whitecircle_flagged": false,
+          "total_ms": 10489.89,
+          "clip_id": "abc_debate_2024_09_10"
+        },
+        {
+          "turn": {
+            "timestamp": "05:05",
+            "start_s": 304.57,
+            "end_s": 306.11,
+            "speaker": "David Muir",
+            "text": "President Trump, I'll give you two minutes."
+          },
+          "triage": {
+            "mode": "live_triage",
+            "action": "SKIP",
+            "skip_reason": "question_only",
+            "claims": []
+          },
+          "triage_valid": true,
+          "action": "SKIP",
+          "verifications": [],
+          "triage_ms": 170.93,
+          "retrieval_ms": 0.0,
+          "verify_ms": 0.0,
+          "whitecircle_ms": 0.0,
+          "whitecircle_flagged": null,
+          "total_ms": 171.05,
+          "clip_id": "abc_debate_2024_09_10"
+        },
+        {
+          "turn": {
+            "timestamp": "05:06",
+            "start_s": 306.17,
+            "end_s": 325.69,
+            "speaker": "Donald Trump",
+            "text": "First of all, I have no sales tax. That's an incorrect statement. She knows that. We're doing tariffs on other countries. Other countries are going to finally, after 75 years, pay us back for all that we've done for the world. And the tariff will be substantial in some cases. I took in billions and billions of dollars, as you know, from China."
+          },
+          "triage": {
+            "mode": "live_triage",
+            "action": "CHECK",
+            "skip_reason": null,
+            "claims": [
+              {
+                "claim_id": "c1",
+                "speaker": "Donald Trump",
+                "speaker_quote": "I have no sales tax.",
+                "atomic_claim": "Donald Trump says he has no sales tax in his plan.",
+                "search_queries": [
+                  "Donald Trump no sales tax plan 2024",
+                  "Trump proposal no sales tax"
+                ]
+              },
+              {
+                "claim_id": "c2",
+                "speaker": "Donald Trump",
+                "speaker_quote": "We're doing tariffs on other countries.",
+                "atomic_claim": "Donald Trump says his plan includes tariffs on other countries.",
+                "search_queries": [
+                  "Trump tariffs on other countries proposal",
+                  "Trump tariff plan 2024"
+                ]
+              },
+              {
+                "claim_id": "c3",
+                "speaker": "Donald Trump",
+                "speaker_quote": "I took in billions and billions of dollars, as you know, from China.",
+                "atomic_claim": "Donald Trump says he collected billions of dollars from China.",
+                "search_queries": [
+                  "Trump collected billions from China tariffs",
+                  "China tariffs billions of dollars Trump"
+                ]
+              }
+            ]
+          },
+          "triage_valid": true,
+          "action": "CHECK",
+          "verifications": [
+            {
+              "claim": {
+                "claim_id": "c1",
+                "speaker": "Donald Trump",
+                "speaker_quote": "I have no sales tax.",
+                "atomic_claim": "Donald Trump says he has no sales tax in his plan.",
+                "search_queries": [
+                  "Donald Trump no sales tax plan 2024",
+                  "Trump proposal no sales tax"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "2024 Election Observations: The Future of Tax Policy under A Second Trump Administration - Weil Tax BLOG",
+                  "url": "https://tax.weil.com/features/2024-election-observations-the-future-of-tax-policy-under-a-second-trump-administration",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "Harris Tax Plan vs. Trump Tax Plan | Election 2024",
+                  "url": "https://taxfoundation.org/research/federal-tax/2024-tax-plans",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "Donald Trump's no-tax pledges and their cost: Election 2024 | AP News",
+                  "url": "https://apnews.com/article/trump-taxes-social-security-overtime-tariffs-989016ef41dc1533b05d1871d69c03ff",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "Fact Check: Trump Wants to Implement a 20% Sales Tax | Fiscal Report",
+                  "url": "https://www.fiscalreport.com/fact-check-trump-wants-to-implement-a-20-sales-tax",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "SUPPORTED",
+                "temporal_status": "CURRENT",
+                "supporting_source_ids": [
+                  "S4"
+                ],
+                "refuting_source_ids": [],
+                "evidence": [
+                  {
+                    "source_id": "S4",
+                    "stance": "SUPPORTS",
+                    "quote": "“I have no sales tax,” he insisted."
+                  }
+                ],
+                "concise_correction": null
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S4",
+                  "stance": "SUPPORTS",
+                  "quote": "“I have no sales tax,” he insisted.",
+                  "byte_exact": true
+                }
+              ],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 1,
+              "total_quote_count": 1,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 2938.48,
+              "verify_ms": 500.29
+            },
+            {
+              "claim": {
+                "claim_id": "c2",
+                "speaker": "Donald Trump",
+                "speaker_quote": "We're doing tariffs on other countries.",
+                "atomic_claim": "Donald Trump says his plan includes tariffs on other countries.",
+                "search_queries": [
+                  "Trump tariffs on other countries proposal",
+                  "Trump tariff plan 2024"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "Trump administration proposes up to 12.5% tariffs on 60 nations over forced labor enforcement failures",
+                  "url": "https://cryptobriefing.com/trump-tariffs-forced-labor-60-nations",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "KUVR - Trump admin proposes new tariffs on China, EU and 12 other trading partners",
+                  "url": "https://ruralradio.com/kuvr/abc_news/trump-admin-proposes-new-tariffs-on-china-eu-and-12-other-trading-partners-abcidf0c09966",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "Trump admin proposes new tariffs on China, EU and 12 other trading partners - Rural Radio Network",
+                  "url": "https://ruralradio.com/rrn/abc_news/trump-admin-proposes-new-tariffs-on-china-eu-and-12-other-trading-partners-abcidf0c09966",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "Tariffs in the second Trump administration",
+                  "url": "https://en.wikipedia.org/wiki/Tariffs_in_the_second_Trump_administration",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "SUPPORTED",
+                "temporal_status": "CURRENT",
+                "supporting_source_ids": [
+                  "S4"
+                ],
+                "refuting_source_ids": [],
+                "evidence": [
+                  {
+                    "source_id": "S4",
+                    "stance": "SUPPORTS",
+                    "quote": "During his 2024 presidential campaign, Trump pledged to impose even larger tariffs than in his first term"
+                  }
+                ],
+                "concise_correction": null
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S4",
+                  "stance": "SUPPORTS",
+                  "quote": "During his 2024 presidential campaign, Trump pledged to impose even larger tariffs than in his first term",
+                  "byte_exact": true
+                }
+              ],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 1,
+              "total_quote_count": 1,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 3697.9,
+              "verify_ms": 569.84
+            }
+          ],
+          "triage_ms": 1222.4,
+          "retrieval_ms": 6636.38,
+          "verify_ms": 1070.14,
+          "whitecircle_ms": 557.46,
+          "whitecircle_flagged": false,
+          "total_ms": 9487.0,
+          "clip_id": "abc_debate_2024_09_10"
+        },
+        {
+          "turn": {
+            "timestamp": "05:26",
+            "start_s": 325.76,
+            "end_s": 341.71,
+            "speaker": "Donald Trump",
+            "text": "In fact, they never took the tariff off because it was so much money they can't. It would totally destroy everything that they've set out to do. They've taken in billions of dollars from China and other places. They've left the tariffs on. When I had it, I had tariffs and yet I had no inflation."
+          },
+          "triage": {
+            "mode": "live_triage",
+            "action": "CHECK",
+            "skip_reason": null,
+            "claims": [
+              {
+                "claim_id": "c1",
+                "speaker": "Donald Trump",
+                "speaker_quote": "They've taken in billions of dollars from China and other places.",
+                "atomic_claim": "The U.S. government has collected billions of dollars in tariff revenue from China and other places.",
+                "search_queries": [
+                  "U.S. tariff revenue from China billions of dollars other places",
+                  "U.S. Customs and Border Protection tariff revenue China billions",
+                  "Trump administration tariff revenue China billions"
+                ]
+              },
+              {
+                "claim_id": "c2",
+                "speaker": "Donald Trump",
+                "speaker_quote": "When I had it, I had tariffs and yet I had no inflation.",
+                "atomic_claim": "During Trump's presidency, there were tariffs in place and inflation was not present.",
+                "search_queries": [
+                  "U.S. inflation during Trump presidency tariffs in place",
+                  "CPI inflation during Trump administration tariffs",
+                  "did inflation exist during Trump presidency"
+                ]
+              }
+            ]
+          },
+          "triage_valid": true,
+          "action": "CHECK",
+          "verifications": [
+            {
+              "claim": {
+                "claim_id": "c1",
+                "speaker": "Donald Trump",
+                "speaker_quote": "They've taken in billions of dollars from China and other places.",
+                "atomic_claim": "The U.S. government has collected billions of dollars in tariff revenue from China and other places.",
+                "search_queries": [
+                  "U.S. tariff revenue from China billions of dollars other places",
+                  "U.S. Customs and Border Protection tariff revenue China billions",
+                  "Trump administration tariff revenue China billions"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "The Hill on Facebook: \"The White House accused China of routing billions of dollars of goods through other countries to avo…\"",
+                  "url": "https://www.facebook.com/TheHill/posts/the-white-house-accused-china-of-routing-billions-of-dollars-of-goods-through-ot/1425736576081426",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "White House accuses over 40 countries of assisting China avoid US tariffs.",
+                  "url": "https://thehill.com/homenews/administration/6029126-china-tariff-evasion-white-house-report",
+                  "published_date": "2026-08-14T01:30:21+00:00",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "U.S. Suffers $300 Billion Loss: How China Made America's Tariffs Worthless",
+                  "url": "https://www.youtube.com/watch?v=PY7HWYonCdo",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "What were U.S. tariff (customs duties) collections for...",
+                  "url": "https://factually.co/fact-checks/finance/us-tariff-customs-duties-collections-fy2022-0c72f2",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "SUPPORTED",
+                "temporal_status": "TIME_UNSPECIFIED",
+                "supporting_source_ids": [
+                  "S3"
+                ],
+                "refuting_source_ids": [],
+                "evidence": [
+                  {
+                    "source_id": "S3",
+                    "stance": "SUPPORTS",
+                    "quote": "It also estimates that the United States could be losing tens of billions of dollars in tariff revenue annually as Chinese goods are rerouted through countries such as Mexico, Vietnam, India, Canada, Thailand, Malaysia, Indonesia and others."
+                  }
+                ],
+                "concise_correction": null
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S3",
+                  "stance": "SUPPORTS",
+                  "quote": "It also estimates that the United States could be losing tens of billions of dollars in tariff revenue annually as Chinese goods are rerouted through countries such as Mexico, Vietnam, India, Canada, Thailand, Malaysia, Indonesia and others.",
+                  "byte_exact": true
+                }
+              ],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 1,
+              "total_quote_count": 1,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 20502.75,
+              "verify_ms": 789.99
+            },
+            {
+              "claim": {
+                "claim_id": "c2",
+                "speaker": "Donald Trump",
+                "speaker_quote": "When I had it, I had tariffs and yet I had no inflation.",
+                "atomic_claim": "During Trump's presidency, there were tariffs in place and inflation was not present.",
+                "search_queries": [
+                  "U.S. inflation during Trump presidency tariffs in place",
+                  "CPI inflation during Trump administration tariffs",
+                  "did inflation exist during Trump presidency"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "Trump presidency threatens tariffs, inflation and higher interest rates | Treasury Today",
+                  "url": "https://treasurytoday.com/risk-management/trump-presidency-threatens-tariffs-inflation-and-higher-interest-rates",
+                  "published_date": "2024-11-25T11:38:41+00:00",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "Inflation remains elevated as Trump's tariffs take hold : NPR",
+                  "url": "https://www.npr.org/2025/08/12/nx-s1-5499344/inflation-consumer-prices-cpi-tariffs",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "Breaking Down Inflation Under Trump vs. Biden",
+                  "url": "http://smartasset.com/retirement/inflation-under-trump-vs-biden",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "The Trump Administration’s Tariffs Are a Hidden Holiday Tax - Center for American Progress",
+                  "url": "https://www.americanprogress.org/article/the-trump-administrations-tariffs-are-a-hidden-holiday-tax",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "UNVERIFIABLE",
+                "temporal_status": "TIME_UNSPECIFIED",
+                "supporting_source_ids": [],
+                "refuting_source_ids": [],
+                "evidence": [],
+                "concise_correction": null
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 0,
+              "total_quote_count": 0,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 12309.62,
+              "verify_ms": 422.56
+            }
+          ],
+          "triage_ms": 1122.6,
+          "retrieval_ms": 32812.37,
+          "verify_ms": 1212.55,
+          "whitecircle_ms": 436.39,
+          "whitecircle_flagged": false,
+          "total_ms": 35584.64,
+          "clip_id": "abc_debate_2024_09_10"
+        },
+        {
+          "turn": {
+            "timestamp": "05:42",
+            "start_s": 341.77,
+            "end_s": 366.53,
+            "speaker": "Donald Trump",
+            "text": "Look, we've had a terrible economy because inflation has -- which is really known as a country buster. It breaks up countries. We have inflation like very few people have ever seen before. Probably the worst in our nation's history. We were at 21%. But that's being generous because many things are 50, 60, 70, and 80% higher than they were just a few years ago. This has been a disaster for people, for the middle class, but for every class."
+          },
+          "triage": {
+            "mode": "live_triage",
+            "action": "CHECK",
+            "skip_reason": null,
+            "claims": [
+              {
+                "claim_id": "c1",
+                "speaker": "Donald Trump",
+                "speaker_quote": "We were at 21%.",
+                "atomic_claim": "U.S. inflation was 21%.",
+                "search_queries": [
+                  "U.S. inflation rate 21% historical",
+                  "U.S. inflation 21% when",
+                  "Bureau of Labor Statistics inflation 21%"
+                ]
+              },
+              {
+                "claim_id": "c2",
+                "speaker": "Donald Trump",
+                "speaker_quote": "many things are 50, 60, 70, and 80% higher than they were just a few years ago.",
+                "atomic_claim": "Many prices were 50%, 60%, 70%, and 80% higher than they were just a few years ago.",
+                "search_queries": [
+                  "U.S. prices 50% 60% 70% 80% higher than a few years ago",
+                  "inflation prices 80% higher than a few years ago",
+                  "consumer price index 80% increase few years ago"
+                ]
+              }
+            ]
+          },
+          "triage_valid": true,
+          "action": "CHECK",
+          "verifications": [
+            {
+              "claim": {
+                "claim_id": "c1",
+                "speaker": "Donald Trump",
+                "speaker_quote": "We were at 21%.",
+                "atomic_claim": "U.S. inflation was 21%.",
+                "search_queries": [
+                  "U.S. inflation rate 21% historical",
+                  "U.S. inflation 21% when",
+                  "Bureau of Labor Statistics inflation 21%"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "U.S. Inflation Rate History: 1900-2025 Explained",
+                  "url": "https://economics.mba/economics/u-s-inflation-rate-history-1900-2025-explained",
+                  "published_date": "2026-08-17T22:00:32+00:00",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "U.S. Inflation Rate History: Trends, Causes & Outlook",
+                  "url": "https://www.digitalcalculator.info/inflation-calculator/inflation-rate-history",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "The Historical U.S. Inflation Rate",
+                  "url": "https://www.econovis.net/post/the-historical-u-s-inflation-rate",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "US inflation surges: Fuel prices spike 21%",
+                  "url": "https://www.youtube.com/watch?v=qJY_w48zo3c",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "UNVERIFIABLE",
+                "temporal_status": "TIME_UNSPECIFIED",
+                "supporting_source_ids": [],
+                "refuting_source_ids": [],
+                "evidence": [
+                  {
+                    "source_id": "S3",
+                    "stance": "CONTEXT",
+                    "quote": "The U.S. history experienced an inflation rate of more than 10.0% in several periods"
+                  },
+                  {
+                    "source_id": "S4",
+                    "stance": "CONTEXT",
+                    "quote": "Fuel prices are the main driver, jumping more than 21% in just one month."
+                  }
+                ],
+                "concise_correction": null
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S3",
+                  "stance": "CONTEXT",
+                  "quote": "The U.S. history experienced an inflation rate of more than 10.0% in several periods",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S4",
+                  "stance": "CONTEXT",
+                  "quote": "Fuel prices are the main driver, jumping more than 21% in just one month.",
+                  "byte_exact": true
+                }
+              ],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 2,
+              "total_quote_count": 2,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 7070.18,
+              "verify_ms": 825.1
+            },
+            {
+              "claim": {
+                "claim_id": "c2",
+                "speaker": "Donald Trump",
+                "speaker_quote": "many things are 50, 60, 70, and 80% higher than they were just a few years ago.",
+                "atomic_claim": "Many prices were 50%, 60%, 70%, and 80% higher than they were just a few years ago.",
+                "search_queries": [
+                  "U.S. prices 50% 60% 70% 80% higher than a few years ago",
+                  "inflation prices 80% higher than a few years ago",
+                  "consumer price index 80% increase few years ago"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "USDA Price Indexes - 1-20-26 Update",
+                  "url": "https://agmanager.info/sites/default/files/pdf/USDA_PriceIndices_01-28-26.pdf",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "[PDF] USDA Price Indexes - 1-20-26 Update - AgManager.info",
+                  "url": "https://www.agmanager.info/sites/default/files/pdf/USDA_PriceIndices_01-28-26.pdf",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "U.S. consumer prices spiked 6.2 percent in past year, highest inflation rate since 1990 | PBS News",
+                  "url": "https://www.pbs.org/newshour/economy/u-s-consumer-prices-spiked-6-2-percent-in-past-year-highest-inflation-rate-since-1990",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "No, Biden didn't preside over the worst inflation in US history | Snopes.com",
+                  "url": "https://www.snopes.com/fact-check/biden-worst-inflation-us-history",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "REFUTED",
+                "temporal_status": "TIME_UNSPECIFIED",
+                "supporting_source_ids": [],
+                "refuting_source_ids": [
+                  "S4"
+                ],
+                "evidence": [
+                  {
+                    "source_id": "S4",
+                    "stance": "REFUTES",
+                    "quote": "Our research has not revealed that other consumer items had a 50% to 80% increase in prices in the same period of time."
+                  }
+                ],
+                "concise_correction": "The cited research did not find that other consumer items had increased in price by 50% to 80% during that period."
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S4",
+                  "stance": "REFUTES",
+                  "quote": "Our research has not revealed that other consumer items had a 50% to 80% increase in prices in the same period of time.",
+                  "byte_exact": true
+                }
+              ],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 1,
+              "total_quote_count": 1,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 2482.4,
+              "verify_ms": 813.26
+            }
+          ],
+          "triage_ms": 1325.68,
+          "retrieval_ms": 9552.58,
+          "verify_ms": 1638.36,
+          "whitecircle_ms": 433.9,
+          "whitecircle_flagged": false,
+          "total_ms": 12951.16,
+          "clip_id": "abc_debate_2024_09_10"
+        },
+        {
+          "turn": {
+            "timestamp": "06:08",
+            "start_s": 367.73,
+            "end_s": 418.82,
+            "speaker": "Donald Trump",
+            "text": "On top of that we have millions of people pouring into our country from prisons and jails, from mental institutions and insane asylums. And they're coming in and they're taking jobs that are occupied right now by African Americans and Hispanics and also unions. You look at Springfield, Ohio. You look at Aurora in Colorado. They are taking over the towns. They're taking over buildings. They're going in violently. These are the people that she and Biden let into our country."
+          },
+          "triage": {
+            "mode": "live_triage",
+            "action": "CHECK",
+            "skip_reason": null,
+            "claims": [
+              {
+                "claim_id": "c1",
+                "speaker": "Donald Trump",
+                "speaker_quote": "we have millions of people pouring into our country from prisons and jails, from mental institutions and insane asylums",
+                "atomic_claim": "Millions of people are entering the United States from prisons, jails, mental institutions, and insane asylums.",
+                "search_queries": [
+                  "millions of people entering US from prisons jails mental institutions insane asylums fact check",
+                  "US border entry from prisons jails mental institutions claim",
+                  "immigration from prisons and mental institutions into US"
+                ]
+              },
+              {
+                "claim_id": "c2",
+                "speaker": "Donald Trump",
+                "speaker_quote": "they're taking jobs that are occupied right now by African Americans and Hispanics and also unions",
+                "atomic_claim": "Immigrants are taking jobs currently held by African Americans, Hispanics, and union members.",
+                "search_queries": [
+                  "immigrants taking jobs from African Americans Hispanics unions claim",
+                  "labor market impact of immigration on African Americans Hispanics unions",
+                  "job displacement by immigrants African Americans Hispanics unions"
+                ]
+              },
+              {
+                "claim_id": "c3",
+                "speaker": "Donald Trump",
+                "speaker_quote": "You look at Springfield, Ohio. You look at Aurora in Colorado. They are taking over the towns. They're taking over buildings. They're going in violently.",
+                "atomic_claim": "In Springfield, Ohio, and Aurora, Colorado, immigrants are taking over towns and buildings and are entering violently.",
+                "search_queries": [
+                  "Springfield Ohio Aurora Colorado immigrants taking over towns buildings violently claim",
+                  "Springfield Ohio Aurora Colorado immigration violence claim fact check",
+                  "Aurora Colorado Springfield Ohio immigrant takeover buildings claim"
+                ]
+              }
+            ]
+          },
+          "triage_valid": true,
+          "action": "CHECK",
+          "verifications": [
+            {
+              "claim": {
+                "claim_id": "c1",
+                "speaker": "Donald Trump",
+                "speaker_quote": "we have millions of people pouring into our country from prisons and jails, from mental institutions and insane asylums",
+                "atomic_claim": "Millions of people are entering the United States from prisons, jails, mental institutions, and insane asylums.",
+                "search_queries": [
+                  "millions of people entering US from prisons jails mental institutions insane asylums fact check",
+                  "US border entry from prisons jails mental institutions claim",
+                  "immigration from prisons and mental institutions into US"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "Trump’s ridiculous claim that “millions” of immigrants came illegally from jails, mental facilities – PolitiFact",
+                  "url": "https://politifact.com/factchecks/2024/jun/06/donald-trump/fact-check-trumps-ridiculous-claim-that-millions-o",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "Fact Check: Trump Claims Patients From ‘Insane Asylums’ Emptied Into U.S. - Newsweek",
+                  "url": "https://www.newsweek.com/trump-bret-baier-fox-news-border-insane-asylum-claim-1807887",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "Trump Claims Migrants Come to US From Prisons and Mental Institutions. Here's What We Know | Snopes.com",
+                  "url": "https://www.snopes.com/news/2025/01/25/trump-migrants-prisons-institutions",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "Donald Trump: People from prisons, mental institutions crossed the border into US",
+                  "url": "https://www.youtube.com/watch?v=fqDlGshQGso",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "REFUTED",
+                "temporal_status": "CURRENT",
+                "supporting_source_ids": [],
+                "refuting_source_ids": [
+                  "S1",
+                  "S2",
+                  "S3"
+                ],
+                "evidence": [
+                  {
+                    "source_id": "S1",
+                    "stance": "REFUTES",
+                    "quote": "there is no evidence to support Trump’s repeated statements that \"millions\" of immigrants in the country illegally came from jails, prisons or mental institutions"
+                  },
+                  {
+                    "source_id": "S2",
+                    "stance": "REFUTES",
+                    "quote": "The claim that people from \"insane asylums\" are being emptied from facilities and are migrating to the U.S. was presented without evidence."
+                  },
+                  {
+                    "source_id": "S3",
+                    "stance": "REFUTES",
+                    "quote": "Previous fact checks have found no reputable reporting on schemes by South American nations to send released prisoners or patients from mental or psychiatric hospitals to the U.S."
+                  }
+                ],
+                "concise_correction": "The sources say there is no evidence to support the claim that millions of people are entering the U.S. from prisons, jails, mental institutions, or insane asylums."
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S1",
+                  "stance": "REFUTES",
+                  "quote": "there is no evidence to support Trump’s repeated statements that \"millions\" of immigrants in the country illegally came from jails, prisons or mental institutions",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S2",
+                  "stance": "REFUTES",
+                  "quote": "The claim that people from \"insane asylums\" are being emptied from facilities and are migrating to the U.S. was presented without evidence.",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S3",
+                  "stance": "REFUTES",
+                  "quote": "Previous fact checks have found no reputable reporting on schemes by South American nations to send released prisoners or patients from mental or psychiatric hospitals to the U.S.",
+                  "byte_exact": true
+                }
+              ],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 3,
+              "total_quote_count": 3,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 6291.66,
+              "verify_ms": 1410.8
+            },
+            {
+              "claim": {
+                "claim_id": "c2",
+                "speaker": "Donald Trump",
+                "speaker_quote": "they're taking jobs that are occupied right now by African Americans and Hispanics and also unions",
+                "atomic_claim": "Immigrants are taking jobs currently held by African Americans, Hispanics, and union members.",
+                "search_queries": [
+                  "immigrants taking jobs from African Americans Hispanics unions claim",
+                  "labor market impact of immigration on African Americans Hispanics unions",
+                  "job displacement by immigrants African Americans Hispanics unions"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "Migrants aren't taking Black, Hispanic jobs despite Trump's claims, data shows | LiveNOW from FOX",
+                  "url": "https://www.livenowfox.com/news/migrants-arent-taking-black-hispanic-jobs-despite-trumps-claims-data-shows",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "Despite Trump’s claims, data shows migrants aren’t taking jobs from Black or Hispanic people | PBS News",
+                  "url": "https://www.pbs.org/newshour/amp/politics/despite-trumps-claims-data-shows-migrants-arent-taking-jobs-from-black-or-hispanic-people",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "Despite Trump's claims, data shows migrants aren't taking jobs from Black or Hispanic people | PBS News",
+                  "url": "https://www.pbs.org/newshour/politics/despite-trumps-claims-data-shows-migrants-arent-taking-jobs-from-black-or-hispanic-people",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "The Labor Market Impact of Immigration",
+                  "url": "https://cis.org/Report/Labor-Market-Impact-Immigration",
+                  "published_date": "unknown",
+                  "retrieval_backend": "tavily_snippet"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "CONFLICTING",
+                "temporal_status": "CURRENT",
+                "supporting_source_ids": [
+                  "S4"
+                ],
+                "refuting_source_ids": [
+                  "S1",
+                  "S2",
+                  "S3"
+                ],
+                "evidence": [
+                  {
+                    "source_id": "S4",
+                    "stance": "SUPPORTS",
+                    "quote": "young, less-skilled African-Americans and Hispanics are harmed by immigrant competition"
+                  },
+                  {
+                    "source_id": "S1",
+                    "stance": "REFUTES",
+                    "quote": "Migrants aren't taking Black, Hispanic jobs despite Trump's claims, data shows"
+                  },
+                  {
+                    "source_id": "S2",
+                    "stance": "REFUTES",
+                    "quote": "data shows migrants aren’t taking jobs from Black or Hispanic people"
+                  },
+                  {
+                    "source_id": "S3",
+                    "stance": "REFUTES",
+                    "quote": "data shows migrants aren't taking jobs from Black or Hispanic people"
+                  }
+                ],
+                "concise_correction": "The sources conflict: one says immigrants harm less-skilled Black and Hispanic workers, while others say data shows migrants are not taking jobs from Black or Hispanic people."
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S4",
+                  "stance": "SUPPORTS",
+                  "quote": "young, less-skilled African-Americans and Hispanics are harmed by immigrant competition",
+                  "byte_exact": true
+                },
+                {
+                  "source_id": "S1",
+                  "stance": "REFUTES",
+                  "quote": "Migrants aren't taking Black, Hispanic jobs despite Trump's claims, data shows",
+                  "byte_exact": false
+                },
+                {
+                  "source_id": "S2",
+                  "stance": "REFUTES",
+                  "quote": "data shows migrants aren’t taking jobs from Black or Hispanic people",
+                  "byte_exact": false
+                },
+                {
+                  "source_id": "S3",
+                  "stance": "REFUTES",
+                  "quote": "data shows migrants aren't taking jobs from Black or Hispanic people",
+                  "byte_exact": false
+                }
+              ],
+              "all_quotes_byte_exact": false,
+              "verified_quote_count": 1,
+              "total_quote_count": 4,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 3132.94,
+              "verify_ms": 1326.59
+            }
+          ],
+          "triage_ms": 1927.32,
+          "retrieval_ms": 9424.6,
+          "verify_ms": 2737.39,
+          "whitecircle_ms": 442.43,
+          "whitecircle_flagged": false,
+          "total_ms": 14532.54,
+          "clip_id": "abc_debate_2024_09_10"
+        },
+        {
+          "turn": {
+            "timestamp": "06:59",
+            "start_s": 418.88,
+            "end_s": 425.99,
+            "speaker": "David Muir",
+            "text": "We are going to get to immigration and border security during this debate. But I would like to let Vice President Harris respond on the economy here."
+          },
+          "triage": {
+            "mode": "live_triage",
+            "action": "SKIP",
+            "skip_reason": "question_only",
+            "claims": []
+          },
+          "triage_valid": true,
+          "action": "SKIP",
+          "verifications": [],
+          "triage_ms": 173.8,
+          "retrieval_ms": 0.0,
+          "verify_ms": 0.0,
+          "whitecircle_ms": 0.0,
+          "whitecircle_flagged": null,
+          "total_ms": 173.96,
+          "clip_id": "abc_debate_2024_09_10"
+        },
+        {
+          "turn": {
+            "timestamp": "07:06",
+            "start_s": 426.06,
+            "end_s": 457.86,
+            "speaker": "Kamala Harris",
+            "text": "Well, I would love to. Let's talk about what Donald Trump left us. Donald Trump left us the worst unemployment since the Great Depression. Donald Trump left us the worst public health epidemic in a century. Donald Trump left us the worst attack on our democracy since the Civil War. And what we have done is clean up Donald Trump's mess."
+          },
+          "triage": {
+            "mode": "live_triage",
+            "action": "CHECK",
+            "skip_reason": null,
+            "claims": [
+              {
+                "claim_id": "c1",
+                "speaker": "Kamala Harris",
+                "speaker_quote": "Donald Trump left us the worst unemployment since the Great Depression.",
+                "atomic_claim": "Under Donald Trump's presidency, the U.S. unemployment rate reached its highest level since the Great Depression.",
+                "search_queries": [
+                  "U.S. unemployment rate under Trump highest since Great Depression fact check",
+                  "Trump presidency unemployment rate Great Depression comparison",
+                  "BLS unemployment rate Trump administration highest since Great Depression"
+                ]
+              },
+              {
+                "claim_id": "c2",
+                "speaker": "Kamala Harris",
+                "speaker_quote": "Donald Trump left us the worst public health epidemic in a century.",
+                "atomic_claim": "The public health epidemic under Donald Trump was the worst in a century.",
+                "search_queries": [
+                  "worst public health epidemic in a century under Trump fact check",
+                  "Trump public health epidemic worst in a century claim",
+                  "U.S. public health crisis Trump administration century"
+                ]
+              },
+              {
+                "claim_id": "c3",
+                "speaker": "Kamala Harris",
+                "speaker_quote": "Donald Trump left us the worst attack on our democracy since the Civil War.",
+                "atomic_claim": "The attack on democracy under Donald Trump was the worst since the Civil War.",
+                "search_queries": [
+                  "worst attack on democracy since the Civil War Trump fact check",
+                  "Trump attack on democracy Civil War comparison",
+                  "January 6th worst attack on democracy since Civil War"
+                ]
+              }
+            ]
+          },
+          "triage_valid": true,
+          "action": "CHECK",
+          "verifications": [
+            {
+              "claim": {
+                "claim_id": "c1",
+                "speaker": "Kamala Harris",
+                "speaker_quote": "Donald Trump left us the worst unemployment since the Great Depression.",
+                "atomic_claim": "Under Donald Trump's presidency, the U.S. unemployment rate reached its highest level since the Great Depression.",
+                "search_queries": [
+                  "U.S. unemployment rate under Trump highest since Great Depression fact check",
+                  "Trump presidency unemployment rate Great Depression comparison",
+                  "BLS unemployment rate Trump administration highest since Great Depression"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "Fact Check: During Trump's Presidency, US Job Growth Was Worst Since Hoover and the Great Depression. Let's Look at the Context",
+                  "url": "https://www.yahoo.com/news/fact-check-during-trumps-presidency-181500624.html?fr=sycsrp_catchall",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "During Trump's Presidency, US Job Growth Was Worst Since Hoover and the Great Depression? | Snopes.com",
+                  "url": "https://www.snopes.com/fact-check/trump-hoover-jobs-record",
+                  "published_date": "2024-04-17 18:15:07",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "Fact Check: When Trump Was in Office, US Job Growth Was Worst Since Great Depression. Let's Look at the Facts",
+                  "url": "https://www.yahoo.com/news/fact-check-trump-office-us-004000998.html",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "President Trump hails jobs report, but unemployment rate still high",
+                  "url": "https://www.koat.com/article/unemployment-rate-falls-to-133-us-adds-25-million-jobs/32779875",
+                  "published_date": "2020-06-05T12:45:00Z",
+                  "retrieval_backend": "firecrawl"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "SUPPORTED",
+                "temporal_status": "CURRENT",
+                "supporting_source_ids": [
+                  "S2"
+                ],
+                "refuting_source_ids": [],
+                "evidence": [
+                  {
+                    "source_id": "S2",
+                    "stance": "SUPPORTS",
+                    "quote": "unemployment had soared to its highest peak since the Great Depression"
+                  }
+                ],
+                "concise_correction": null
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S2",
+                  "stance": "SUPPORTS",
+                  "quote": "unemployment had soared to its highest peak since the Great Depression",
+                  "byte_exact": true
+                }
+              ],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 1,
+              "total_quote_count": 1,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 24144.29,
+              "verify_ms": 663.48
+            },
+            {
+              "claim": {
+                "claim_id": "c2",
+                "speaker": "Kamala Harris",
+                "speaker_quote": "Donald Trump left us the worst public health epidemic in a century.",
+                "atomic_claim": "The public health epidemic under Donald Trump was the worst in a century.",
+                "search_queries": [
+                  "worst public health epidemic in a century under Trump fact check",
+                  "Trump public health epidemic worst in a century claim",
+                  "U.S. public health crisis Trump administration century"
+                ]
+              },
+              "retrieved_sources": [
+                {
+                  "source_id": "S1",
+                  "title": "Fact-checking Trump’s attacks on Obama and Biden’s swine flu response",
+                  "url": "https://www.inquirer.com/health/coronavirus/trump-obama-biden-swine-flu-fact-check-20200316.html",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S2",
+                  "title": "PARTLY FALSE: Donald Trump claims Joe Biden “was in charge of the H1N1 Swine Flu epidemic which killed thousands of people. The response was one of the worst on record. Our response is one of the best, with fast action of border closings and a 78% approval rating, the highest on record. His was lowest!\" - Poynter",
+                  "url": "https://www.poynter.org?ifcn_misinformation=donald-trump-claims-joe-biden-was-in-charge-of-the-h1n1-swine-flu-epidemic-which-killed-thousands-of-people-the-response-was-one-of-the-worst-on-record-our-response-is-one-of-the-best-with",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S3",
+                  "title": "Fact check: Trump makes false claims about his coronavirus record and voter fraud, misleads about the WHO | CNN Politics",
+                  "url": "https://www.cnn.com/2020/04/07/politics/fact-check-trump-coronavirus-briefing-april-7",
+                  "published_date": "2020-04-08T03:11:52Z",
+                  "retrieval_backend": "firecrawl"
+                },
+                {
+                  "source_id": "S4",
+                  "title": "epidemic Definition & Video Examples┃VoiceTube - Learning English through Videos",
+                  "url": "https://voicetube.com/definition/epidemic",
+                  "published_date": "unknown",
+                  "retrieval_backend": "firecrawl"
+                }
+              ],
+              "verification": {
+                "mode": "live_verify",
+                "verdict": "UNVERIFIABLE",
+                "temporal_status": "TIME_UNSPECIFIED",
+                "supporting_source_ids": [],
+                "refuting_source_ids": [],
+                "evidence": [
+                  {
+                    "source_id": "S1",
+                    "stance": "CONTEXT",
+                    "quote": "The pandemic took a toll on Americans, with an [estimated](https://www.cdc.gov/flu/pandemic-resources/2009-h1n1-pandemic.html) 60.8 million H1N1 cases and 12,469 deaths from April 2009 to April 2010."
+                  }
+                ],
+                "concise_correction": null
+              },
+              "verify_valid": true,
+              "verify_errors": [],
+              "annotated_evidence": [
+                {
+                  "source_id": "S1",
+                  "stance": "CONTEXT",
+                  "quote": "The pandemic took a toll on Americans, with an [estimated](https://www.cdc.gov/flu/pandemic-resources/2009-h1n1-pandemic.html) 60.8 million H1N1 cases and 12,469 deaths from April 2009 to April 2010.",
+                  "byte_exact": true
+                }
+              ],
+              "all_quotes_byte_exact": true,
+              "verified_quote_count": 1,
+              "total_quote_count": 1,
+              "whitecircle_flagged": false,
+              "whitecircle_policies": [],
+              "retrieval_ms": 17675.36,
+              "verify_ms": 971.81
+            }
+          ],
+          "triage_ms": 1656.69,
+          "retrieval_ms": 41819.66,
+          "verify_ms": 1635.29,
+          "whitecircle_ms": 348.57,
+          "whitecircle_flagged": false,
+          "total_ms": 45461.01,
+          "clip_id": "abc_debate_2024_09_10"
+        }
+      ]
+    },
     {
       "clip_id": "fomc_powell_2025_03_19",
       "title": "FOMC Press Conference — Chair Jerome Powell (March 19, 2025)",
@@ -28,6 +1935,7 @@
         "skip_turns": 5,
         "check_turns": 12,
         "total_verifications": 19,
+        "refuted_verifications": 0,
         "byte_exact_verifications": 13,
         "whitecircle_clean_verifications": 19,
         "mean_triage_ms": 1474.6,
@@ -2593,6 +4501,7 @@
         "skip_turns": 3,
         "check_turns": 7,
         "total_verifications": 14,
+        "refuted_verifications": 1,
         "byte_exact_verifications": 13,
         "whitecircle_clean_verifications": 14,
         "mean_triage_ms": 1112.83,

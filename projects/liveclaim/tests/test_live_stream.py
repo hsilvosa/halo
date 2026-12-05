@@ -306,7 +306,11 @@ def test_video_demo_trace_structure_and_timestamps() -> None:
     assert trace_path.exists()
     data = json.loads(trace_path.read_text(encoding="utf-8"))
     clips = data.get("clips") or []
-    assert len(clips) == 2
+    assert len(clips) == 3
+    assert clips[0].get("clip_id") == "abc_debate_2024_09_10"
+    assert clips[0].get("youtube_id") == "4dOgWZsDB6Q"
+
+    clip0_refuted = 0
     for clip in clips:
         assert clip.get("youtube_id")
         turns = clip.get("turns") or []
@@ -323,3 +327,10 @@ def test_video_demo_trace_structure_and_timestamps() -> None:
             for v in item.get("verifications") or []:
                 assert "all_quotes_byte_exact" in v
                 assert "whitecircle_flagged" in v
+                for src in v.get("retrieved_sources") or []:
+                    assert src.get("url", "").startswith("http")
+                vf = v.get("verification") or {}
+                if clip is clips[0] and vf.get("verdict") == "REFUTED":
+                    clip0_refuted += 1
+                    assert vf.get("concise_correction")
+    assert clip0_refuted >= 2
