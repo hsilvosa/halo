@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LiveClaim · 09 Archival Monograph</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --linen: #F2EDE2;
+      --vellum: #FAF7F0;
+      --rule: #D6CEBE;
+      --rule-dark: #8C8270;
+      --ink: #1F1C18;
+      --ink-2: #4A443B;
+      --ink-3: #7A7164;
+      --forest: #1B4332;
+      --forest-bg: #E7F0EB;
+      --terra: #9A3412;
+      --terra-bg: #FBECE6;
+      --ochre: #8A5A10;
+      --ochre-bg: #F9F0DF;
+      --display: "Cormorant Garamond", Georgia, serif;
+      --body: "Lora", Georgia, serif;
+      --sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--linen); color: var(--ink);
+      font-family: var(--body); line-height: 1.66;
+    }
+    .hidden { display: none !important; }
+    .lc-mono { font-family: var(--mono); }
+    .lc-nowrap { white-space: nowrap; }
+    .lc-muted { color: var(--ink-3); }
+
+    /* MONOGRAPH TITLE HEADER */
+    header {
+      background: var(--vellum);
+      border-bottom: 1px solid var(--rule-dark);
+      box-shadow: 0 3px 0 var(--linen), 0 4px 0 var(--rule);
+    }
+    .hdr-inner {
+      max-width: 1400px; margin: 0 auto; padding: 16px 26px 14px;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .hdr-kicker {
+      font-family: var(--sans); font-size: 10.5px; letter-spacing: 0.22em;
+      text-transform: uppercase; color: var(--forest); font-weight: 700;
+    }
+    .hdr-title {
+      font-family: var(--display); font-size: 36px; font-weight: 600;
+      letter-spacing: 0.04em; line-height: 1; margin: 0; color: var(--ink);
+    }
+    .hdr-nav {
+      width: 100%; border-top: 1px solid var(--rule); padding-top: 10px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .clip-switcher, .view-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .clip-btn, .view-tab {
+      font-family: var(--sans); font-size: 11.5px; font-weight: 600; letter-spacing: 0.03em;
+      border: 1px solid transparent; background: transparent; color: var(--ink-2);
+      padding: 4px 10px; cursor: pointer; text-decoration: none;
+    }
+    .clip-btn:hover, .view-tab:hover { color: var(--forest); border-bottom-color: var(--forest); }
+    .clip-btn.active, .view-tab.active { color: var(--vellum); background: var(--forest); border-color: var(--forest); }
+
+    .epigraph {
+      max-width: 1400px; margin: 0 auto; padding: 10px 26px;
+      text-align: center; font-style: italic; font-size: 12.5px; color: var(--ink-2);
+      border-bottom: 1px solid var(--rule);
+    }
+    .epigraph strong { font-style: normal; font-family: var(--sans); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--forest); }
+    .epigraph code { font-family: var(--mono); font-style: normal; font-size: 11px; }
+
+    /* 3-PART ARCHIVAL FOLIO: CHAPTER TOC | CENTRAL MONOGRAPH | EXHIBIT PLATE */
+    main#demoView {
+      max-width: 1400px; margin: 0 auto; padding: 24px 26px 78px;
+      display: grid;
+      grid-template-columns: 235px minmax(0, 1.32fr) 340px;
+      gap: 26px; align-items: start;
+    }
+    @media (max-width: 1160px) {
+      main#demoView { grid-template-columns: 220px 1fr; }
+      .plate-col { grid-column: 1 / -1; }
+    }
+    @media (max-width: 780px) {
+      main#demoView { grid-template-columns: 1fr; }
+    }
+
+    /* LEFT CHAPTER INDEX */
+    .toc-col { position: sticky; top: 18px; }
+    @media (max-width: 780px) { .toc-col { position: static; } }
+    .section-cap {
+      font-family: var(--sans); font-size: 10px; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--forest);
+      padding-bottom: 6px; border-bottom: 1px solid var(--rule-dark); margin: 0 0 10px;
+    }
+    .filter-bar { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; }
+    .filter-bar button {
+      font-family: var(--sans); font-size: 10px; font-weight: 600; letter-spacing: 0.04em;
+      border: 1px solid var(--rule); background: var(--vellum); color: var(--ink-2);
+      padding: 2px 7px; cursor: pointer;
+    }
+    .filter-bar button.active { background: var(--forest); color: var(--vellum); border-color: var(--forest); }
+    #claimIndexList { max-height: calc(100vh - 180px); overflow-y: auto; padding-right: 4px; }
+    .lc-idx-item {
+      width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--rule);
+      background: transparent; padding: 9px 6px; cursor: pointer; color: var(--ink);
+      font-family: var(--body);
+    }
+    .lc-idx-item:hover { background: rgba(27, 67, 50, 0.04); }
+    .lc-idx-item.active { background: var(--vellum); border-left: 2px solid var(--forest); padding-left: 10px; }
+    .lc-idx-top { display: flex; justify-content: space-between; font-family: var(--sans); font-size: 9.5px; letter-spacing: 0.06em; margin-bottom: 3px; }
+    .lc-idx-badge { font-weight: 700; }
+    .lc-idx-badge.REFUTED { color: var(--terra); }
+    .lc-idx-badge.CONFLICTING { color: var(--ochre); }
+    .lc-idx-badge.SUPPORTED { color: var(--forest); }
+    .lc-idx-time { color: var(--ink-3); }
+    .lc-idx-claim { font-size: 12px; line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .lc-idx-spk { font-family: var(--sans); font-size: 10px; color: var(--ink-3); font-style: italic; margin-top: 2px; }
+
+    /* CENTRAL SCHOLARLY FOLIO */
+    .folio {
+      background: var(--vellum); border: 1px solid var(--rule);
+      padding: 26px 34px 32px;
+      box-shadow: 0 2px 12px rgba(31, 28, 24, 0.05);
+    }
+    @media (max-width: 640px) { .folio { padding: 18px; } }
+    .folio-top {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--rule); margin-bottom: 22px;
+      font-family: var(--sans);
+    }
+    .counter { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--forest); }
+    .sync-link { border: 0; background: transparent; color: var(--forest); font-family: var(--sans); font-size: 11px; text-decoration: underline; cursor: pointer; }
+    .btn-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      font-family: var(--sans); font-size: 11.5px; font-weight: 600;
+      border: 1px solid var(--rule-dark); background: transparent; color: var(--ink);
+      padding: 4px 10px; cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { background: var(--linen); }
+    .btn.active { background: var(--forest); color: var(--vellum); border-color: var(--forest); }
+    .btn:disabled { opacity: 0.35; cursor: default; }
+    .lang-pill { display: inline-flex; border: 1px solid var(--rule-dark); }
+    .lang-pill button { font-family: var(--sans); font-size: 10.5px; font-weight: 600; border: 0; background: transparent; color: var(--ink-2); padding: 3px 8px; cursor: pointer; }
+    .lang-pill button.active { background: var(--forest); color: var(--vellum); }
+
+    .lc-verdict-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .lc-verdict-stamp {
+      font-family: var(--sans); font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em;
+      padding: 4px 12px; border: 1px solid currentColor;
+    }
+    .lc-stamp-sm { font-size: 9.5px; padding: 1px 6px; }
+    .lc-verdict-stamp.REFUTED { color: var(--terra); background: var(--terra-bg); }
+    .lc-verdict-stamp.CONFLICTING { color: var(--ochre); background: var(--ochre-bg); }
+    .lc-verdict-stamp.SUPPORTED { color: var(--forest); background: var(--forest-bg); }
+    .lc-claim-who { font-family: var(--display); font-size: 18px; font-style: italic; color: var(--ink-2); }
+    .lc-claim-headline {
+      font-family: var(--display); font-size: 36px; font-weight: 600; line-height: 1.14;
+      margin: 0 0 18px; color: var(--ink);
+    }
+    .lc-spoken {
+      margin: 0 0 20px; padding: 10px 18px;
+      border-left: 2px solid var(--forest);
+      font-style: italic; font-size: 15px; color: var(--ink-2);
+      background: rgba(242, 237, 226, 0.55);
+    }
+    .lc-trans-caption { display: block; font-family: var(--sans); font-style: normal; font-size: 11px; color: var(--ink-3); margin-top: 5px; }
+    .lc-correction {
+      padding: 14px 18px; margin: 0 0 24px; font-size: 14px;
+      border-top: 1px solid currentColor; border-bottom: 1px solid currentColor;
+    }
+    .lc-correction strong { display: block; font-family: var(--sans); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 4px; }
+    .lc-correction.REFUTED { background: var(--terra-bg); color: var(--terra); }
+    .lc-correction.CONFLICTING { background: var(--ochre-bg); color: var(--ochre); }
+    .lc-correction.SUPPORTED { background: var(--forest-bg); color: var(--forest); }
+    .lc-correction > div { color: var(--ink); }
+
+    /* BIBLIOGRAPHY / NUMBERED FOOTNOTE SOURCES */
+    .lc-eyebrow {
+      font-family: var(--sans); font-size: 10px; font-weight: 700; letter-spacing: 0.18em;
+      text-transform: uppercase; color: var(--ink-3);
+      border-bottom: 1px solid var(--rule-dark); padding-bottom: 5px; margin: 12px 0 12px;
+    }
+    .lc-source-list { display: flex; flex-direction: column; gap: 14px; }
+    .lc-source-item {
+      padding: 0 0 14px 0; border-bottom: 1px dotted var(--rule-dark);
+    }
+    .lc-source-item:last-child { border-bottom: 0; padding-bottom: 0; }
+    .lc-source-top { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; font-family: var(--sans); font-size: 12px; }
+    .lc-fn-num {
+      font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--forest);
+      margin-right: 7px;
+    }
+    .lc-publisher { font-weight: 700; color: var(--ink); font-variant: small-caps; letter-spacing: 0.03em; font-size: 13.5px; }
+    .lc-official-tag { font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; border: 1px solid var(--forest); color: var(--forest); padding: 0 5px; margin-left: 6px; }
+    .lc-pub-date, .lc-backend { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
+    .lc-source-link { display: inline-block; margin: 3px 0 6px 26px; font-size: 14px; font-style: italic; color: var(--forest); text-decoration: underline; text-underline-offset: 3px; }
+    .lc-quote-row { margin: 5px 0 0 26px; padding-left: 12px; border-left: 1px solid var(--rule-dark); }
+    .lc-quote-meta { display: flex; justify-content: space-between; font-family: var(--sans); font-size: 10.5px; }
+    .lc-stance.REFUTES { color: var(--terra); font-weight: 700; }
+    .lc-stance.SUPPORTS { color: var(--forest); font-weight: 700; }
+    .lc-exact { font-family: var(--mono); font-size: 10px; color: var(--forest); }
+    .lc-exact.non-exact { color: var(--ochre); }
+    .lc-source-quote { margin: 3px 0 0; font-size: 13.5px; color: var(--ink-2); }
+    .lc-source-orig { font-size: 11.5px; color: var(--ink-3); font-style: italic; margin-top: 2px; }
+    .lc-empty-sources { font-style: italic; color: var(--ink-3); padding: 14px 0; }
+    .lc-reader-footer { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--rule); font-family: var(--sans); font-size: 11.5px; color: var(--ink-3); }
+    summary { cursor: pointer; font-weight: 600; color: var(--forest); margin-top: 4px; }
+    .lc-consulted-list { font-family: var(--body); font-size: 12.5px; padding-left: 18px; }
+    .lc-consulted-list a { color: var(--forest); }
+
+    /* RIGHT EXHIBIT PLATE (VIDEO + TIMELINE + TRANSCRIPT) */
+    .plate-col { position: sticky; top: 18px; display: flex; flex-direction: column; gap: 18px; }
+    @media (max-width: 1160px) { .plate-col { position: static; } }
+    .plate-box { background: var(--vellum); border: 1px solid var(--rule); padding: 14px; }
+    .video-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #14120F; border: 1px solid var(--rule-dark); }
+    .video-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .plate-caption { font-style: italic; font-size: 12px; color: var(--ink-2); margin-top: 9px; line-height: 1.45; }
+    .plate-legend { font-family: var(--sans); font-size: 10.5px; color: var(--ink-3); margin-top: 2px; }
+
+    .track { position: relative; height: 2px; background: var(--rule-dark); margin: 16px 0 8px; cursor: pointer; }
+    .track-fill { position: absolute; inset: -1px auto -1px 0; background: var(--forest); pointer-events: none; }
+    .dot {
+      position: absolute; top: 50%; width: 10px; height: 10px; border-radius: 50%;
+      transform: translate(-50%, -50%); border: 1.5px solid var(--vellum); cursor: pointer; padding: 0;
+    }
+    .dot.REFUTED { background: var(--terra); }
+    .dot.CONFLICTING { background: var(--ochre); }
+    .dot.SUPPORTED { background: var(--forest); }
+    .dot.dimmed { opacity: 0.2; }
+    .dot.selected { transform: translate(-50%, -50%) scale(1.65); box-shadow: 0 0 0 2px var(--ink); z-index: 6; }
+    .track-axis { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 9.5px; color: var(--ink-3); }
+    .plate-ctrls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+    #transcriptFeed { max-height: 290px; overflow-y: auto; }
+    .turn { padding: 8px 6px; border-bottom: 1px dotted var(--rule); font-size: 12px; cursor: pointer; line-height: 1.5; }
+    .turn:hover { background: var(--linen); }
+    .turn.selected-turn { background: var(--forest-bg); border-left: 2px solid var(--forest); padding-left: 9px; }
+    .turn.skip-turn { opacity: 0.52; }
+    .turn-meta { display: flex; justify-content: space-between; font-family: var(--sans); font-size: 10px; color: var(--ink-3); }
+    .turn-speaker { font-weight: 700; color: var(--ink); margin-left: 5px; }
+    .lc-turn-verdicts { color: var(--forest); font-weight: 700; }
+    mark.spoken-hit { background: #F5E6B3; padding: 0 2px; }
+
+    /* TELEMETRY */
+    #techView { max-width: 1240px; margin: 0 auto; padding: 26px 26px 78px; }
+    .lc-tech-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; border-bottom: 1px solid var(--rule-dark); padding-bottom: 10px; }
+    .lc-tech-title { font-family: var(--display); font-size: 32px; font-weight: 600; margin: 0; }
+    .lc-scope-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+    .lc-scope-btn { font-family: var(--sans); border: 1px solid var(--rule-dark); background: var(--vellum); color: var(--ink-2); padding: 5px 10px; font-size: 11.5px; cursor: pointer; }
+    .lc-scope-btn.active { background: var(--forest); color: var(--vellum); border-color: var(--forest); }
+    .lc-tech-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    @media (max-width: 900px) { .lc-tech-grid { grid-template-columns: 1fr; } }
+    .lc-tech-card { background: var(--vellum); border: 1px solid var(--rule); padding: 18px 22px; }
+    .lc-tech-card h3 { font-family: var(--display); font-size: 22px; margin: 0 0 8px; color: var(--forest); }
+    .lc-tech-desc { font-size: 13px; color: var(--ink-2); }
+    .lc-kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+    .lc-kpi { background: var(--linen); border: 1px solid var(--rule); padding: 9px 12px; }
+    .lc-kpi-val { font-family: var(--mono); font-size: 16px; font-weight: 600; color: var(--ink); }
+    .lc-kpi-lbl { font-family: var(--sans); font-size: 10.5px; color: var(--ink-2); }
+    .lc-pipe-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .lc-pipe-step { background: var(--linen); border: 1px solid var(--rule); padding: 8px; font-family: var(--sans); font-size: 11px; }
+    .lc-pipe-step strong { display: block; color: var(--forest); }
+    .lc-bar-row { margin: 8px 0; font-family: var(--sans); }
+    .lc-bar-head { display: flex; justify-content: space-between; font-size: 11.5px; }
+    .lc-bar-track { height: 6px; background: var(--rule); }
+    .lc-bar-fill.gpu { height: 100%; background: var(--forest); }
+    .lc-bar-fill.guard { height: 100%; background: var(--ink-2); }
+    .lc-bar-fill.io { height: 100%; background: var(--terra); }
+    .lc-rule-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .lc-rule-pill { font-family: var(--sans); font-size: 10.5px; background: var(--linen); border: 1px solid var(--rule); padding: 2px 7px; }
+    .lc-table-wrap { overflow-x: auto; }
+    .lc-table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: var(--sans); }
+    .lc-table th, .lc-table td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+    .lc-table th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--forest); }
+    .lc-tag-kept { font-size: 9.5px; background: var(--forest-bg); color: var(--forest); padding: 1px 5px; font-weight: 700; }
+    .lc-tag-dropped { font-size: 9.5px; background: var(--linen); color: var(--ink-3); padding: 1px 5px; }
+    .lc-src-log-row { padding: 6px 0; border-bottom: 1px dotted var(--rule); font-family: var(--sans); font-size: 11.5px; }
+    .lc-log-claim { font-weight: 600; color: var(--ink); }
+    .lc-log-detail, .lc-log-queries { font-size: 10.5px; color: var(--ink-3); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="hdr-inner">
+      <div class="hdr-kicker">Archival Fact-Checking Monograph · Gemma-4 26B SMPO</div>
+      <h1 class="hdr-title">The LiveClaim Record</h1>
+      <nav class="hdr-nav">
+        <div class="clip-switcher" id="clipButtons"></div>
+        <div class="view-tabs" role="tablist">
+          <button class="view-tab active" id="tabBroadcast" role="tab">Folio Record</button>
+          <button class="view-tab" id="tabTelemetry" role="tab">Model &amp; Telemetry</button>
+          <a class="view-tab" href="/writeup.html">Writeup ↗</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <div class="epigraph">
+    <strong>Recorded Demo Trace —</strong> Replays real inference on selected turns from each broadcast (Tavily/Firecrawl + White Circle). In live deployment, <code>live_stream.py</code> streams and triages the full broadcast continuously via Whisper.
+  </div>
+
+  <main id="demoView">
+    <aside class="toc-col">
+      <h2 class="section-cap">Table of Entries</h2>
+      <div class="filter-bar" id="verdictFilterBar">
+        <button data-filter="ALL" class="active">All</button>
+        <button data-filter="REFUTED">False</button>
+        <button data-filter="CONFLICTING">Disputed</button>
+        <button data-filter="SUPPORTED">True</button>
+      </div>
+      <div id="claimIndexList"></div>
+    </aside>
+
+    <article class="folio">
+      <div class="folio-top">
+        <div>
+          <span class="counter" id="claimCounter">Claim 0 of 0</span>
+          <span style="margin-left:8px; font-size:11.5px; color:var(--ink-3);" id="syncStatusText"></span>
+          <button class="sync-link hidden" id="resumeSyncBtn">Resume sync</button>
+        </div>
+        <div class="btn-row">
+          <div class="lang-pill hidden" id="langTogglePill">
+            <button id="langEnBtn" class="active">EN Translation</button>
+            <button id="langEsBtn">Original ES</button>
+          </div>
+          <button class="btn" id="prevClaimBtn">← Prev</button>
+          <button class="btn" id="nextClaimBtn">Next →</button>
+        </div>
+      </div>
+      <div id="focusedCardBody">Preparing archival record…</div>
+    </article>
+
+    <aside class="plate-col">
+      <section class="plate-box">
+        <h2 class="section-cap">Plate I · Broadcast Recording</h2>
+        <div class="video-wrap"><div id="ytPlayerHost"></div></div>
+        <div class="plate-caption" id="clipSubtitle">Loading recording…</div>
+        <div class="plate-legend" id="timelineLegend"></div>
+        <div class="track" id="claimTrack">
+          <div class="track-fill" id="trackFill"></div>
+          <div id="trackDots"></div>
+        </div>
+        <div class="track-axis">
+          <span id="axisStart">00:00</span>
+          <span id="axisMid">00:00</span>
+          <span id="axisEnd">00:00</span>
+        </div>
+        <div class="plate-ctrls">
+          <div class="btn-row">
+            <button class="btn" id="ytPlayPauseBtn">Play</button>
+            <button class="btn" id="ytRestartBtn">Reset</button>
+            <button class="btn" id="simPlayBtn">Simulate</button>
+          </div>
+          <span class="lc-mono" style="font-size:11.5px; color:var(--forest);" id="clockDisplay">00:00</span>
+        </div>
+        <div id="ytFallbackNote" class="hidden" style="font-family:var(--sans); font-size:11px; color:var(--ochre); margin-top:6px;">YouTube embed unavailable. Use Simulate or select an entry on the left.</div>
+      </section>
+
+      <section class="plate-box">
+        <h2 class="section-cap" id="transcriptEyebrow">Sampled Captions &amp; Triage</h2>
+        <div id="transcriptFeed"></div>
+      </section>
+    </aside>
+  </main>
+
+  <section id="techView" class="hidden"></section>
+
+  <script src="/web/liveclaim-core.js"></script>
+  <script>LiveClaimApp.init({ sourceStyle: "footnote", showSupportedNote: true });</script>
+  <script src="/web/theme-switcher.js"></script>
+</body>
+</html>

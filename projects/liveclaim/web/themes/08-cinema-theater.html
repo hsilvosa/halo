@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LiveClaim · 08 Cinema Theater Band</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #12100E;
+      --stage: #0B0A08;
+      --surface: #1B1815;
+      --surface-2: #24201C;
+      --border: #312B25;
+      --border-hi: #4A4138;
+      --ink: #F5F1EA;
+      --ink-2: #C4BCB0;
+      --ink-3: #8D8478;
+      --gold: #EAB308;
+      --gold-soft: rgba(234, 179, 8, 0.14);
+      --false: #F87171;
+      --false-bg: rgba(153, 27, 27, 0.32);
+      --disp: #FBBF24;
+      --disp-bg: rgba(146, 64, 14, 0.34);
+      --true: #4ADE80;
+      --true-bg: rgba(6, 95, 70, 0.34);
+      --serif: "Fraunces", Georgia, serif;
+      --sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--sans); line-height: 1.55;
+    }
+    .hidden { display: none !important; }
+    .lc-mono { font-family: var(--mono); }
+    .lc-nowrap { white-space: nowrap; }
+    .lc-muted { color: var(--ink-3); }
+
+    header {
+      background: rgba(11, 10, 8, 0.9);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      position: sticky; top: 0; z-index: 40;
+    }
+    .hdr {
+      max-width: 1240px; margin: 0 auto; padding: 12px 24px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; }
+    .brand h1 { font-family: var(--serif); font-size: 22px; font-weight: 600; margin: 0; letter-spacing: -0.01em; color: var(--ink); }
+    .brand span { font-family: var(--mono); font-size: 10.5px; color: var(--gold); letter-spacing: 0.12em; text-transform: uppercase; }
+
+    .clip-switcher, .view-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .clip-btn, .view-tab {
+      border: 1px solid var(--border); background: transparent; color: var(--ink-2);
+      padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;
+      cursor: pointer; text-decoration: none; font-family: var(--sans);
+    }
+    .clip-btn:hover, .view-tab:hover { border-color: var(--border-hi); color: var(--ink); }
+    .clip-btn.active, .view-tab.active { background: var(--gold); color: #12100E; border-color: var(--gold); }
+
+    /* SCREENING ROOM STAGE */
+    .stage-band {
+      background:
+        radial-gradient(900px 420px at 50% 25%, rgba(234, 179, 8, 0.09), transparent 70%),
+        var(--stage);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 24px 22px;
+    }
+    .stage-inner { max-width: 980px; margin: 0 auto; }
+    .stage-notice {
+      font-size: 12px; color: var(--ink-3); text-align: center; margin-bottom: 14px;
+    }
+    .stage-notice strong { color: var(--gold); }
+    .stage-notice code { font-family: var(--mono); color: var(--ink-2); }
+
+    .video-shell {
+      position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000;
+      border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--border-hi);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(234, 179, 8, 0.08);
+    }
+    .video-shell iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+    .scrubber-bar { margin-top: 14px; }
+    .scrubber-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .clip-sub { font-family: var(--serif); font-size: 16px; color: var(--ink); }
+    .legend-txt { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+
+    .track {
+      position: relative; height: 8px; background: var(--surface-2); border-radius: 999px;
+      margin: 12px 0 6px; cursor: pointer;
+    }
+    .track-fill { position: absolute; inset: 0 auto 0 0; background: rgba(234, 179, 8, 0.55); border-radius: 999px; pointer-events: none; }
+    .dot {
+      position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%;
+      transform: translate(-50%, -50%); border: 2px solid var(--stage); cursor: pointer; padding: 0;
+      transition: transform 0.14s ease;
+    }
+    .dot.REFUTED { background: var(--false); }
+    .dot.CONFLICTING { background: var(--disp); }
+    .dot.SUPPORTED { background: var(--true); }
+    .dot.dimmed { opacity: 0.2; }
+    .dot.selected { transform: translate(-50%, -50%) scale(1.65); box-shadow: 0 0 0 3px var(--gold); z-index: 6; }
+    .track-axis { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; color: var(--ink-3); }
+
+    .controls-row {
+      margin-top: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .btn-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid var(--border-hi); background: var(--surface); color: var(--ink);
+      padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
+    .btn.active { background: var(--gold); color: #12100E; border-color: var(--gold); }
+    .btn:disabled { opacity: 0.35; cursor: default; }
+    .clock-readout { font-family: var(--mono); font-size: 13px; color: var(--gold); font-weight: 600; }
+
+    /* FILMSTRIP HORIZONTAL CAROUSEL BAND */
+    .filmstrip-band {
+      max-width: 1240px; margin: 0 auto; padding: 20px 24px 6px;
+    }
+    .filmstrip-head {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;
+    }
+    .filmstrip-label {
+      font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3);
+    }
+    .filter-bar { display: flex; gap: 5px; flex-wrap: wrap; }
+    .filter-bar button {
+      border: 1px solid var(--border); background: var(--surface); color: var(--ink-2);
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .filter-bar button.active { background: var(--gold); color: #12100E; border-color: var(--gold); }
+
+    #claimCarousel {
+      display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 12px;
+      scroll-snap-type: x proximity;
+    }
+    #claimCarousel::-webkit-scrollbar { height: 7px; }
+    #claimCarousel::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 999px; }
+    .lc-car-card {
+      flex: 0 0 245px; scroll-snap-align: center;
+      text-align: left; background: var(--surface); color: var(--ink);
+      border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px;
+      cursor: pointer; font-family: var(--sans); transition: border-color 0.14s ease, transform 0.14s ease;
+    }
+    .lc-car-card:hover { border-color: var(--border-hi); transform: translateY(-2px); }
+    .lc-car-card.active {
+      border-color: var(--gold); background: var(--surface-2);
+      box-shadow: 0 0 0 1px var(--gold), 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+    .lc-car-head { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--ink-3); margin-bottom: 6px; }
+    .lc-idx-badge { font-family: var(--mono); font-weight: 700; font-size: 10px; padding: 1px 6px; border-radius: 4px; }
+    .lc-idx-badge.REFUTED { color: var(--false); background: var(--false-bg); }
+    .lc-idx-badge.CONFLICTING { color: var(--disp); background: var(--disp-bg); }
+    .lc-idx-badge.SUPPORTED { color: var(--true); background: var(--true-bg); }
+    .lc-car-text {
+      font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--ink);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .lc-car-spk { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); margin-top: 6px; }
+
+    /* LOWER READING FLOOR */
+    .floor {
+      max-width: 1240px; margin: 0 auto; padding: 12px 24px 74px;
+      display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(0, 0.72fr);
+      gap: 20px; align-items: start;
+    }
+    @media (max-width: 960px) { .floor { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+    }
+    .reader-top {
+      padding: 12px 18px; border-bottom: 1px solid var(--border); background: var(--surface-2);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .counter { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--gold); text-transform: uppercase; letter-spacing: 0.06em; }
+    .sync-link { border: 0; background: transparent; color: var(--gold); font-size: 12px; text-decoration: underline; cursor: pointer; }
+    .lang-pill { display: inline-flex; border: 1px solid var(--border-hi); border-radius: 6px; overflow: hidden; }
+    .lang-pill button { border: 0; background: var(--surface); color: var(--ink-2); padding: 4px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .lang-pill button.active { background: var(--gold); color: #12100E; }
+
+    .reader-body { padding: 24px 26px; }
+    .lc-verdict-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .lc-verdict-stamp { font-family: var(--mono); font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; padding: 5px 12px; border-radius: 6px; border: 1px solid currentColor; }
+    .lc-stamp-sm { font-size: 10px; padding: 2px 6px; }
+    .lc-verdict-stamp.REFUTED { color: var(--false); background: var(--false-bg); }
+    .lc-verdict-stamp.CONFLICTING { color: var(--disp); background: var(--disp-bg); }
+    .lc-verdict-stamp.SUPPORTED { color: var(--true); background: var(--true-bg); }
+    .lc-claim-who { font-size: 13px; color: var(--ink-2); }
+    .lc-claim-headline { font-family: var(--serif); font-size: 29px; font-weight: 600; line-height: 1.2; margin: 0 0 14px; color: var(--ink); }
+    .lc-spoken { margin: 0 0 18px; padding: 10px 14px; border-left: 2px solid var(--gold); background: rgba(255,255,255,0.03); font-family: var(--serif); font-style: italic; font-size: 15px; color: var(--ink-2); }
+    .lc-trans-caption { display: block; font-family: var(--sans); font-style: normal; font-size: 11.5px; color: var(--ink-3); margin-top: 4px; }
+    .lc-correction { padding: 13px 16px; border-radius: 8px; margin-bottom: 18px; font-size: 13.5px; border: 1px solid var(--border-hi); }
+    .lc-correction strong { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px; }
+    .lc-correction.REFUTED { background: var(--false-bg); border-color: rgba(248,113,113,0.4); color: #FEE2E2; }
+    .lc-correction.CONFLICTING { background: var(--disp-bg); border-color: rgba(251,191,36,0.4); color: #FEF3C7; }
+    .lc-correction.SUPPORTED { background: var(--true-bg); border-color: rgba(74,222,128,0.4); color: #DCFCE7; }
+    .lc-eyebrow { font-family: var(--mono); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-3); margin: 4px 0 10px; }
+    .lc-source-list { display: flex; flex-direction: column; gap: 10px; }
+    .lc-source-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+    .lc-source-top { display: flex; justify-content: space-between; font-size: 11.5px; flex-wrap: wrap; gap: 6px; }
+    .lc-publisher { font-weight: 700; color: var(--ink); }
+    .lc-official-tag { font-family: var(--mono); font-size: 9.5px; background: var(--gold-soft); color: var(--gold); padding: 1px 6px; border-radius: 4px; margin-left: 6px; }
+    .lc-pub-date, .lc-backend { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
+    .lc-source-link { display: inline-block; color: var(--gold); text-decoration: none; font-size: 13px; font-weight: 600; margin: 4px 0 6px; }
+    .lc-source-link:hover { text-decoration: underline; }
+    .lc-quote-row { padding-top: 6px; margin-top: 6px; border-top: 1px solid var(--border); }
+    .lc-quote-meta { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; }
+    .lc-stance.REFUTES { color: var(--false); }
+    .lc-stance.SUPPORTS { color: var(--true); }
+    .lc-exact { color: var(--true); }
+    .lc-exact.non-exact { color: var(--disp); }
+    .lc-source-quote { margin: 4px 0 0; font-size: 13px; color: var(--ink-2); }
+    .lc-source-orig { font-size: 11px; color: var(--ink-3); margin-top: 3px; }
+    .lc-empty-sources { padding: 16px; color: var(--ink-3); text-align: center; }
+    .lc-reader-footer { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border); font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+    summary { cursor: pointer; color: var(--ink-2); font-weight: 600; margin-top: 5px; }
+    .lc-consulted-list { font-family: var(--sans); font-size: 12px; padding-left: 16px; }
+    .lc-consulted-list a { color: var(--gold); }
+
+    .transcript-body { padding: 12px 14px; max-height: 540px; overflow-y: auto; }
+    .turn { padding: 9px 10px; border-radius: 8px; font-size: 12.5px; cursor: pointer; margin-bottom: 5px; border: 1px solid transparent; }
+    .turn:hover { background: var(--surface-2); }
+    .turn.selected-turn { background: var(--surface-2); border-color: var(--gold); }
+    .turn.active-now { box-shadow: inset 3px 0 0 var(--gold); }
+    .turn.skip-turn { opacity: 0.5; }
+    .turn-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-3); margin-bottom: 2px; }
+    .turn-time { font-family: var(--mono); }
+    .turn-speaker { color: var(--ink); font-weight: 600; margin-left: 6px; }
+    .lc-turn-verdicts { font-family: var(--mono); font-size: 10px; color: var(--gold); }
+    mark.spoken-hit { background: rgba(234, 179, 8, 0.32); color: #FEFCE8; padding: 0 2px; }
+
+    /* TELEMETRY */
+    #techView { max-width: 1240px; margin: 0 auto; padding: 24px 24px 72px; }
+    .lc-tech-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+    .lc-tech-title { font-family: var(--serif); font-size: 28px; margin: 0; }
+    .lc-scope-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+    .lc-scope-btn { border: 1px solid var(--border-hi); background: var(--surface); color: var(--ink-2); padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+    .lc-scope-btn.active { background: var(--gold); color: #12100E; border-color: var(--gold); font-weight: 700; }
+    .lc-tech-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 900px) { .lc-tech-grid { grid-template-columns: 1fr; } }
+    .lc-tech-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
+    .lc-tech-card h3 { font-family: var(--serif); margin: 0 0 8px; font-size: 18px; color: var(--gold); }
+    .lc-tech-desc { font-size: 12.5px; color: var(--ink-2); }
+    .lc-kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+    .lc-kpi { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .lc-kpi-val { font-family: var(--mono); font-size: 16px; font-weight: 700; }
+    .lc-kpi-lbl { font-size: 11px; color: var(--ink-3); }
+    .lc-pipe-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .lc-pipe-step { background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-size: 11.5px; color: var(--ink-2); }
+    .lc-pipe-step strong { display: block; color: var(--gold); font-size: 10.5px; }
+    .lc-bar-row { margin: 8px 0; }
+    .lc-bar-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); }
+    .lc-bar-track { height: 7px; background: var(--stage); border-radius: 999px; overflow: hidden; }
+    .lc-bar-fill.gpu { height: 100%; background: var(--true); }
+    .lc-bar-fill.guard { height: 100%; background: var(--gold); }
+    .lc-bar-fill.io { height: 100%; background: var(--false); }
+    .lc-rule-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .lc-rule-pill { font-size: 11px; background: var(--surface-2); border: 1px solid var(--border); padding: 2px 8px; border-radius: 999px; color: var(--ink-2); }
+    .lc-table-wrap { overflow-x: auto; }
+    .lc-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .lc-table th, .lc-table td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .lc-table th { font-family: var(--mono); font-size: 10px; text-transform: uppercase; color: var(--gold); }
+    .lc-tag-kept { font-size: 10px; background: var(--true-bg); color: var(--true); padding: 1px 6px; border-radius: 4px; font-weight: 700; }
+    .lc-tag-dropped { font-size: 10px; background: var(--surface-2); color: var(--ink-3); padding: 1px 6px; border-radius: 4px; }
+    .lc-src-log-row { padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+    .lc-log-claim { font-weight: 600; color: var(--ink); }
+    .lc-log-detail, .lc-log-queries { font-size: 11px; color: var(--ink-3); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="hdr">
+      <div class="brand">
+        <h1>LiveClaim</h1>
+        <span>Screening Room</span>
+      </div>
+      <div class="clip-switcher" id="clipButtons"></div>
+      <div class="view-tabs" role="tablist">
+        <button class="view-tab active" id="tabBroadcast" role="tab">Screening</button>
+        <button class="view-tab" id="tabTelemetry" role="tab">Model &amp; Telemetry</button>
+        <a class="view-tab" href="/writeup.html">Writeup ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="demoView">
+    <section class="stage-band">
+      <div class="stage-inner">
+        <div class="stage-notice">
+          <strong>Recorded Demo Trace:</strong> Replays real inference on selected turns from each broadcast (Gemma-4 26B-A4B SMPO + Tavily/Firecrawl + White Circle). In live mode, <code>live_stream.py</code> triages the entire broadcast continuously via Whisper.
+        </div>
+        <div class="video-shell"><div id="ytPlayerHost"></div></div>
+        <div class="scrubber-bar">
+          <div class="scrubber-meta">
+            <span class="clip-sub" id="clipSubtitle">Loading screening…</span>
+            <span class="legend-txt" id="timelineLegend"></span>
+          </div>
+          <div class="track" id="claimTrack">
+            <div class="track-fill" id="trackFill"></div>
+            <div id="trackDots"></div>
+          </div>
+          <div class="track-axis">
+            <span id="axisStart">00:00</span>
+            <span id="axisMid">00:00</span>
+            <span id="axisEnd">00:00</span>
+          </div>
+          <div class="controls-row">
+            <div class="btn-row">
+              <button class="btn" id="ytPlayPauseBtn">Play / Pause</button>
+              <button class="btn" id="ytRestartBtn">Restart</button>
+              <button class="btn" id="simPlayBtn">Simulate Clock</button>
+            </div>
+            <span class="clock-readout" id="clockDisplay">00:00</span>
+          </div>
+          <div id="ytFallbackNote" class="hidden" style="font-size:11.5px; color:var(--disp); margin-top:6px;">YouTube embed unavailable. Use Simulate Clock or pick any chapter card below.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="filmstrip-band">
+      <div class="filmstrip-head">
+        <span class="filmstrip-label">Claim Chapter Reel · Scroll or use ← / → keys</span>
+        <div class="filter-bar" id="verdictFilterBar">
+          <button data-filter="ALL" class="active">All</button>
+          <button data-filter="REFUTED">False</button>
+          <button data-filter="CONFLICTING">Disputed</button>
+          <button data-filter="SUPPORTED">True</button>
+        </div>
+      </div>
+      <div id="claimCarousel"></div>
+    </section>
+
+    <section class="floor">
+      <div class="card">
+        <div class="reader-top">
+          <div>
+            <span class="counter" id="claimCounter">Claim 0 of 0</span>
+            <span style="margin-left:8px; font-size:12px; color:var(--ink-3);" id="syncStatusText"></span>
+            <button class="sync-link hidden" id="resumeSyncBtn">Resume sync</button>
+          </div>
+          <div class="btn-row">
+            <div class="lang-pill hidden" id="langTogglePill">
+              <button id="langEnBtn" class="active">EN Translation</button>
+              <button id="langEsBtn">Original ES</button>
+            </div>
+            <button class="btn" id="prevClaimBtn">← Prev</button>
+            <button class="btn" id="nextClaimBtn">Next →</button>
+          </div>
+        </div>
+        <div class="reader-body" id="focusedCardBody">Loading screening dossier…</div>
+      </div>
+
+      <aside class="card">
+        <div class="reader-top">
+          <span class="counter" id="transcriptEyebrow">Sampled Captions &amp; Triage</span>
+        </div>
+        <div class="transcript-body" id="transcriptFeed"></div>
+      </aside>
+    </section>
+  </main>
+
+  <section id="techView" class="hidden"></section>
+
+  <script src="/web/liveclaim-core.js"></script>
+  <script>LiveClaimApp.init({});</script>
+  <script src="/web/theme-switcher.js"></script>
+</body>
+</html>

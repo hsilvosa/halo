@@ -22,8 +22,8 @@ from projects.liveclaim.data_pipeline.clients import (
     normalize_url,
 )
 from projects.liveclaim.data_pipeline.sources_catalog import BLOCKED_DOMAINS
-from projects.liveclaim.schema import build_triage_messages, build_verify_messages
-from projects.liveclaim.verifier import score_triage_row, score_verify_row
+from projects.liveclaim.core.schema import build_triage_messages, build_verify_messages
+from projects.liveclaim.core.verifier import score_triage_row, score_verify_row
 
 _DIGIT_OR_FACT_RE = re.compile(
     r"(\b\d+(?:\.\d+)?%|\$\d+|\b\d{4}\b|\bbillion\b|\bmillion\b|\btrillion\b|\bgigawatt|\bpercent\b|\brate\b|\brevenue\b|\bgrew\b|\bcut\b|\bincrease)",

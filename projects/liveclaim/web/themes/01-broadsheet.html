@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LiveClaim · 01 Broadsheet Press</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Playfair+Display:ital,wght@0,700;0,900;1,600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #FFF1E5;
+      --paper-alt: #F6E4D4;
+      --card: #FFF7F0;
+      --ink: #1C1917;
+      --ink-2: #44403C;
+      --ink-3: #78716C;
+      --rule: #292524;
+      --rule-soft: #D6C3B3;
+      --false: #990F3D;
+      --false-bg: #FDECEF;
+      --disp: #92400E;
+      --disp-bg: #FEF5E4;
+      --true: #0D5E4A;
+      --true-bg: #E6F4EF;
+      --accent: #0D7680;
+      --display: "Playfair Display", Georgia, serif;
+      --serif: "Source Serif 4", Georgia, serif;
+      --mono: "IBM Plex Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--serif); line-height: 1.55; }
+    .hidden { display: none !important; }
+    .lc-mono { font-family: var(--mono); }
+    .lc-nowrap { white-space: nowrap; }
+    .lc-muted { color: var(--ink-3); }
+
+    /* MASTHEAD */
+    .masthead { max-width: 1320px; margin: 0 auto; padding: 18px 28px 0; }
+    .meta-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--ink-2); padding-bottom: 8px; border-bottom: 1px solid var(--rule);
+    }
+    .title-band { text-align: center; padding: 16px 0 12px; border-bottom: 4px double var(--rule); }
+    .title-band h1 {
+      font-family: var(--display); font-size: clamp(32px, 4.4vw, 52px); font-weight: 900;
+      margin: 0; letter-spacing: -0.02em; line-height: 1;
+    }
+    .title-band p { margin: 6px 0 0; font-style: italic; color: var(--ink-2); font-size: 14.5px; }
+    .nav-strip {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid var(--rule);
+    }
+    .clip-switcher, .view-tabs { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+    .clip-btn, .view-tab {
+      background: transparent; border: 0; border-bottom: 2px solid transparent;
+      padding: 6px 11px; cursor: pointer; font-family: var(--mono); font-size: 11.5px;
+      text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-2); text-decoration: none;
+    }
+    .clip-btn:hover, .view-tab:hover { color: var(--ink); border-bottom-color: var(--rule-soft); }
+    .clip-btn.active, .view-tab.active { color: var(--ink); font-weight: 600; border-bottom-color: var(--false); }
+
+    .edition-note {
+      max-width: 1320px; margin: 0 auto; padding: 8px 28px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      font-size: 12.5px; color: var(--ink-2); border-bottom: 1px solid var(--rule-soft);
+    }
+    .edition-note code { font-family: var(--mono); font-size: 11.5px; background: var(--paper-alt); padding: 1px 4px; }
+    .edition-kicker {
+      font-family: var(--mono); font-size: 10.5px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--paper); background: var(--ink); padding: 2px 7px; margin-right: 8px;
+    }
+    #clipSummaryStrip { display: flex; gap: 10px; font-family: var(--mono); font-size: 11px; }
+    .lc-sum-chip.REFUTED { color: var(--false); }
+    .lc-sum-chip.CONFLICTING { color: var(--disp); }
+    .lc-sum-chip.SUPPORTED { color: var(--true); }
+    .lc-sum-chip.UNVERIFIABLE { color: var(--ink-3); }
+
+    /* MAIN 2-COLUMN BROADSHEET */
+    main#demoView {
+      max-width: 1320px; margin: 0 auto; padding: 22px 28px 60px;
+      display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 0; align-items: start;
+    }
+    .col-left { padding-right: 28px; border-right: 1px solid var(--rule-soft); }
+    .col-right { padding-left: 28px; }
+    @media (max-width: 980px) {
+      main#demoView { grid-template-columns: 1fr; padding: 16px; }
+      .col-left { padding-right: 0; border-right: 0; border-bottom: 2px solid var(--rule); padding-bottom: 20px; margin-bottom: 20px; }
+      .col-right { padding-left: 0; }
+    }
+
+    .video-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #141210; border: 1px solid var(--rule); }
+    .video-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .deck { padding: 12px 0 14px; border-bottom: 1px solid var(--rule); }
+    .timeline-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
+    #clipSubtitle { font-style: italic; }
+    .track { position: relative; height: 8px; background: var(--paper-alt); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin: 12px 0 5px; cursor: pointer; }
+    .track-fill { position: absolute; inset: 0 auto 0 0; background: #C2A894; pointer-events: none; }
+    .dot {
+      position: absolute; top: 50%; width: 12px; height: 12px; transform: translate(-50%, -50%);
+      border: 1.5px solid var(--paper); cursor: pointer; padding: 0; border-radius: 50%;
+    }
+    .dot.REFUTED { background: var(--false); }
+    .dot.CONFLICTING { background: var(--disp); }
+    .dot.SUPPORTED { background: var(--true); }
+    .dot.selected { transform: translate(-50%, -50%) scale(1.45); outline: 2px solid var(--ink); z-index: 5; }
+    .track-axis { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
+    .track-caption { font-size: 11.5px; font-style: italic; color: var(--ink-3); margin: 4px 0 10px; }
+    .controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .btn-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      background: var(--card); border: 1px solid var(--rule); color: var(--ink);
+      padding: 5px 11px; font-family: var(--mono); font-size: 11px; text-transform: uppercase;
+      letter-spacing: 0.04em; cursor: pointer;
+    }
+    .btn:hover { background: var(--paper-alt); }
+    .btn.active { background: var(--ink); color: var(--paper); }
+    .btn:disabled { opacity: 0.35; cursor: default; }
+
+    .transcript-box { padding-top: 14px; max-height: 360px; overflow-y: auto; }
+    .section-eyebrow, .lc-eyebrow {
+      font-family: var(--mono); font-size: 10.5px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.1em; color: var(--accent); margin: 0 0 8px;
+      border-bottom: 1px solid var(--rule-soft); padding-bottom: 4px;
+    }
+    .turn { padding: 10px 8px; border-bottom: 1px dotted var(--rule-soft); cursor: pointer; font-size: 14px; }
+    .turn:hover { background: var(--card); }
+    .turn.selected-turn { background: var(--card); border-left: 3px solid var(--false); padding-left: 11px; }
+    .turn.skip-turn { opacity: 0.65; }
+    .turn-meta { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--ink-3); margin-bottom: 3px; }
+    .turn-speaker { font-family: var(--serif); font-weight: 700; color: var(--ink); font-size: 12.5px; margin-left: 6px; }
+    .lc-turn-verdicts { font-weight: 600; color: var(--ink); }
+    mark.spoken-hit { background: #FDE047; color: var(--ink); padding: 0 2px; }
+
+    /* READER */
+    .reader-top {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      padding-bottom: 10px; border-bottom: 2px solid var(--rule); margin-bottom: 16px;
+    }
+    .counter { font-family: var(--mono); font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+    .sync-link { background: transparent; border: 0; color: var(--accent); font-family: var(--mono); font-size: 11px; text-decoration: underline; cursor: pointer; }
+    .lang-pill { display: inline-flex; border: 1px solid var(--rule); }
+    .lang-pill button { border: 0; background: transparent; padding: 4px 8px; font-family: var(--mono); font-size: 10.5px; cursor: pointer; color: var(--ink-2); }
+    .lang-pill button.active { background: var(--ink); color: var(--paper); }
+
+    .lc-verdict-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .lc-verdict-stamp {
+      display: inline-block; font-family: var(--mono); font-size: 12px; font-weight: 600;
+      letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 10px; border: 2px solid currentColor;
+    }
+    .lc-stamp-sm { font-size: 10px; padding: 1px 6px; border-width: 1px; }
+    .lc-verdict-stamp.REFUTED { color: var(--false); background: var(--false-bg); }
+    .lc-verdict-stamp.CONFLICTING { color: var(--disp); background: var(--disp-bg); }
+    .lc-verdict-stamp.SUPPORTED { color: var(--true); background: var(--true-bg); }
+    .lc-verdict-stamp.UNVERIFIABLE { color: var(--ink-3); }
+    .lc-claim-who { font-size: 13.5px; color: var(--ink-2); font-style: italic; }
+    .lc-claim-headline {
+      font-family: var(--display); font-size: 27px; font-weight: 700; line-height: 1.22;
+      margin: 0 0 12px; letter-spacing: -0.01em;
+    }
+    .lc-spoken {
+      margin: 0 0 18px; padding: 8px 14px; border-left: 3px solid var(--rule);
+      background: var(--card); font-style: italic; font-size: 15px; color: var(--ink-2);
+    }
+    .lc-trans-caption { display: block; font-style: normal; font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); margin-top: 5px; }
+    .lc-correction { padding: 12px 14px; margin-bottom: 18px; border-top: 2px solid var(--rule); border-bottom: 1px solid var(--rule); font-size: 14.5px; }
+    .lc-correction.REFUTED { background: var(--false-bg); border-top-color: var(--false); color: #5C0A25; }
+    .lc-correction.CONFLICTING { background: var(--disp-bg); border-top-color: var(--disp); color: #5A2B09; }
+    .lc-correction strong { display: block; font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+
+    .lc-source-list { display: flex; flex-direction: column; gap: 12px; }
+    .lc-source-item { padding: 11px 0; border-bottom: 1px solid var(--rule-soft); }
+    .lc-source-top { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+    .lc-publisher { font-weight: 700; font-size: 13.5px; }
+    .lc-official-tag { font-family: var(--mono); font-size: 9.5px; text-transform: uppercase; background: var(--ink); color: var(--paper); padding: 1px 5px; margin-left: 6px; }
+    .lc-pub-date, .lc-backend { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+    .lc-source-link { display: inline-block; color: var(--accent); text-decoration: none; font-weight: 600; font-size: 14px; margin: 3px 0 6px; }
+    .lc-source-link:hover { text-decoration: underline; }
+    .lc-quote-row + .lc-quote-row { margin-top: 8px; padding-top: 8px; border-top: 1px dotted var(--rule-soft); }
+    .lc-quote-meta { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; }
+    .lc-stance.REFUTES { color: var(--false); font-weight: 600; }
+    .lc-stance.SUPPORTS { color: var(--true); font-weight: 600; }
+    .lc-exact { color: var(--true); }
+    .lc-exact.non-exact { color: var(--disp); }
+    .lc-source-quote { margin: 4px 0 0; font-size: 14px; color: var(--ink); }
+    .lc-source-orig { font-size: 12px; font-style: italic; color: var(--ink-3); margin-top: 3px; }
+    .lc-reader-footer { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--rule); font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+    details { margin-top: 6px; }
+    summary { cursor: pointer; color: var(--ink); font-weight: 600; }
+    .lc-consulted-list { margin: 8px 0 0; padding-left: 18px; font-family: var(--serif); font-size: 12.5px; color: var(--ink-2); }
+    .lc-consulted-list a { color: var(--accent); }
+
+    /* TELEMETRY */
+    #techView { max-width: 1320px; margin: 0 auto; padding: 24px 28px 64px; }
+    .lc-tech-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid var(--rule); padding-bottom: 10px; margin-bottom: 20px; }
+    .lc-tech-title { font-family: var(--display); font-size: 24px; margin: 0; }
+    .lc-scope-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+    .lc-scope-btn { background: var(--card); border: 1px solid var(--rule); padding: 5px 10px; font-family: var(--mono); font-size: 11px; cursor: pointer; }
+    .lc-scope-btn.active { background: var(--ink); color: var(--paper); }
+    .lc-tech-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    @media (max-width: 900px) { .lc-tech-grid { grid-template-columns: 1fr; } }
+    .lc-tech-card { background: var(--card); border: 1px solid var(--rule); padding: 18px 20px; }
+    .lc-tech-card h3 { font-family: var(--display); font-size: 18px; margin: 0 0 8px; }
+    .lc-tech-desc { font-size: 13.5px; color: var(--ink-2); margin: 0 0 10px; }
+    .lc-kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0; }
+    .lc-kpi { border: 1px solid var(--rule-soft); padding: 9px 11px; background: var(--paper); }
+    .lc-kpi-val { font-family: var(--mono); font-size: 16px; font-weight: 600; }
+    .lc-kpi-lbl { font-size: 11.5px; color: var(--ink-2); }
+    .lc-pipe-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .lc-pipe-step { border-top: 2px solid var(--accent); padding: 7px; background: var(--paper); font-size: 12px; }
+    .lc-pipe-step strong { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--accent); }
+    .lc-bar-row { margin: 9px 0; }
+    .lc-bar-head { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 3px; }
+    .lc-bar-track { height: 7px; background: var(--paper-alt); }
+    .lc-bar-fill.gpu { height: 100%; background: var(--true); }
+    .lc-bar-fill.guard { height: 100%; background: var(--accent); }
+    .lc-bar-fill.io { height: 100%; background: var(--false); }
+    .lc-rule-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .lc-rule-pill { font-family: var(--mono); font-size: 10.5px; border: 1px solid var(--rule-soft); padding: 2px 7px; background: var(--paper); }
+    .lc-table-wrap { overflow-x: auto; }
+    .lc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .lc-table th, .lc-table td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--rule-soft); vertical-align: top; }
+    .lc-table th { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; border-bottom: 1px solid var(--rule); }
+    .lc-tag-kept { font-family: var(--mono); font-size: 9.5px; background: var(--true-bg); color: var(--true); border: 1px solid var(--true); padding: 1px 4px; }
+    .lc-tag-dropped { font-family: var(--mono); font-size: 9.5px; background: var(--paper-alt); color: var(--ink-3); padding: 1px 4px; }
+    .lc-src-log-row { margin: 4px 0; font-size: 12px; }
+    .lc-src-log-row a { color: var(--accent); }
+    .lc-log-queries { margin: 5px 0; font-size: 11.5px; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="meta-bar">
+      <span>HALO EDITION · FT-GEMMA TRACK</span>
+      <span>GEMMA-4 26B-A4B (SMPO) · VERBATIM FACT DISPATCH</span>
+      <span>DECEMBER 2026</span>
+    </div>
+    <div class="title-band">
+      <h1>The LiveClaim Dispatch</h1>
+      <p>Independent real-time spoken claim triage &amp; byte-exact multi-source verification</p>
+    </div>
+    <div class="nav-strip">
+      <div class="clip-switcher" id="clipButtons"></div>
+      <div class="view-tabs" role="tablist">
+        <button class="view-tab active" id="tabBroadcast" role="tab">Broadcast Desk</button>
+        <button class="view-tab" id="tabTelemetry" role="tab">Model &amp; Telemetry</button>
+        <a class="view-tab" href="/writeup.html">Writeup ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="edition-note">
+    <div>
+      <span class="edition-kicker">Recorded Demo Trace</span>
+      Replays real inference on selected turns from each broadcast (Gemma-4 26B-A4B SMPO + Tavily/Firecrawl + White Circle). In live deployment, <code>live_stream.py</code> streams and triages the full broadcast continuously in real time via Whisper.
+    </div>
+    <div id="clipSummaryStrip"></div>
+  </div>
+
+  <main id="demoView">
+    <section class="col-left">
+      <div class="video-wrap"><div id="ytPlayerHost"></div></div>
+      <div class="deck">
+        <div class="timeline-head">
+          <span id="clipSubtitle">Loading broadcast...</span>
+          <span id="timelineLegend" class="lc-mono" style="font-size:11px;"></span>
+        </div>
+        <div class="track" id="claimTrack" title="Proportional broadcast timeline">
+          <div class="track-fill" id="trackFill"></div>
+          <div id="trackDots"></div>
+        </div>
+        <div class="track-axis">
+          <span id="axisStart">00:00</span>
+          <span id="axisMid">00:00</span>
+          <span id="axisEnd">00:00</span>
+        </div>
+        <div class="track-caption">Markers sit at true video timestamps for the sampled turns listed below — in live mode, every turn of the full broadcast is triaged continuously.</div>
+        <div class="controls">
+          <div class="btn-row">
+            <button class="btn" id="ytPlayPauseBtn">Play / Pause</button>
+            <button class="btn" id="ytRestartBtn">Restart</button>
+            <button class="btn" id="simPlayBtn">Simulate Clock</button>
+          </div>
+          <div class="lc-mono" style="font-size:12px;" id="clockDisplay">00:00</div>
+        </div>
+        <div id="ytFallbackNote" class="hidden" style="margin-top:8px; font-size:12px; color:var(--disp);">
+          YouTube embed unavailable in this context. Use <strong>Simulate Clock</strong> or click any dot / transcript line.
+        </div>
+      </div>
+
+      <div class="transcript-box">
+        <div class="section-eyebrow" id="transcriptEyebrow">Sampled Captions &amp; Triage</div>
+        <div id="transcriptFeed"></div>
+      </div>
+    </section>
+
+    <section class="col-right">
+      <div class="reader-top">
+        <div>
+          <span class="counter" id="claimCounter">Claim 0 of 0</span>
+          <span style="margin-left:8px; font-size:12px; font-style:italic; color:var(--ink-2);" id="syncStatusText"></span>
+          <button class="sync-link hidden" id="resumeSyncBtn">Resume sync</button>
+        </div>
+        <div class="btn-row">
+          <div class="lang-pill hidden" id="langTogglePill">
+            <button id="langEnBtn" class="active">EN</button>
+            <button id="langEsBtn">ES</button>
+          </div>
+          <button class="btn" id="prevClaimBtn">← Prev</button>
+          <button class="btn" id="nextClaimBtn">Next →</button>
+        </div>
+      </div>
+      <div id="focusedCardBody">Loading...</div>
+    </section>
+  </main>
+
+  <section id="techView" class="hidden"></section>
+
+  <script src="/web/liveclaim-core.js"></script>
+  <script>LiveClaimApp.init({});</script>
+  <script src="/web/theme-switcher.js"></script>
+</body>
+</html>

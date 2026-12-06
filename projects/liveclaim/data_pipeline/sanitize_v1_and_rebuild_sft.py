@@ -15,8 +15,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-from projects.liveclaim.schema import build_triage_messages, build_verify_messages
-from projects.liveclaim.verifier import score_row
+from projects.liveclaim.core.schema import build_triage_messages, build_verify_messages
+from projects.liveclaim.core.verifier import score_row
 
 DATA_DIR = Path("projects/liveclaim/data/v1")
 STATS_PATH = Path("projects/liveclaim/artifacts/v1_dataset_stats.json")

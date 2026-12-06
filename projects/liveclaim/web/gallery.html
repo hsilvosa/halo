@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LiveClaim — 10 Interactive UI Design Explorations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0D1016;
+      --surface: #151A23;
+      --surface-2: #1C2230;
+      --border: #262E3F;
+      --border-hi: #3B4761;
+      --ink: #F3F5F9;
+      --ink-2: #AEB8CA;
+      --ink-3: #7A869E;
+      --accent: #38BDF8;
+      --accent-bg: rgba(56, 189, 248, 0.14);
+      --green: #34D399;
+      --sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--sans); line-height: 1.5;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(13, 16, 22, 0.92);
+      backdrop-filter: blur(14px);
+      position: sticky; top: 0; z-index: 40;
+    }
+    .hdr {
+      max-width: 1460px; margin: 0 auto; padding: 14px 26px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+    }
+    .brand h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+    .brand p { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-3); }
+    .hdr-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      border: 1px solid var(--border-hi); background: var(--surface-2); color: var(--ink);
+      padding: 7px 13px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      cursor: pointer; text-decoration: none; font-family: var(--sans);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { border-color: var(--accent); color: #fff; }
+    .btn.primary { background: var(--accent); color: #06121C; border-color: var(--accent); }
+    .btn.primary:hover { filter: brightness(1.08); }
+    .btn.sm { padding: 5px 10px; font-size: 11.5px; border-radius: 7px; }
+
+    .wrap { max-width: 1460px; margin: 0 auto; padding: 20px 26px 64px; }
+
+    .toolbar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px 16px; margin-bottom: 22px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    .filters { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      border: 1px solid var(--border); background: var(--bg); color: var(--ink-2);
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .chip:hover { border-color: var(--border-hi); color: var(--ink); }
+    .chip.active { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
+
+    .state-picker { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); }
+    select {
+      background: var(--bg); color: var(--ink); border: 1px solid var(--border-hi);
+      border-radius: 7px; padding: 5px 9px; font-size: 12px; font-family: var(--sans);
+    }
+
+    .grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px;
+    }
+    @media (max-width: 1020px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      overflow: hidden; display: flex; flex-direction: column;
+      transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+    .card:hover { border-color: var(--border-hi); transform: translateY(-2px); }
+
+    /* PREVIEW VIEWPORT (SCALED 1280x760 LIVE IFRAME OR CRISP MINI MOCKUP) */
+    .preview-box {
+      position: relative; width: 100%; aspect-ratio: 16 / 10;
+      overflow: hidden; border-bottom: 1px solid var(--border);
+      background: #0A0C10;
+    }
+    .preview-box iframe {
+      position: absolute; top: 0; left: 0;
+      width: 1280px; height: 800px; border: 0;
+      transform-origin: top left;
+      pointer-events: auto;
+    }
+    .preview-overlay-btn {
+      position: absolute; right: 12px; bottom: 12px; z-index: 5;
+      background: rgba(13, 16, 22, 0.86); color: #fff; border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 999px; padding: 5px 11px; font-size: 11px; font-weight: 600;
+      cursor: pointer; backdrop-filter: blur(8px);
+    }
+    .preview-overlay-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ARTISANAL CSS MINI-MOCKUP (BEFORE LOADING LIVE IFRAME) */
+    .mock {
+      position: absolute; inset: 0; padding: 16px 18px;
+      display: flex; flex-direction: column; gap: 10px;
+      cursor: pointer;
+    }
+    .mock-hdr {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 12px; font-size: 11px; font-weight: 700;
+    }
+    .mock-pills { display: flex; gap: 5px; }
+    .mock-pills span { width: 32px; height: 8px; border-radius: 99px; opacity: 0.45; background: currentColor; }
+    .mock-body { flex: 1; display: grid; gap: 10px; min-height: 0; }
+    .mock-pane {
+      padding: 12px; display: flex; flex-direction: column; gap: 7px; overflow: hidden;
+    }
+    .mock-video { width: 100%; aspect-ratio: 16/9; border-radius: 4px; position: relative; }
+    .mock-video::after {
+      content: "▶"; position: absolute; inset: 0; display: grid; place-items: center;
+      font-size: 18px; color: rgba(255,255,255,0.65);
+    }
+    .mock-line { height: 7px; border-radius: 3px; opacity: 0.24; background: currentColor; }
+    .mock-line.thick { height: 13px; width: 82%; opacity: 0.72; }
+    .mock-line.med { width: 64%; opacity: 0.36; }
+    .mock-stamp {
+      display: inline-block; width: fit-content; padding: 2px 7px; font-size: 9px;
+      font-weight: 800; letter-spacing: 0.08em; font-family: var(--mono);
+    }
+    .mock-track {
+      height: 5px; border-radius: 99px; position: relative; margin-top: 4px;
+      background: rgba(128,128,128,0.28);
+    }
+    .mock-cta-pill {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      background: rgba(0,0,0,0); transition: background 0.16s ease;
+    }
+    .mock:hover .mock-cta-pill { background: rgba(6, 10, 18, 0.24); }
+    .mock-cta-pill span {
+      background: rgba(13, 16, 22, 0.88); color: #fff; border: 1px solid rgba(255,255,255,0.24);
+      padding: 8px 16px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.4); opacity: 0.92;
+    }
+
+    .meta { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .meta-top { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+    .num { font-family: var(--mono); font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 0.08em; }
+    .title { margin: 2px 0 0; font-size: 17px; font-weight: 800; letter-spacing: -0.015em; }
+    .swatches { display: flex; gap: 4px; padding-top: 2px; }
+    .swatch { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25); }
+    .desc { margin: 0; font-size: 13px; color: var(--ink-2); }
+    .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tag {
+      font-family: var(--mono); font-size: 10.5px; color: var(--ink-3);
+      background: var(--bg); border: 1px solid var(--border); padding: 2px 8px; border-radius: 6px;
+    }
+    .actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border); }
+    .cmd-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: var(--green); color: #052E16; font-weight: 700; font-size: 12.5px;
+      padding: 8px 16px; border-radius: 999px; box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 999;
+    }
+    .toast.show { opacity: 1; }
+
+    /* MODAL SIDE-BY-SIDE COMPARE */
+    .compare-banner {
+      margin-top: 26px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 18px; font-size: 12.5px; color: var(--ink-2);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .compare-banner code { font-family: var(--mono); font-size: 11.5px; background: var(--bg); border: 1px solid var(--border); padding: 3px 8px; border-radius: 6px; color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="hdr">
+      <div class="brand">
+        <h1>LiveClaim · 10 Interactive UI Designs</h1>
+        <p>Same verified trace (<code>video_demo_trace.json</code> — 3 clips, 37 turns, 49 visible cards). Zero logic changes.</p>
+      </div>
+      <div class="hdr-actions">
+        <a class="btn" href="/">Current Active UI ↗</a>
+        <a class="btn" href="/writeup.html">Writeup ↗</a>
+        <button class="btn primary" id="loadAllBtn" type="button">Load All Live Previews</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="toolbar">
+      <div class="filters" id="filterBar">
+        <button class="chip active" data-cat="all">All (10)</button>
+        <button class="chip" data-cat="light">Light (7)</button>
+        <button class="chip" data-cat="dark">Dark (3)</button>
+        <button class="chip" data-cat="2col">2-Column</button>
+        <button class="chip" data-cat="sidebar">Sidebar / 3-Col</button>
+        <button class="chip" data-cat="video">Video-First</button>
+        <button class="chip" data-cat="bold">Bold / Graphic</button>
+      </div>
+      <div class="state-picker">
+        <label for="clipSel">Start clip:</label>
+        <select id="clipSel">
+          <option value="0">1 · Spain Debate (29-N)</option>
+          <option value="1">2 · US Debate (ABC)</option>
+          <option value="2">3 · FOMC Briefing</option>
+        </select>
+        <label for="claimSel">Claim #:</label>
+        <select id="claimSel">
+          <option value="0">Claim 1</option>
+          <option value="2">Claim 3</option>
+          <option value="4" selected>Claim 5</option>
+          <option value="7">Claim 8</option>
+        </select>
+      </div>
+    </div>
+
+    <section class="grid" id="galleryGrid"></section>
+
+    <div class="compare-banner">
+      <div><strong>Promote any design to standalone production HTML</strong> (inlines <code>liveclaim-core.js</code>, strips the floating theme bar, updates <code>demo_ui.html</code> + <code>space/index.html</code>):</div>
+      <code>python -m projects.liveclaim.tools.sync_space --apply-theme &lt;slug&gt;</code>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Command copied to clipboard</div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const THEMES = [
+        {
+          slug: "01-broadsheet",
+          num: "01",
+          name: "Broadsheet (FT / Press)",
+          cats: ["light", "2col"],
+          layout: "2-Col Editorial Rule Split",
+          type: "Playfair Display + Source Serif 4",
+          desc: "Financial Times / Economist warm salmon paper, classic newspaper masthead with double rules, vertical column dividers, and calm authoritative press typography.",
+          swatches: ["#FFF1E5", "#1C1917", "#990F3D", "#0D7680"],
+          mock: { bg: "#FFF1E5", pane: "#FFF8F2", ink: "#1C1917", hdr: "#FFF1E5", hdrInk: "#1C1917", border: "1px solid #CBB8A6", stampBg: "#FDE8EE", stampInk: "#990F3D", cols: "1fr 1.1fr", radius: "0px" }
+        },
+        {
+          slug: "02-control-room",
+          num: "02",
+          name: "Broadcast Control Room",
+          cats: ["dark", "2col"],
+          layout: "2-Col TV Chyron + Diamond Track",
+          type: "Space Grotesk + JetBrains Mono",
+          desc: "Dark live-TV studio aesthetic with an on-air lower-third chyron overlay directly under the feed, SMPTE timecode readout, and diamond-shaped claim markers.",
+          swatches: ["#080A0F", "#121620", "#EF4444", "#22C55E"],
+          mock: { bg: "#080A0F", pane: "#111622", ink: "#F1F5F9", hdr: "#0D111A", hdrInk: "#F8FAFC", border: "1px solid #232B3D", stampBg: "rgba(239,68,68,0.2)", stampInk: "#F87171", cols: "1.08fr 0.92fr", radius: "6px" }
+        },
+        {
+          slug: "03-swiss-grid",
+          num: "03",
+          name: "Swiss Precision Grid",
+          cats: ["light", "2col", "bold"],
+          layout: "Strict 1px/2px Zero-Radius Grid",
+          type: "Inter + IBM Plex Mono",
+          desc: "International Typographic Style: crisp white ground, pure black hairline rules, zero border radius, oversized claim index numerals, and vertical bar timeline ticks.",
+          swatches: ["#FFFFFF", "#000000", "#DC2626", "#16A34A"],
+          mock: { bg: "#FFFFFF", pane: "#FFFFFF", ink: "#000000", hdr: "#000000", hdrInk: "#FFFFFF", border: "2px solid #000000", stampBg: "#DC2626", stampInk: "#FFFFFF", cols: "1fr 1fr", radius: "0px" }
+        },
+        {
+          slug: "04-dossier-diff",
+          num: "04",
+          name: "Evidence Diff Dossier",
+          cats: ["light", "sidebar"],
+          layout: "Left Index + Side-by-Side Diff",
+          type: "Instrument Serif + Plus Jakarta Sans",
+          desc: "Forensic investigator layout putting 'What Was Claimed' and 'Verified Record' side-by-side above a compact video dock, paired with a filterable left claim index.",
+          swatches: ["#ECEEE9", "#1E3A5F", "#B91C1C", "#047857"],
+          mock: { bg: "#ECEEE9", pane: "#FFFFFF", ink: "#18201B", hdr: "#1E3A5F", hdrInk: "#FFFFFF", border: "1px solid #CBD5C8", stampBg: "#FEF2F2", stampInk: "#B91C1C", cols: "0.48fr 0.76fr 0.76fr", radius: "6px" }
+        },
+        {
+          slug: "05-brutalist-zine",
+          num: "05",
+          name: "Neo-Brutalist Zine",
+          cats: ["light", "2col", "bold"],
+          layout: "High-Contrast Offset Blocks",
+          type: "Syne + Space Mono",
+          desc: "Playful, unmistakable independent-press look: warm cream paper, signal-yellow banner, thick 3px ink borders, 5px hard offset shadows, and tilted verdict stamps.",
+          swatches: ["#FEF7DC", "#FACC15", "#000000", "#EF4444"],
+          mock: { bg: "#FEF7DC", pane: "#FFFFFF", ink: "#111111", hdr: "#FACC15", hdrInk: "#000000", border: "2.5px solid #000000", stampBg: "#EF4444", stampInk: "#FFFFFF", cols: "0.95fr 1.05fr", radius: "0px", shadow: "4px 4px 0 #000" }
+        },
+        {
+          slug: "06-nordic-glass",
+          num: "06",
+          name: "Spatial Soft Glass",
+          cats: ["light", "2col"],
+          layout: "Reader-Left Frosted Spatial Cards",
+          type: "Plus Jakarta Sans + JetBrains Mono",
+          desc: "Calm Apple/Arc-inspired workspace with atmospheric pastel mesh backdrop, frosted translucent surfaces, generous pill controls, and the verdict card given primary left focus.",
+          swatches: ["#E8EEF7", "#FFFFFF", "#2563EB", "#059669"],
+          mock: { bg: "linear-gradient(135deg,#DBEAFE,#F7EFE8,#D1FAE5)", pane: "rgba(255,255,255,0.78)", ink: "#0F172A", hdr: "rgba(255,255,255,0.85)", hdrInk: "#0F172A", border: "1px solid rgba(255,255,255,0.95)", stampBg: "#FEE2E2", stampInk: "#DC2626", cols: "1.1fr 0.9fr", radius: "14px" }
+        },
+        {
+          slug: "07-bloomberg-terminal",
+          num: "07",
+          name: "Quant / Fact Terminal",
+          cats: ["dark", "sidebar"],
+          layout: "3-Col Simultaneous Data Blotter",
+          type: "IBM Plex Mono + Inter",
+          desc: "Information-dense financial terminal inspired by Bloomberg: simultaneous claims blotter, broadcast monitor with SMPTE ruler, and forensic monospace reader with amber highlights.",
+          swatches: ["#07090D", "#F59E0B", "#38BDF8", "#34D399"],
+          mock: { bg: "#07090D", pane: "#0D1117", ink: "#E6EDF3", hdr: "#040608", hdrInk: "#F59E0B", border: "1px solid #263143", stampBg: "rgba(248,113,113,0.18)", stampInk: "#F87171", cols: "0.52fr 0.85fr 0.9fr", radius: "0px" }
+        },
+        {
+          slug: "08-cinema-theater",
+          num: "08",
+          name: "Cinema Theater Band",
+          cats: ["dark", "video"],
+          layout: "Video-First + Horizontal Carousel",
+          type: "Fraunces + Inter + JetBrains Mono",
+          desc: "Screening-room composition: centered widescreen video stage on warm espresso charcoal, horizontal scrollable claim chapter reel underneath, and a 2-column reading floor below.",
+          swatches: ["#12100E", "#1B1815", "#EAB308", "#F5F1EA"],
+          mock: { bg: "#12100E", pane: "#1B1815", ink: "#F5F1EA", hdr: "#0B0A08", hdrInk: "#EAB308", border: "1px solid #3A322B", stampBg: "rgba(234,179,8,0.18)", stampInk: "#EAB308", mode: "theater", radius: "8px" }
+        },
+        {
+          slug: "09-archival-monograph",
+          num: "09",
+          name: "Archival Monograph",
+          cats: ["light", "sidebar"],
+          layout: "3-Part Folio + Numbered Footnotes",
+          type: "Cormorant Garamond + Lora + DM Sans",
+          desc: "Museum catalog / New Yorker literary journal on warm linen paper with deep forest green & terracotta accents, left table of entries, and bibliography-style [1][2] footnotes.",
+          swatches: ["#F2EDE2", "#1B4332", "#9A3412", "#8A5A10"],
+          mock: { bg: "#F2EDE2", pane: "#FAF7F0", ink: "#1F1C18", hdr: "#FAF7F0", hdrInk: "#1B4332", border: "1px solid #C8BFA9", stampBg: "#FBECE6", stampInk: "#9A3412", cols: "0.44fr 1.05fr 0.62fr", radius: "0px" }
+        },
+        {
+          slug: "10-blueprint-riso",
+          num: "10",
+          name: "Blueprint & Risograph",
+          cats: ["light", "2col", "bold"],
+          layout: "Drafting Sheet + Hanko Stamp",
+          type: "Plus Jakarta Sans + JetBrains Mono",
+          desc: "Japanese technical catalog meets risograph press: cobalt-blue architectural dot grid, registration marks, calibrated ruler scrubber, and double-stroked hanko verdict stamps.",
+          swatches: ["#EEF3FB", "#12377A", "#E63946", "#0F766E"],
+          mock: { bg: "#EEF3FB", pane: "#F9FBFF", ink: "#12377A", hdr: "#F9FBFF", hdrInk: "#12377A", border: "1.5px solid #12377A", stampBg: "rgba(230,57,70,0.14)", stampInk: "#E63946", cols: "0.95fr 1.1fr", radius: "0px", shadow: "3px 3px 0 rgba(18,55,122,0.18)" }
+        }
+      ];
+
+      let activeCat = "all";
+      const loadedSlugs = new Set();
+      const grid = document.getElementById("galleryGrid");
+      const clipSel = document.getElementById("clipSel");
+      const claimSel = document.getElementById("claimSel");
+      const toast = document.getElementById("toast");
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        setTimeout(function () { toast.classList.remove("show"); }, 2000);
+      }
+
+      function queryParams(embed) {
+        const sp = new URLSearchParams();
+        if (embed) sp.set("embed", "1");
+        sp.set("clip", clipSel.value);
+        sp.set("claim", claimSel.value);
+        return "?" + sp.toString();
+      }
+
+      function scaleIframes() {
+        document.querySelectorAll(".preview-box iframe").forEach(function (ifr) {
+          const w = ifr.parentElement.clientWidth;
+          if (!w) return;
+          const ratio = w / 1280;
+          ifr.style.transform = "scale(" + ratio + ")";
+        });
+      }
+
+      function buildMockHtml(t) {
+        const m = t.mock;
+        const sh = m.shadow ? "box-shadow:" + m.shadow + ";" : "";
+        let inner = "";
+        if (m.mode === "theater") {
+          inner =
+            '<div class="mock-body" style="grid-template-rows: 1.15fr 0.32fr 0.65fr;">' +
+              '<div class="mock-pane" style="background:#0B0A08; border:' + m.border + '; border-radius:' + m.radius + '; align-items:center; justify-content:center; padding:6px;">' +
+                '<div class="mock-video" style="width:68%; background:#1C1917;"></div>' +
+              '</div>' +
+              '<div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px;">' +
+                '<div style="background:' + m.pane + '; border:1px solid #EAB308; border-radius:4px;"></div>' +
+                '<div style="background:' + m.pane + '; border:' + m.border + '; border-radius:4px;"></div>' +
+                '<div style="background:' + m.pane + '; border:' + m.border + '; border-radius:4px;"></div>' +
+                '<div style="background:' + m.pane + '; border:' + m.border + '; border-radius:4px;"></div>' +
+              '</div>' +
+              '<div style="display:grid; grid-template-columns:1.25fr 0.75fr; gap:8px;">' +
+                '<div class="mock-pane" style="background:' + m.pane + '; border:' + m.border + '; border-radius:' + m.radius + '; color:' + m.ink + ';"><span class="mock-stamp" style="background:' + m.stampBg + '; color:' + m.stampInk + ';">✕ FALSE</span><div class="mock-line thick"></div><div class="mock-line med"></div></div>' +
+                '<div class="mock-pane" style="background:' + m.pane + '; border:' + m.border + '; border-radius:' + m.radius + '; color:' + m.ink + ';"><div class="mock-line med"></div><div class="mock-line"></div><div class="mock-line"></div></div>' +
+              '</div>' +
+            '</div>';
+        } else {
+          const colCount = m.cols.split(" ").length;
+          let panes = "";
+          if (colCount === 3) {
+            panes =
+              '<div class="mock-pane" style="background:' + m.pane + '; border:' + m.border + '; border-radius:' + m.radius + '; color:' + m.ink + ';' + sh + '"><div class="mock-line thick"></div><div class="mock-line"></div><div class="mock-line med"></div><div class="mock-line"></div><div class="mock-line med"></div></div>' +
+              '<div class="mock-pane" style="background:' + m.pane + '; border:' + m.border + '; border-radius:' + m.radius + '; color:' + m.ink + ';' + sh + '"><span class="mock-stamp" style="background:' + m.stampBg + '; color:' + m.stampInk + ';">✕ FALSE</span><div class="mock-line thick"></div><div class="mock-line"></div><div class="mock-line med"></div><div class="mock-line"></div></div>' +
+              '<div class="mock-pane" style="background:' + m.pane + '; border:' + m.border + '; border-radius:' + m.radius + '; color:' + m.ink + ';' + sh + '"><div class="mock-video" style="background:#0F172A;"></div><div class="mock-track"></div><div class="mock-line"></div><div class="mock-line med"></div></div>';
+          } else if (t.slug === "06-nordic-glass") {
+            panes =
+              '<div class="mock-pane" style="background:' + m.pane + '; border:' + m.border + '; border-radius:' + m.radius + '; color:' + m.ink + ';"><span class="mock-stamp" style="background:' + m.stampBg + '; color:' + m.stampInk + '; border-radius:99px;">✕ FALSE</span><div class="mock-line thick"></div><div class="mock-line"></div><div class="mock-line med"></div><div class="mock-line"></div><div class="mock-line"></div></div>' +
+              '<div class="mock-pane" style="background:' + m.pane + '; border:' + m.border + '; border-radius:' + m.radius + '; color:' + m.ink + ';"><div class="mock-video" style="background:#0F172A; border-radius:10px;"></div><div class="mock-track"></div><div class="mock-line med"></div><div class="mock-line"></div></div>';
+          } else {
+            panes =
+              '<div class="mock-pane" style="background:' + m.pane + '; border:' + m.border + '; border-radius:' + m.radius + '; color:' + m.ink + ';' + sh + '"><div class="mock-video" style="background:#111827;"></div><div class="mock-track"></div><div class="mock-line med"></div><div class="mock-line"></div></div>' +
+              '<div class="mock-pane" style="background:' + m.pane + '; border:' + m.border + '; border-radius:' + m.radius + '; color:' + m.ink + ';' + sh + '"><span class="mock-stamp" style="background:' + m.stampBg + '; color:' + m.stampInk + ';">✕ FALSE</span><div class="mock-line thick"></div><div class="mock-line"></div><div class="mock-line med"></div><div class="mock-line"></div></div>';
+          }
+          inner = '<div class="mock-body" style="grid-template-columns:' + m.cols + ';">' + panes + '</div>';
+        }
+
+        return (
+          '<div class="mock" style="background:' + m.bg + ';">' +
+            '<div class="mock-hdr" style="background:' + m.hdr + '; color:' + m.hdrInk + '; border:' + m.border + '; border-radius:' + m.radius + ';' + sh + '">' +
+              '<span>LIVECLAIM · ' + t.num + '</span>' +
+              '<div class="mock-pills"><span></span><span></span><span></span></div>' +
+            '</div>' +
+            inner +
+            '<div class="mock-cta-pill"><span>Click for Live Interactive Preview</span></div>' +
+          '</div>'
+        );
+      }
+
+      function mountIframe(box, slug) {
+        loadedSlugs.add(slug);
+        box.innerHTML =
+          '<iframe src="/themes/' + slug + '.html' + queryParams(true) + '" title="Live preview of ' + slug + '" loading="lazy"></iframe>' +
+          '<button type="button" class="preview-overlay-btn">Unload preview</button>';
+        box.querySelector(".preview-overlay-btn").onclick = function () {
+          loadedSlugs.delete(slug);
+          const themeObj = THEMES.find(function (x) { return x.slug === slug; });
+          box.innerHTML = buildMockHtml(themeObj);
+          box.querySelector(".mock").onclick = function () { mountIframe(box, slug); };
+        };
+        scaleIframes();
+      }
+
+      function render() {
+        grid.innerHTML = "";
+        const items = THEMES.filter(function (t) {
+          return activeCat === "all" || t.cats.indexOf(activeCat) !== -1;
+        });
+
+        items.forEach(function (t) {
+          const card = document.createElement("article");
+          card.className = "card";
+          const sw = t.swatches.map(function (c) {
+            return '<span class="swatch" style="background:' + c + ';" title="' + c + '"></span>';
+          }).join("");
+          const cmd = "python -m projects.liveclaim.tools.sync_space --apply-theme " + t.slug;
+          const fullHref = "/themes/" + t.slug + ".html" + queryParams(false);
+
+          card.innerHTML =
+            '<div class="preview-box" data-slug="' + t.slug + '"></div>' +
+            '<div class="meta">' +
+              '<div class="meta-top">' +
+                '<div><div class="num">DESIGN ' + t.num + ' · ' + t.slug + '</div><h2 class="title">' + t.name + '</h2></div>' +
+                '<div class="swatches">' + sw + '</div>' +
+              '</div>' +
+              '<p class="desc">' + t.desc + '</p>' +
+              '<div class="tags">' +
+                '<span class="tag">' + t.layout + '</span>' +
+                '<span class="tag">' + t.type + '</span>' +
+              '</div>' +
+              '<div class="actions">' +
+                '<div class="cmd-row">' +
+                  '<button class="btn sm live-toggle-btn" type="button">Live Preview</button>' +
+                  '<button class="btn sm copy-btn" type="button" title="' + cmd + '">Copy Apply Command</button>' +
+                '</div>' +
+                '<a class="btn sm primary open-full-link" href="' + fullHref + '" target="_blank" rel="noreferrer">Open Full Screen ↗</a>' +
+              '</div>' +
+            '</div>';
+
+          const box = card.querySelector(".preview-box");
+          if (loadedSlugs.has(t.slug)) {
+            mountIframe(box, t.slug);
+          } else {
+            box.innerHTML = buildMockHtml(t);
+            box.querySelector(".mock").onclick = function () { mountIframe(box, t.slug); };
+          }
+
+          card.querySelector(".live-toggle-btn").onclick = function () {
+            mountIframe(box, t.slug);
+          };
+          card.querySelector(".copy-btn").onclick = function () {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(cmd).then(function () {
+                showToast("Copied: --apply-theme " + t.slug);
+              }).catch(function () {
+                prompt("Copy apply command:", cmd);
+              });
+            } else {
+              prompt("Copy apply command:", cmd);
+            }
+          };
+
+          grid.appendChild(card);
+        });
+        scaleIframes();
+      }
+
+      document.getElementById("filterBar").querySelectorAll(".chip").forEach(function (btn) {
+        btn.onclick = function () {
+          activeCat = btn.dataset.cat;
+          document.querySelectorAll("#filterBar .chip").forEach(function (b) {
+            b.classList.toggle("active", b === btn);
+          });
+          render();
+        };
+      });
+
+      function refreshUrls() {
+        document.querySelectorAll(".preview-box iframe").forEach(function (ifr) {
+          const slug = ifr.parentElement.dataset.slug;
+          ifr.src = "/themes/" + slug + ".html" + queryParams(true);
+        });
+        document.querySelectorAll(".card").forEach(function (card) {
+          const slug = card.querySelector(".preview-box").dataset.slug;
+          const a = card.querySelector(".open-full-link");
+          if (a) a.href = "/themes/" + slug + ".html" + queryParams(false);
+        });
+      }
+
+      clipSel.onchange = refreshUrls;
+      claimSel.onchange = refreshUrls;
+
+      document.getElementById("loadAllBtn").onclick = function () {
+        document.querySelectorAll(".preview-box").forEach(function (box) {
+          if (!box.querySelector("iframe")) mountIframe(box, box.dataset.slug);
+        });
+      };
+
+      window.addEventListener("resize", scaleIframes);
+      render();
+    })();
+  </script>
+</body>
+</html>

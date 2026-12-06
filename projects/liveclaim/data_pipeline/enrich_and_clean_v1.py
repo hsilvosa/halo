@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from projects.liveclaim.audit_dataset import _jaccard, _ngrams, _prompt_char_length, _row_claim_texts
+from projects.liveclaim.eval.audit_dataset import _jaccard, _ngrams, _prompt_char_length, _row_claim_texts
 from projects.liveclaim.data_pipeline.build_dataset import (
     _propose_conflicting_claim,
     _teacher_verify,
@@ -29,8 +29,8 @@ from projects.liveclaim.data_pipeline.clients import (
     OpenRouterClient,
     normalize_url,
 )
-from projects.liveclaim.schema import build_triage_messages, build_verify_messages
-from projects.liveclaim.verifier import score_verify_row
+from projects.liveclaim.core.schema import build_triage_messages, build_verify_messages
+from projects.liveclaim.core.verifier import score_verify_row
 
 _BOILERPLATE_SUBSTRINGS = (
     "good day, and welcome to",

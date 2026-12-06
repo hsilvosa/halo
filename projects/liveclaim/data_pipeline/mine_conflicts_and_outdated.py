@@ -31,12 +31,12 @@ from projects.liveclaim.data_pipeline.enrich_and_clean_v1 import (
     _load_jsonl,
 )
 from projects.liveclaim.data_pipeline.sources_catalog import BLOCKED_DOMAINS
-from projects.liveclaim.schema import (
+from projects.liveclaim.core.schema import (
     build_triage_messages,
     build_verify_messages,
     validate_verify_payload,
 )
-from projects.liveclaim.verifier import is_byte_exact_substring, score_verify_row
+from projects.liveclaim.core.verifier import is_byte_exact_substring, score_verify_row
 
 _YEAR_RE = re.compile(r"\b(202[0-6])\b")
 _CHANGE_CUE_RE = re.compile(

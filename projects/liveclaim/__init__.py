@@ -1,6 +1,6 @@
 """LiveClaim: Real-time spoken claim triage and byte-exact multi-source fact verification."""
 
-from projects.liveclaim.schema import (
+from projects.liveclaim.core.schema import (
     EVIDENCE_STANCES,
     SKIP_REASONS,
     TEMPORAL_STATUSES,
@@ -12,7 +12,7 @@ from projects.liveclaim.schema import (
     validate_triage_payload,
     validate_verify_payload,
 )
-from projects.liveclaim.verifier import (
+from projects.liveclaim.core.verifier import (
     aggregate_scores,
     is_byte_exact_substring,
     score_row,

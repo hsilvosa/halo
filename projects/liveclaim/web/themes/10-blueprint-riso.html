@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LiveClaim · 10 Blueprint &amp; Risograph</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #EEF3FB;
+      --sheet: #F9FBFF;
+      --cobalt: #12377A;
+      --cobalt-soft: rgba(18, 55, 122, 0.08);
+      --grid-line: rgba(18, 55, 122, 0.09);
+      --ink: #0E234E;
+      --ink-2: #314976;
+      --ink-3: #5B73A0;
+      --riso-coral: #E63946;
+      --riso-coral-bg: rgba(230, 57, 70, 0.11);
+      --riso-teal: #0F766E;
+      --riso-teal-bg: rgba(15, 118, 110, 0.11);
+      --riso-ochre: #B45309;
+      --riso-ochre-bg: rgba(217, 119, 6, 0.12);
+      --sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; color: var(--ink); font-family: var(--sans); line-height: 1.52;
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+        radial-gradient(rgba(18, 55, 122, 0.18) 1px, transparent 1px);
+      background-size: 48px 48px, 48px 48px, 12px 12px;
+    }
+    .hidden { display: none !important; }
+    .lc-mono { font-family: var(--mono); }
+    .lc-nowrap { white-space: nowrap; }
+    .lc-muted { color: var(--ink-3); }
+
+    .blueprint-frame {
+      max-width: 1380px; margin: 18px auto 76px; padding: 0 20px;
+    }
+
+    /* ARCHITECTURAL TITLE BLOCK HEADER */
+    header {
+      background: var(--sheet);
+      border: 2px solid var(--cobalt);
+      display: grid; grid-template-columns: 1.2fr 1.6fr auto;
+      margin-bottom: 14px;
+      position: relative;
+    }
+    header::before, header::after {
+      content: "+"; position: absolute; font-family: var(--mono); font-size: 13px; color: var(--cobalt); font-weight: 700;
+      top: -11px;
+    }
+    header::before { left: -6px; }
+    header::after { right: -6px; }
+    @media (max-width: 980px) { header { grid-template-columns: 1fr; } }
+
+    .tb-cell { padding: 12px 16px; border-right: 1.5px solid var(--cobalt); display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+    .tb-cell:last-child { border-right: 0; }
+    @media (max-width: 980px) { .tb-cell { border-right: 0; border-bottom: 1.5px solid var(--cobalt); } .tb-cell:last-child { border-bottom: 0; } }
+    .tb-code { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+    .brand-title { margin: 0; font-size: 23px; font-weight: 800; letter-spacing: -0.02em; color: var(--cobalt); display: flex; align-items: center; gap: 8px; }
+    .riso-badge {
+      font-family: var(--mono); font-size: 10px; font-weight: 700; color: #fff; background: var(--riso-coral);
+      padding: 2px 6px; transform: rotate(-2deg); display: inline-block;
+    }
+
+    .clip-switcher, .view-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .clip-btn, .view-tab {
+      font-family: var(--mono); font-size: 11px; font-weight: 700;
+      border: 1.5px solid var(--cobalt); background: transparent; color: var(--cobalt);
+      padding: 5px 10px; cursor: pointer; text-decoration: none;
+    }
+    .clip-btn:hover, .view-tab:hover { background: var(--cobalt-soft); }
+    .clip-btn.active, .view-tab.active { background: var(--cobalt); color: #fff; }
+
+    .sheet-num-cell { align-items: center; min-width: 132px; background: var(--cobalt); color: #fff; text-align: center; }
+    .sheet-num-cell .tb-code { color: rgba(255,255,255,0.72); }
+    #bigClaimNum { font-family: var(--mono); font-size: 24px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.1; }
+
+    /* SPEC NOTICE & RISO CHIPS */
+    .spec-strip {
+      background: var(--sheet); border: 1.5px solid var(--cobalt);
+      padding: 8px 14px; margin-bottom: 16px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      font-family: var(--mono); font-size: 11px; color: var(--ink-2);
+    }
+    .spec-strip strong { color: var(--cobalt); }
+    #clipSummaryStrip { display: flex; gap: 6px; flex-wrap: wrap; }
+    .lc-sum-chip { font-family: var(--mono); font-size: 10.5px; font-weight: 700; padding: 2px 8px; border: 1.5px solid currentColor; }
+    .lc-sum-chip.REFUTED { color: var(--riso-coral); background: var(--riso-coral-bg); }
+    .lc-sum-chip.CONFLICTING { color: var(--riso-ochre); background: var(--riso-ochre-bg); }
+    .lc-sum-chip.SUPPORTED { color: var(--riso-teal); background: var(--riso-teal-bg); }
+    .lc-sum-chip.UNVERIFIABLE { color: var(--ink-3); border-style: dashed; }
+
+    /* ASYMMETRIC DRAFTING SHEET */
+    main#demoView {
+      display: grid; grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.16fr);
+      gap: 18px; align-items: start;
+    }
+    @media (max-width: 980px) { main#demoView { grid-template-columns: 1fr; } }
+
+    .sheet {
+      background: var(--sheet); border: 1.5px solid var(--cobalt);
+      position: relative;
+      box-shadow: 4px 4px 0 rgba(18, 55, 122, 0.14);
+    }
+    .sheet-bar {
+      padding: 8px 14px; border-bottom: 1.5px solid var(--cobalt);
+      background: var(--cobalt-soft);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--cobalt); text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .left-stack { display: flex; flex-direction: column; gap: 18px; position: sticky; top: 14px; }
+    @media (max-width: 980px) { .left-stack { position: static; } }
+
+    .video-pad { padding: 12px; }
+    .video-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #0B1936; border: 1.5px solid var(--cobalt); }
+    .video-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .deck { padding: 0 12px 14px; }
+    .clip-sub { font-size: 12.5px; font-weight: 700; color: var(--cobalt); }
+
+    .filter-bar { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+    .filter-bar button {
+      font-family: var(--mono); font-size: 10px; font-weight: 700;
+      border: 1px solid var(--cobalt); background: transparent; color: var(--cobalt);
+      padding: 2px 7px; cursor: pointer;
+    }
+    .filter-bar button.active { background: var(--cobalt); color: #fff; }
+
+    /* CALIBRATED RULER TIMELINE */
+    .track {
+      position: relative; height: 26px; margin: 12px 0 4px; cursor: pointer;
+      border: 1.5px solid var(--cobalt); background: #fff;
+      background-image:
+        repeating-linear-gradient(90deg, rgba(18,55,122,0.22) 0 1px, transparent 1px 4%),
+        repeating-linear-gradient(90deg, rgba(18,55,122,0.45) 0 1px, transparent 1px 20%);
+      background-size: 100% 35%, 100% 55%;
+      background-repeat: no-repeat;
+      background-position: bottom;
+    }
+    .track-fill { position: absolute; inset: 0 auto 0 0; background: rgba(18, 55, 122, 0.14); border-right: 2px solid var(--cobalt); pointer-events: none; }
+    .dot {
+      position: absolute; top: 4px; width: 11px; height: 11px;
+      transform: translateX(-50%); border: 1.5px solid var(--cobalt);
+      cursor: pointer; padding: 0;
+    }
+    .dot.REFUTED { background: var(--riso-coral); }
+    .dot.CONFLICTING { background: #F59E0B; }
+    .dot.SUPPORTED { background: var(--riso-teal); }
+    .dot.dimmed { opacity: 0.2; }
+    .dot.selected { transform: translateX(-50%) scale(1.42); z-index: 6; box-shadow: 2px 2px 0 var(--cobalt); }
+    .track-axis { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; color: var(--ink-3); }
+
+    .btn-row { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      font-family: var(--mono); font-size: 11px; font-weight: 700;
+      border: 1.5px solid var(--cobalt); background: #fff; color: var(--cobalt);
+      padding: 4px 10px; cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { background: var(--cobalt-soft); }
+    .btn.active { background: var(--riso-coral); border-color: var(--riso-coral); color: #fff; }
+    .btn:disabled { opacity: 0.32; cursor: default; }
+    .lang-pill { display: inline-flex; border: 1.5px solid var(--cobalt); background: #fff; }
+    .lang-pill button { font-family: var(--mono); font-size: 10px; font-weight: 700; border: 0; background: transparent; color: var(--cobalt); padding: 3px 8px; cursor: pointer; }
+    .lang-pill button.active { background: var(--cobalt); color: #fff; }
+    .sync-link { border: 0; background: transparent; color: var(--riso-coral); font-family: var(--mono); font-size: 10.5px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+    #transcriptFeed { max-height: 290px; overflow-y: auto; padding: 8px 12px; }
+    .turn { padding: 7px 9px; border-bottom: 1px dashed rgba(18,55,122,0.28); font-size: 12.5px; cursor: pointer; }
+    .turn:hover { background: var(--cobalt-soft); }
+    .turn.selected-turn { background: #fff; border: 1.5px solid var(--cobalt); box-shadow: 2px 2px 0 rgba(18,55,122,0.18); }
+    .turn.skip-turn { opacity: 0.52; }
+    .turn-meta { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; color: var(--ink-3); }
+    .turn-speaker { color: var(--cobalt); font-weight: 700; margin-left: 6px; }
+    .lc-turn-verdicts { color: var(--riso-coral); font-weight: 700; }
+    mark.spoken-hit { background: rgba(230, 57, 70, 0.2); border-bottom: 1.5px solid var(--riso-coral); padding: 0 2px; }
+
+    /* SPEC SHEET VERDICT CARD + HANKO STAMP */
+    .reader-body { padding: 22px 24px 24px; }
+    .lc-verdict-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .lc-verdict-stamp {
+      font-family: var(--mono); font-size: 12.5px; font-weight: 700; letter-spacing: 0.12em;
+      padding: 5px 13px; border: 2px solid currentColor;
+      outline: 1px solid currentColor; outline-offset: -4px;
+      transform: rotate(-1.5deg); display: inline-block;
+    }
+    .lc-stamp-sm { font-size: 9.5px; padding: 1px 6px; border-width: 1.5px; outline: 0; transform: none; }
+    .lc-verdict-stamp.REFUTED { color: var(--riso-coral); background: var(--riso-coral-bg); }
+    .lc-verdict-stamp.CONFLICTING { color: var(--riso-ochre); background: var(--riso-ochre-bg); }
+    .lc-verdict-stamp.SUPPORTED { color: var(--riso-teal); background: var(--riso-teal-bg); }
+    .lc-claim-who { font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); border-bottom: 1.5px dotted var(--cobalt); padding-bottom: 2px; }
+
+    .lc-claim-headline { font-size: 25px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.24; color: var(--cobalt); margin: 0 0 14px; }
+    .lc-spoken {
+      margin: 0 0 16px; padding: 10px 14px;
+      border: 1px dashed var(--cobalt); border-left: 4px solid var(--cobalt);
+      background: #fff; font-size: 13.5px; color: var(--ink-2); font-style: italic;
+    }
+    .lc-trans-caption { display: block; font-family: var(--mono); font-style: normal; font-size: 10.5px; color: var(--ink-3); margin-top: 4px; }
+    .lc-correction { padding: 12px 15px; margin-bottom: 18px; border: 1.5px solid currentColor; font-size: 13.5px; }
+    .lc-correction strong { display: block; font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 3px; }
+    .lc-correction.REFUTED { color: var(--riso-coral); background: var(--riso-coral-bg); }
+    .lc-correction.CONFLICTING { color: var(--riso-ochre); background: var(--riso-ochre-bg); }
+    .lc-correction.SUPPORTED { color: var(--riso-teal); background: var(--riso-teal-bg); }
+    .lc-correction > div { color: var(--ink); }
+
+    .lc-eyebrow {
+      font-family: var(--mono); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
+      color: var(--cobalt); margin: 6px 0 10px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .lc-eyebrow::after { content: ""; flex: 1; border-top: 1px solid var(--cobalt); opacity: 0.4; }
+
+    .lc-source-list { display: flex; flex-direction: column; gap: 10px; }
+    .lc-source-item {
+      background: #fff; border: 1.5px solid var(--cobalt); padding: 12px 14px;
+      box-shadow: 3px 3px 0 rgba(18, 55, 122, 0.1);
+    }
+    .lc-source-top { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; flex-wrap: wrap; gap: 6px; }
+    .lc-fn-num { color: var(--riso-coral); font-weight: 700; margin-right: 6px; }
+    .lc-publisher { font-weight: 700; color: var(--cobalt); }
+    .lc-official-tag { font-size: 9.5px; background: var(--cobalt); color: #fff; padding: 1px 5px; margin-left: 5px; }
+    .lc-pub-date, .lc-backend { color: var(--ink-3); }
+    .lc-source-link { display: inline-block; color: var(--cobalt); font-weight: 700; font-size: 13px; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; margin: 4px 0 6px; }
+    .lc-quote-row { padding-top: 6px; margin-top: 6px; border-top: 1px dashed rgba(18,55,122,0.3); }
+    .lc-quote-meta { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; font-weight: 700; }
+    .lc-stance.REFUTES { color: var(--riso-coral); }
+    .lc-stance.SUPPORTS { color: var(--riso-teal); }
+    .lc-exact { color: var(--riso-teal); }
+    .lc-exact.non-exact { color: var(--riso-ochre); }
+    .lc-source-quote { margin: 3px 0 0; font-size: 13px; color: var(--ink-2); }
+    .lc-source-orig { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); margin-top: 3px; }
+    .lc-empty-sources { font-family: var(--mono); font-size: 12px; color: var(--ink-3); padding: 14px; border: 1px dashed var(--cobalt); }
+    .lc-reader-footer { margin-top: 16px; padding-top: 10px; border-top: 1.5px solid var(--cobalt); font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
+    summary { cursor: pointer; font-weight: 700; color: var(--cobalt); margin-top: 4px; }
+    .lc-consulted-list { font-family: var(--sans); font-size: 12px; padding-left: 18px; }
+    .lc-consulted-list a { color: var(--cobalt); }
+
+    /* TELEMETRY */
+    #techView { display: block; }
+    .lc-tech-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; background: var(--sheet); border: 1.5px solid var(--cobalt); padding: 12px 16px; }
+    .lc-tech-title { margin: 0; font-family: var(--mono); font-size: 17px; text-transform: uppercase; color: var(--cobalt); }
+    .lc-scope-bar { display: flex; gap: 5px; flex-wrap: wrap; }
+    .lc-scope-btn { font-family: var(--mono); font-size: 11px; font-weight: 700; border: 1.5px solid var(--cobalt); background: #fff; color: var(--cobalt); padding: 4px 9px; cursor: pointer; }
+    .lc-scope-btn.active { background: var(--cobalt); color: #fff; }
+    .lc-tech-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 900px) { .lc-tech-grid { grid-template-columns: 1fr; } }
+    .lc-tech-card { background: var(--sheet); border: 1.5px solid var(--cobalt); padding: 16px 18px; box-shadow: 4px 4px 0 rgba(18,55,122,0.12); }
+    .lc-tech-card h3 { margin: 0 0 8px; font-family: var(--mono); font-size: 13px; text-transform: uppercase; color: var(--cobalt); }
+    .lc-tech-desc { font-size: 12.5px; color: var(--ink-2); }
+    .lc-kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+    .lc-kpi { background: #fff; border: 1px solid var(--cobalt); padding: 9px 11px; }
+    .lc-kpi-val { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--cobalt); }
+    .lc-kpi-lbl { font-family: var(--mono); font-size: 10px; color: var(--ink-3); text-transform: uppercase; }
+    .lc-pipe-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .lc-pipe-step { background: #fff; border: 1px dashed var(--cobalt); padding: 7px; font-family: var(--mono); font-size: 10.5px; }
+    .lc-pipe-step strong { display: block; color: var(--riso-coral); }
+    .lc-bar-row { margin: 8px 0; font-family: var(--mono); }
+    .lc-bar-head { display: flex; justify-content: space-between; font-size: 11px; }
+    .lc-bar-track { height: 8px; background: #fff; border: 1px solid var(--cobalt); }
+    .lc-bar-fill.gpu { height: 100%; background: var(--riso-teal); }
+    .lc-bar-fill.guard { height: 100%; background: var(--cobalt); }
+    .lc-bar-fill.io { height: 100%; background: var(--riso-coral); }
+    .lc-rule-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .lc-rule-pill { font-family: var(--mono); font-size: 10px; background: #fff; border: 1px solid var(--cobalt); padding: 2px 6px; color: var(--cobalt); }
+    .lc-table-wrap { overflow-x: auto; }
+    .lc-table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-family: var(--mono); }
+    .lc-table th, .lc-table td { text-align: left; padding: 6px 8px; border-bottom: 1px dashed rgba(18,55,122,0.35); vertical-align: top; }
+    .lc-table th { color: var(--cobalt); font-size: 10px; text-transform: uppercase; background: var(--cobalt-soft); }
+    .lc-tag-kept { font-size: 9.5px; background: var(--riso-teal-bg); color: var(--riso-teal); border: 1px solid var(--riso-teal); padding: 0 4px; font-weight: 700; }
+    .lc-tag-dropped { font-size: 9.5px; color: var(--ink-3); border: 1px dashed var(--ink-3); padding: 0 4px; }
+    .lc-src-log-row { padding: 6px 0; border-bottom: 1px dashed rgba(18,55,122,0.28); font-family: var(--mono); font-size: 11px; }
+    .lc-log-claim { font-weight: 700; color: var(--cobalt); }
+    .lc-log-detail, .lc-log-queries { font-size: 10px; color: var(--ink-3); }
+  </style>
+</head>
+<body>
+  <div class="blueprint-frame">
+    <header>
+      <div class="tb-cell">
+        <span class="tb-code">DWG NO. LC-2026 · REV SMPO</span>
+        <h1 class="brand-title">LiveClaim <span class="riso-badge">RISO-10</span></h1>
+      </div>
+      <div class="tb-cell">
+        <span class="tb-code">BROADCAST DATASET &amp; VIEW SELECTOR</span>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div class="clip-switcher" id="clipButtons"></div>
+          <div class="view-tabs" role="tablist">
+            <button class="view-tab active" id="tabBroadcast" role="tab">SHEET A · DEMO</button>
+            <button class="view-tab" id="tabTelemetry" role="tab">SHEET B · TELEMETRY</button>
+            <a class="view-tab" href="/writeup.html">SPEC ↗</a>
+          </div>
+        </div>
+      </div>
+      <div class="tb-cell sheet-num-cell">
+        <span class="tb-code">ACTIVE CLAIM</span>
+        <div id="bigClaimNum">00 / 00</div>
+      </div>
+    </header>
+
+    <div class="spec-strip">
+      <div><strong>NOTE 01 (RECORDED DEMO TRACE):</strong> Real inference on sampled turns from each broadcast (Gemma-4 26B-A4B SMPO + Tavily/Firecrawl + White Circle). Live mode: <code>live_stream.py</code> over continuous Whisper audio.</div>
+      <div id="clipSummaryStrip"></div>
+    </div>
+
+    <main id="demoView">
+      <div class="left-stack">
+        <section class="sheet">
+          <div class="sheet-bar">
+            <span>FIG. 01 · SOURCE BROADCAST</span>
+            <span id="clockDisplay">00:00</span>
+          </div>
+          <div class="video-pad">
+            <div class="video-wrap"><div id="ytPlayerHost"></div></div>
+          </div>
+          <div class="deck">
+            <div class="clip-sub" id="clipSubtitle">Loading schematic…</div>
+            <div class="lc-mono" style="font-size:10.5px; color:var(--ink-3); margin-top:2px;" id="timelineLegend"></div>
+            <div class="filter-bar" id="verdictFilterBar">
+              <button data-filter="ALL" class="active">ALL</button>
+              <button data-filter="REFUTED">FALSE</button>
+              <button data-filter="CONFLICTING">DISPUTED</button>
+              <button data-filter="SUPPORTED">TRUE</button>
+            </div>
+            <div class="track" id="claimTrack">
+              <div class="track-fill" id="trackFill"></div>
+              <div id="trackDots"></div>
+            </div>
+            <div class="track-axis">
+              <span id="axisStart">00:00</span>
+              <span id="axisMid">00:00</span>
+              <span id="axisEnd">00:00</span>
+            </div>
+            <div class="btn-row" style="margin-top:10px;">
+              <button class="btn" id="ytPlayPauseBtn">PLAY / PAUSE</button>
+              <button class="btn" id="ytRestartBtn">RESTART</button>
+              <button class="btn" id="simPlayBtn">SIMULATE CLOCK</button>
+            </div>
+            <div id="ytFallbackNote" class="hidden lc-mono" style="font-size:10.5px; color:var(--riso-coral); margin-top:6px;">[WARN] YouTube embed unavailable — use SIMULATE CLOCK or ruler markers.</div>
+          </div>
+        </section>
+
+        <section class="sheet">
+          <div class="sheet-bar">
+            <span id="transcriptEyebrow">FIG. 02 · SAMPLED CAPTIONS &amp; TRIAGE</span>
+          </div>
+          <div id="transcriptFeed"></div>
+        </section>
+      </div>
+
+      <section class="sheet">
+        <div class="sheet-bar">
+          <div>
+            <span id="claimCounter">CLAIM 0 OF 0</span>
+            <span style="margin-left:8px; font-weight:500; color:var(--ink-3);" id="syncStatusText"></span>
+            <button class="sync-link hidden" id="resumeSyncBtn">[RESYNC]</button>
+          </div>
+          <div class="btn-row">
+            <div class="lang-pill hidden" id="langTogglePill">
+              <button id="langEnBtn" class="active">EN</button>
+              <button id="langEsBtn">ES</button>
+            </div>
+            <button class="btn" id="prevClaimBtn">← PREV</button>
+            <button class="btn" id="nextClaimBtn">NEXT →</button>
+          </div>
+        </div>
+        <div class="reader-body" id="focusedCardBody">Drafting claim sheet…</div>
+      </section>
+    </main>
+
+    <section id="techView" class="hidden"></section>
+  </div>
+
+  <script src="/web/liveclaim-core.js"></script>
+  <script>LiveClaimApp.init({ sourceStyle: "footnote" });</script>
+  <script src="/web/theme-switcher.js"></script>
+</body>
+</html>

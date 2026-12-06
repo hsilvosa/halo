@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LiveClaim · 03 Swiss Precision Grid</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --sub: #F4F4F5;
+      --ink: #09090B;
+      --ink-2: #3F3F46;
+      --ink-3: #71717A;
+      --line: #09090B;
+      --line-soft: #D4D4D8;
+      --false: #E11D48;
+      --disp: #D97706;
+      --true: #059669;
+      --sans: "Inter", "Helvetica Neue", Arial, sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; border-radius: 0 !important; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.45; }
+    .hidden { display: none !important; }
+    .lc-mono { font-family: var(--mono); }
+    .lc-nowrap { white-space: nowrap; }
+    .lc-muted { color: var(--ink-3); }
+
+    .swiss-bar {
+      display: grid; grid-template-columns: 280px 1fr auto; border-bottom: 2px solid var(--line);
+    }
+    @media (max-width: 980px) { .swiss-bar { grid-template-columns: 1fr; } }
+    .swiss-brand {
+      padding: 16px 20px; border-right: 1px solid var(--line);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .swiss-sq { width: 16px; height: 16px; background: var(--false); flex-shrink: 0; }
+    .swiss-brand h1 { font-size: 19px; font-weight: 900; letter-spacing: -0.04em; margin: 0; text-transform: uppercase; }
+    .clip-switcher {
+      display: flex; align-items: stretch; flex-wrap: wrap; border-right: 1px solid var(--line);
+    }
+    .clip-btn {
+      border: 0; border-right: 1px solid var(--line-soft); background: var(--bg); color: var(--ink-2);
+      padding: 0 18px; min-height: 52px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .clip-btn:hover { background: var(--sub); color: var(--ink); }
+    .clip-btn.active { background: var(--ink); color: #fff; }
+    .view-tabs { display: flex; align-items: stretch; }
+    .view-tab {
+      border: 0; border-left: 1px solid var(--line-soft); background: var(--bg); color: var(--ink);
+      padding: 0 16px; min-height: 52px; font-family: var(--mono); font-size: 11px; font-weight: 600;
+      text-transform: uppercase; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center;
+    }
+    .view-tab:hover { background: var(--sub); }
+    .view-tab.active { background: var(--false); color: #fff; }
+
+    .sub-grid {
+      display: grid; grid-template-columns: 1fr auto; border-bottom: 1px solid var(--line);
+      background: var(--sub); font-size: 12px; color: var(--ink-2);
+    }
+    .sub-note { padding: 8px 20px; }
+    .sub-note strong { color: var(--ink); text-transform: uppercase; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.06em; margin-right: 8px; }
+    #clipSummaryStrip { display: flex; align-items: stretch; font-family: var(--mono); font-size: 11px; }
+    .lc-sum-chip { padding: 8px 14px; border-left: 1px solid var(--line); background: var(--bg); }
+    .lc-sum-chip.REFUTED strong { color: var(--false); }
+    .lc-sum-chip.CONFLICTING strong { color: var(--disp); }
+    .lc-sum-chip.SUPPORTED strong { color: var(--true); }
+
+    main#demoView {
+      display: grid; grid-template-columns: 1fr 1fr; min-height: calc(100vh - 96px);
+    }
+    @media (max-width: 1000px) { main#demoView { grid-template-columns: 1fr; } }
+
+    .pane-left { border-right: 2px solid var(--line); display: flex; flex-direction: column; }
+    .video-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-bottom: 1px solid var(--line); }
+    .video-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .deck { padding: 14px 20px; border-bottom: 2px solid var(--line); }
+    .timeline-head { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--ink-2); gap: 8px; flex-wrap: wrap; }
+    .track { position: relative; height: 22px; background: var(--sub); border: 1px solid var(--line); margin: 10px 0 4px; cursor: pointer; }
+    .track-fill { position: absolute; inset: 0 auto 0 0; background: #E4E4E7; border-right: 2px solid var(--line); pointer-events: none; }
+    .dot {
+      position: absolute; top: 0; bottom: 0; width: 8px; transform: translateX(-50%);
+      border: 0; border-left: 1px solid #fff; border-right: 1px solid #fff; cursor: pointer; padding: 0;
+    }
+    .dot.REFUTED { background: var(--false); }
+    .dot.CONFLICTING { background: var(--disp); }
+    .dot.SUPPORTED { background: var(--true); }
+    .dot.selected { width: 12px; background: var(--ink); z-index: 5; }
+    .track-axis { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; color: var(--ink-3); }
+    .track-caption { font-size: 11px; color: var(--ink-3); margin: 4px 0 12px; }
+    .controls { display: flex; justify-content: space-between; align-items: center; }
+    .btn-row { display: flex; gap: 0; }
+    .btn {
+      background: var(--bg); border: 1px solid var(--line); margin-left: -1px; color: var(--ink);
+      padding: 6px 13px; font-family: var(--mono); font-size: 11px; font-weight: 600; text-transform: uppercase; cursor: pointer;
+    }
+    .btn:first-child { margin-left: 0; }
+    .btn:hover, .btn.active { background: var(--ink); color: #fff; }
+    .btn:disabled { opacity: 0.25; cursor: default; }
+
+    .transcript-box { padding: 16px 20px 64px; max-height: 360px; overflow-y: auto; }
+    .section-eyebrow, .lc-eyebrow {
+      font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--ink-3); margin: 0 0 10px;
+    }
+    .turn { padding: 10px 0; border-top: 1px solid var(--line-soft); cursor: pointer; font-size: 13.5px; }
+    .turn:hover { background: var(--sub); padding-left: 8px; }
+    .turn.selected-turn { background: var(--sub); border-left: 4px solid var(--line); padding-left: 10px; }
+    .turn.skip-turn { color: var(--ink-3); }
+    .turn-meta { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; margin-bottom: 3px; }
+    .turn-speaker { font-family: var(--sans); font-weight: 700; color: var(--ink); margin-left: 8px; }
+    mark.spoken-hit { background: var(--ink); color: #fff; padding: 0 3px; }
+
+    /* RIGHT PANE: BIG SWISS INDEX NUMBER */
+    .pane-right { display: flex; flex-direction: column; }
+    .big-num-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      padding: 16px 26px; border-bottom: 2px solid var(--line); background: var(--sub);
+    }
+    #bigClaimNum { font-size: clamp(32px, 3.8vw, 48px); font-weight: 900; letter-spacing: -0.05em; line-height: 1; }
+    .lang-pill { display: inline-flex; border: 1px solid var(--line); }
+    .lang-pill button { border: 0; background: var(--bg); padding: 6px 10px; font-family: var(--mono); font-size: 11px; font-weight: 700; cursor: pointer; }
+    .lang-pill button.active { background: var(--ink); color: #fff; }
+    .sync-link { background: transparent; border: 0; font-family: var(--mono); font-size: 11px; text-decoration: underline; cursor: pointer; color: var(--false); }
+    .reader-body { padding: 26px 28px 72px; }
+
+    .lc-verdict-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .lc-verdict-stamp { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.12em; padding: 5px 12px; color: #fff; }
+    .lc-stamp-sm { font-size: 10px; padding: 2px 6px; }
+    .lc-verdict-stamp.REFUTED { background: var(--false); }
+    .lc-verdict-stamp.CONFLICTING { background: var(--disp); }
+    .lc-verdict-stamp.SUPPORTED { background: var(--true); }
+    .lc-verdict-stamp.UNVERIFIABLE { background: var(--ink-3); }
+    .lc-claim-who { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+    .lc-claim-headline { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; margin: 0 0 14px; }
+    .lc-spoken { margin: 0 0 20px; padding: 10px 14px; border-left: 3px solid var(--line); background: var(--sub); font-size: 14px; color: var(--ink-2); }
+    .lc-trans-caption { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); margin-top: 5px; }
+    .lc-correction { padding: 14px 16px; margin-bottom: 22px; border: 2px solid var(--line); font-size: 14px; }
+    .lc-correction.REFUTED { border-color: var(--false); background: #FFF1F2; }
+    .lc-correction.CONFLICTING { border-color: var(--disp); background: #FFFBEB; }
+    .lc-correction strong { display: block; font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 4px; }
+    .lc-source-list { border-top: 2px solid var(--line); }
+    .lc-source-item { padding: 14px 0; border-bottom: 1px solid var(--line); }
+    .lc-source-top { display: flex; justify-content: space-between; font-size: 12px; }
+    .lc-publisher { font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; }
+    .lc-official-tag { font-family: var(--mono); font-size: 9.5px; border: 1px solid var(--line); padding: 1px 5px; margin-left: 6px; }
+    .lc-pub-date, .lc-backend { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+    .lc-source-link { display: inline-block; color: var(--ink); font-weight: 600; font-size: 13.5px; margin: 4px 0 6px; text-decoration: underline; }
+    .lc-quote-meta { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; }
+    .lc-stance.REFUTES { color: var(--false); font-weight: 700; }
+    .lc-stance.SUPPORTS { color: var(--true); font-weight: 700; }
+    .lc-exact { color: var(--true); }
+    .lc-exact.non-exact { color: var(--disp); }
+    .lc-source-quote { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-2); }
+    .lc-source-orig { font-family: var(--mono); font-size: 11px; color: var(--ink-3); margin-top: 3px; }
+    .lc-reader-footer { margin-top: 20px; font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+    summary { cursor: pointer; color: var(--ink); font-weight: 700; margin-top: 6px; }
+    .lc-consulted-list { padding-left: 16px; font-family: var(--sans); font-size: 12px; }
+
+    /* TELEMETRY */
+    #techView { padding: 24px 28px 72px; }
+    .lc-tech-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid var(--line); padding-bottom: 12px; margin-bottom: 20px; }
+    .lc-tech-title { font-size: 26px; font-weight: 900; letter-spacing: -0.03em; margin: 0; text-transform: uppercase; }
+    .lc-scope-bar { display: flex; flex-wrap: wrap; }
+    .lc-scope-btn { border: 1px solid var(--line); margin-left: -1px; background: var(--bg); padding: 6px 12px; font-family: var(--mono); font-size: 11px; font-weight: 600; cursor: pointer; }
+    .lc-scope-btn.active { background: var(--ink); color: #fff; }
+    .lc-tech-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+    @media (max-width: 900px) { .lc-tech-grid { grid-template-columns: 1fr; } }
+    .lc-tech-card { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 20px; background: var(--bg); }
+    .lc-tech-card h3 { font-size: 14px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 10px; }
+    .lc-tech-desc { font-size: 13px; color: var(--ink-2); }
+    .lc-kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+    .lc-kpi { border: 1px solid var(--line); padding: 10px; background: var(--sub); }
+    .lc-kpi-val { font-family: var(--mono); font-size: 17px; font-weight: 700; }
+    .lc-kpi-lbl { font-size: 11px; color: var(--ink-2); }
+    .lc-pipe-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .lc-pipe-step { border: 1px solid var(--line); padding: 8px; font-size: 11.5px; }
+    .lc-pipe-step strong { display: block; font-family: var(--mono); font-size: 10px; }
+    .lc-bar-row { margin: 10px 0; }
+    .lc-bar-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+    .lc-bar-track { height: 10px; background: var(--sub); border: 1px solid var(--line); }
+    .lc-bar-fill.gpu { height: 100%; background: var(--true); }
+    .lc-bar-fill.guard { height: 100%; background: var(--ink); }
+    .lc-bar-fill.io { height: 100%; background: var(--false); }
+    .lc-rule-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .lc-rule-pill { font-family: var(--mono); font-size: 10.5px; border: 1px solid var(--line); padding: 2px 7px; }
+    .lc-table-wrap { overflow-x: auto; }
+    .lc-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .lc-table th, .lc-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+    .lc-table th { font-family: var(--mono); font-size: 10px; text-transform: uppercase; border-bottom: 2px solid var(--line); }
+    .lc-tag-kept { font-family: var(--mono); font-size: 9.5px; background: var(--true); color: #fff; padding: 1px 5px; }
+    .lc-tag-dropped { font-family: var(--mono); font-size: 9.5px; border: 1px solid var(--line-soft); padding: 1px 5px; color: var(--ink-3); }
+    .lc-src-log-row { margin: 4px 0; }
+  </style>
+</head>
+<body>
+  <header class="swiss-bar">
+    <div class="swiss-brand">
+      <span class="swiss-sq"></span>
+      <h1>LiveClaim</h1>
+    </div>
+    <div class="clip-switcher" id="clipButtons"></div>
+    <div class="view-tabs" role="tablist">
+      <button class="view-tab active" id="tabBroadcast" role="tab">Demo</button>
+      <button class="view-tab" id="tabTelemetry" role="tab">Telemetry</button>
+      <a class="view-tab" href="/writeup.html">Writeup ↗</a>
+    </div>
+  </header>
+
+  <div class="sub-grid">
+    <div class="sub-note">
+      <strong>[Recorded Demo Trace]</strong>
+      Replays real inference on selected turns from each broadcast (Gemma-4 26B-A4B SMPO + Tavily/Firecrawl + White Circle). In live deployment, <code>live_stream.py</code> streams and triages the full broadcast continuously via Whisper.
+    </div>
+    <div id="clipSummaryStrip"></div>
+  </div>
+
+  <main id="demoView">
+    <section class="pane-left">
+      <div class="video-wrap"><div id="ytPlayerHost"></div></div>
+      <div class="deck">
+        <div class="timeline-head">
+          <span id="clipSubtitle">Loading...</span>
+          <span id="timelineLegend"></span>
+        </div>
+        <div class="track" id="claimTrack" title="Proportional broadcast timeline">
+          <div class="track-fill" id="trackFill"></div>
+          <div id="trackDots"></div>
+        </div>
+        <div class="track-axis">
+          <span id="axisStart">00:00</span>
+          <span id="axisMid">00:00</span>
+          <span id="axisEnd">00:00</span>
+        </div>
+        <div class="track-caption">Markers sit at true video timestamps for the sampled turns listed below — in live mode, every turn of the full broadcast is triaged continuously.</div>
+        <div class="controls">
+          <div class="btn-row">
+            <button class="btn" id="ytPlayPauseBtn">Play / Pause</button>
+            <button class="btn" id="ytRestartBtn">Restart</button>
+            <button class="btn" id="simPlayBtn">Simulate</button>
+          </div>
+          <span class="lc-mono" style="font-size:13px; font-weight:700;" id="clockDisplay">00:00</span>
+        </div>
+        <div id="ytFallbackNote" class="hidden" style="margin-top:8px; font-size:11.5px; color:var(--false);">
+          YouTube embed unavailable. Use <strong>Simulate</strong> or click any bar marker / turn.
+        </div>
+      </div>
+      <div class="transcript-box">
+        <div class="section-eyebrow" id="transcriptEyebrow">Sampled Captions &amp; Triage</div>
+        <div id="transcriptFeed"></div>
+      </div>
+    </section>
+
+    <section class="pane-right">
+      <div class="big-num-bar">
+        <div>
+          <div id="bigClaimNum">01 / 16</div>
+          <div style="font-family:var(--mono); font-size:11px; color:var(--ink-3); margin-top:3px;">
+            <span id="syncStatusText"></span>
+            <button class="sync-link hidden" id="resumeSyncBtn">Resume video sync</button>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <div class="lang-pill hidden" id="langTogglePill">
+            <button id="langEnBtn" class="active">EN</button>
+            <button id="langEsBtn">ES</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn" id="prevClaimBtn">← Prev</button>
+            <button class="btn" id="nextClaimBtn">Next →</button>
+          </div>
+        </div>
+      </div>
+      <div class="reader-body" id="focusedCardBody">Loading...</div>
+    </section>
+  </main>
+
+  <section id="techView" class="hidden"></section>
+
+  <script src="/web/liveclaim-core.js"></script>
+  <script>LiveClaimApp.init({});</script>
+  <script src="/web/theme-switcher.js"></script>
+</body>
+</html>
