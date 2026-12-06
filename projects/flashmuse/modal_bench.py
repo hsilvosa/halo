@@ -451,6 +451,53 @@ def profile_patched_v2(overlay_tar: bytes, seqs: list[int] | None = None) -> dic
     return payload
 
 
+@app.function(
+    image=image,
+    gpu="B200",
+    volumes={"/mnt/halo": volume},
+    secrets=_secret_list(),
+    timeout=3600,
+)
+def profile_patched_v3(overlay_tar: bytes, points: list[tuple[int, int]] | None = None) -> dict[str, Any]:
+    repo = _setup_local_repo(overlay_tar)
+    os.chdir(repo)
+    env = _run_env(repo)
+    points = points or [(1024, 1), (4096, 1), (16384, 1), (32768, 1), (4096, 8)]
+    t0 = time.monotonic()
+    patched_profiles: dict[str, Any] = {}
+    for seq, batch in points:
+        key = f"{seq}x{batch}"
+        p_out = Path(f"/tmp/patched_v3_profile_{key}.json")
+        p_cmd = [
+            "python3",
+            "projects/flashmuse/profile_muse_glimmer.py",
+            "--ref-root",
+            str(VOL_REF_ROOT),
+            "--seq",
+            str(seq),
+            "--batch",
+            str(batch),
+            "--steps",
+            "8",
+            "--profile-step",
+            "7",
+            "--out",
+            str(p_out),
+        ]
+        print(f"[profile_v3] Running {key}...", flush=True)
+        p_proc = subprocess.run(p_cmd, cwd=repo, env=env, text=True)
+        if p_proc.returncode == 0 and p_out.exists():
+            patched_profiles[key] = json.loads(p_out.read_text(encoding="utf-8"))
+        else:
+            patched_profiles[key] = {"error_returncode": p_proc.returncode}
+
+    payload = {"elapsed_s": round(time.monotonic() - t0, 1), "profiles": patched_profiles}
+    VOL_ARTIFACTS.mkdir(parents=True, exist_ok=True)
+    (VOL_ARTIFACTS / "patched_v3_profile.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    volume.commit()
+    return payload
+
+
 def _build_overlay_tar(repo_root: Path, include_prefixes: tuple[str, ...] | None = None) -> bytes:
     """Pack modified/untracked files relative to BASE_COMMIT into an in-memory tar.gz."""
     buf = io.BytesIO()
@@ -580,5 +627,10 @@ def main(
         res = profile_patched_v2.remote(overlay)
         (art_dir / "patched_v2_profile.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
         print(f"[local] Saved patched_v2_profile.json (elapsed {res['elapsed_s']}s) to {art_dir}")
+    elif action == "profile_v3":
+        overlay = _build_overlay_tar(repo_root)
+        res = profile_patched_v3.remote(overlay)
+        (art_dir / "patched_v3_profile.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
+        print(f"[local] Saved patched_v3_profile.json (elapsed {res['elapsed_s']}s) to {art_dir}")
     else:
         raise SystemExit(f"Unknown action: {action}")
