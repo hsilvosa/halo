@@ -157,8 +157,9 @@ def inline_theme_to_standalone(theme_name: str) -> str:
         raise FileNotFoundError(f"Theme not found: {theme_path}")
     raw = theme_path.read_text(encoding="utf-8")
     core_js = (WEB_DIR / "liveclaim-core.js").read_text(encoding="utf-8")
-    # Strip the preview theme-switcher bar, inline liveclaim-core.js, and make writeup link relative
+    # Strip the preview theme-switcher bar, normalize production title/writeup link, and inline liveclaim-core.js
     raw = re.sub(r'\s*<script src="/web/theme-switcher\.js"[^>]*></script>', "", raw)
+    raw = re.sub(r"<title>.*?</title>", "<title>LiveClaim — Real-Time Broadcast Fact-Checking</title>", raw, count=1)
     raw = raw.replace('href="/writeup.html"', 'href="./writeup.html"')
     raw = raw.replace(
         '<script src="/web/liveclaim-core.js"></script>',
