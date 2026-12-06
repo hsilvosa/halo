@@ -31,10 +31,10 @@ track: "opt-meta"
 partner_tracks: ["modal"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "FlashMuse: Fused Triton Kernels, Chunked BF16 Softcap CE, and Fast LoRA for Muse Glimmer 30B"
+title: "FlashMuse: Fused Triton Kernels, Zero-VRAM Packed Projections, and Memory-Budgeted SAC for Muse Glimmer 30B"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Six-pillar SFT optimization for meta-models/Muse-Glimmer-30B (halo/kernels/muse_glimmer_kernels.py, halo/models/families/muse_glimmer.py, halo/model_loading/model_preparation.py, halo/trainers/sft.py): (1) active-token filtering + fused sequence-chunked BF16 linear/softcap/cross-entropy kernel in Triton; (2) fused centered (1+w) RMSNorm + residual add skipping frozen weight gradients; (3) fused QK weightless RMSNorm + qk_scale_factor + RoPE + layout transpose; (4) fused attention output sigmoid gate eliminating contiguous copies; (5) Halo GluCombine.silu on the SwiGLU MLP; and (6) fast LoRA linear using addmm_ and [N, r]-space scaling."
+description: "Seven-pillar SFT optimization for meta-models/Muse-Glimmer-30B (halo/kernels/muse_glimmer_kernels.py, halo/models/families/muse_glimmer.py, halo/model_loading/model_preparation.py, halo/trainers/sft.py): (1) active-token filtering + fused sequence-chunked BF16 linear/softcap/cross-entropy kernel in Triton; (2) fused sandwich centered (1+w) RMSNorm + residual add across residual->norm and mlp->post_mlp_norm boundaries; (3) fused QK weightless RMSNorm + qk_scale_factor + RoPE + layout transpose; (4) fused attention output sigmoid gate eliminating contiguous copies; (5) zero-VRAM strided fusion of frozen QKV+Gate and Gate+Up projections paired with Halo GluCombine.silu.packed; (6) fast LoRA linear using addmm_ and [N, r]-space scaling; and (7) memory-budgeted selective activation checkpointing (SAC) converting freed VRAM headroom into fewer recomputations under a GPU reserve budget."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -72,25 +72,25 @@ result:
   unit: tokens/s/GPU
   repeats: 3
   seed: 42
-  baseline: 3732.8
-  value: 5467.7
+  baseline: 3752.6
+  value: 6574.0
   conditions: 'reference row muse-glimmer-30b-sft-lora-1gpu (scripts/benchmarks/reference/rows.yaml), 25 steps, one discarded
-    warm-up launch per side, 3 interleaved repeats per side, base f08583f65e4bb927f0f3d61d6d16daaa01ef7824, gain 1.4648 (+46.48%):
+    warm-up launch per side, 3 interleaved repeats per side, base f08583f65e4bb927f0f3d61d6d16daaa01ef7824, gain 1.7518 (+75.18%):
     the geometric mean of the speedups of the 11 points both sides fit, a point within noise counted as 1.0 (none). Not measured:
     none. Checks passed on every repeat: finite_loss, batch_digests, order, data, step1_loss, loss_band, loss_mean. Peak allocated
-    GiB, base/head: seq 1k, batch 1 61.0/58.7; seq 1k, largest batch that fits (32) 165.9/91.6; seq 2k, batch 1 64.4/59.7;
-    seq 2k, largest batch that fits (16) 165.9/91.6; seq 4k, batch 1 71.2/61.9; seq 4k, largest batch that fits (8) 165.9/91.6;
-    seq 8k, batch 1 84.7/66.1; seq 8k, largest batch that fits (4) 165.9/91.6; seq 16k, batch 1 111.8/74.6; seq 16k, largest
-    batch that fits (2) 165.9/91.6; seq 32k, batch 1 165.9/91.6; seq 32k, largest batch that fits (1) 165.9/91.6. Median seconds
-    from launch to the end of step 1, base/head: seq 1k, batch 1 49.5/47.9; seq 1k, largest batch that fits (32) 58.9/53.7;
-    seq 2k, batch 1 43.8/48.9; seq 2k, largest batch that fits (16) 52.7/49.6; seq 4k, batch 1 46.2/45.6; seq 4k, largest
-    batch that fits (8) 76.9/57.9; seq 8k, batch 1 53.6/54.4; seq 8k, largest batch that fits (4) 58.4/55.4; seq 16k, batch
-    1 55.5/51.3; seq 16k, largest batch that fits (2) 61.7/57.2; seq 32k, batch 1 55.6/51.1; seq 32k, largest batch that fits
-    (1) 55.6/51.1. Median seconds from launch to the start of the measured window, base/head: seq 1k, batch 1 51.5/49.8; seq
-    1k, largest batch that fits (32) 92.3/73.5; seq 2k, batch 1 45.9/51.4; seq 2k, largest batch that fits (16) 85.1/69.5;
-    seq 4k, batch 1 50.3/48.4; seq 4k, largest batch that fits (8) 110.1/78.2; seq 8k, batch 1 62.0/59.9; seq 8k, largest
-    batch that fits (4) 90.7/76.0; seq 16k, batch 1 71.2/62.0; seq 16k, largest batch that fits (2) 94.0/78.2; seq 32k, batch
-    1 90.0/73.1; seq 32k, largest batch that fits (1) 90.0/73.1. Step-1 gradient norm, the base''s median and range and the
+    GiB, base/head: seq 1k, batch 1 61.0/74.9; seq 1k, largest batch that fits (32) 165.9/151.6; seq 2k, batch 1 64.4/92.3;
+    seq 2k, largest batch that fits (16) 165.9/151.6; seq 4k, batch 1 71.2/126.3; seq 4k, largest batch that fits (8) 165.9/151.6;
+    seq 8k, batch 1 84.7/142.6; seq 8k, largest batch that fits (4) 165.9/151.6; seq 16k, batch 1 111.8/143.3; seq 16k, largest
+    batch that fits (2) 165.9/151.6; seq 32k, batch 1 165.9/151.6; seq 32k, largest batch that fits (1) 165.9/151.6. Median
+    seconds from launch to the end of step 1, base/head: seq 1k, batch 1 52.1/51.3; seq 1k, largest batch that fits (32) 67.6/62.4;
+    seq 2k, batch 1 56.9/54.2; seq 2k, largest batch that fits (16) 64.6/56.0; seq 4k, batch 1 55.7/53.2; seq 4k, largest
+    batch that fits (8) 70.8/59.6; seq 8k, batch 1 57.7/53.7; seq 8k, largest batch that fits (4) 68.4/59.1; seq 16k, batch
+    1 64.2/57.6; seq 16k, largest batch that fits (2) 66.1/61.1; seq 32k, batch 1 69.2/67.7; seq 32k, largest batch that fits
+    (1) 69.2/67.7. Median seconds from launch to the start of the measured window, base/head: seq 1k, batch 1 54.3/52.5; seq
+    1k, largest batch that fits (32) 99.1/81.3; seq 2k, batch 1 59.3/55.5; seq 2k, largest batch that fits (16) 96.4/75.3;
+    seq 4k, batch 1 59.7/55.2; seq 4k, largest batch that fits (8) 102.9/79.1; seq 8k, batch 1 65.6/58.1; seq 8k, largest
+    batch that fits (4) 100.3/78.8; seq 16k, batch 1 79.8/67.3; seq 16k, largest batch that fits (2) 98.4/81.3; seq 32k, batch
+    1 103.1/88.8; seq 32k, largest batch that fits (1) 103.1/88.8. Step-1 gradient norm, the base''s median and range and the
     head''s median, printed and not judged: seq 1k, batch 1 2.3 (2.3 to 2.3)/2.3; seq 1k, largest batch that fits (32) 1.0
     (1.0 to 1.0)/1.0; seq 2k, batch 1 1.9 (1.9 to 1.9)/1.9; seq 2k, largest batch that fits (16) 1.5 (1.5 to 1.5)/0.9; seq
     4k, batch 1 1.2 (1.2 to 1.2)/1.2; seq 4k, largest batch that fits (8) 0.9 (0.9 to 0.9)/0.9; seq 8k, batch 1 0.9 (0.9 to
@@ -106,41 +106,41 @@ result:
     seq 32k, batch 1 728/728, as the first base repeat; seq 32k, largest batch that fits (1) 728/728, as the first base repeat.'
   points:
   - label: seq 1k, batch 1
-    baseline: 1842.4
-    value: 2081.1
+    baseline: 1822.4
+    value: 3857.2
   - label: seq 1k, largest batch that fits (32)
-    baseline: 4043.6
-    value: 6658.2
+    baseline: 4100.2
+    value: 6914.9
   - label: seq 2k, batch 1
-    baseline: 3681.7
-    value: 4557.2
+    baseline: 3521.0
+    value: 7240.8
   - label: seq 2k, largest batch that fits (16)
-    baseline: 4065.7
-    value: 6580.4
+    baseline: 4103.1
+    value: 6832.2
   - label: seq 4k, batch 1
-    baseline: 3906.0
-    value: 5659.5
+    baseline: 3943.6
+    value: 8323.7
   - label: seq 4k, largest batch that fits (8)
-    baseline: 3921.2
-    value: 6463.8
+    baseline: 4064.5
+    value: 6727.4
   - label: seq 8k, batch 1
-    baseline: 4027.0
-    value: 5964.1
+    baseline: 4112.5
+    value: 7456.2
   - label: seq 8k, largest batch that fits (4)
-    baseline: 4176.0
-    value: 6365.9
+    baseline: 4203.9
+    value: 6607.9
   - label: seq 16k, batch 1
-    baseline: 4108.2
-    value: 6083.4
+    baseline: 4147.6
+    value: 6750.2
   - label: seq 16k, largest batch that fits (2)
-    baseline: 4143.9
-    value: 6230.8
+    baseline: 4163.4
+    value: 6489.1
   - label: seq 32k, batch 1
-    baseline: 4009.1
-    value: 5968.7
+    baseline: 4022.6
+    value: 6215.0
   - label: seq 32k, largest batch that fits (1)
-    baseline: 4009.1
-    value: 5968.7
+    baseline: 4022.6
+    value: 6215.0
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -181,7 +181,7 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: "Modal (CPU dataset/model staging and 1x NVIDIA B200 profiling, 47-test parity verification, and the 98-launch official 12-point compare.py sweep on Modal Volume v2)."          # which partner platforms you used, and for what
+  used: "Modal (CPU dataset/model staging and 1x NVIDIA B200 profiling, 60-test parity verification, and the 98-launch official 12-point compare.py sweep on Modal Volume v2)."          # which partner platforms you used, and for what
   url: ""           # where to look at what you built, for example a demo
   video: ""
 
@@ -216,10 +216,10 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: ["projects/flashmuse/artifacts/muse-glimmer-30b-sft-lora-1gpu_result.json", "projects/flashmuse/artifacts/muse-glimmer-30b-sft-lora-1gpu_report.txt", "projects/flashmuse/artifacts/baseline_profile.json", "projects/flashmuse/artifacts/patched_v2_profile.json", "projects/flashmuse/artifacts/env_info.json", "projects/flashmuse/artifacts/lovable_summary.json"]       # paths with logs, traces or profiles
+artifacts: ["projects/flashmuse/artifacts/muse-glimmer-30b-sft-lora-1gpu-v3_result.json", "projects/flashmuse/artifacts/muse-glimmer-30b-sft-lora-1gpu-v3_report.txt", "projects/flashmuse/artifacts/baseline_profile.json", "projects/flashmuse/artifacts/patched_v2_profile.json", "projects/flashmuse/artifacts/patched_v3_profile.json", "projects/flashmuse/artifacts/env_info.json", "projects/flashmuse/artifacts/lovable_summary.json"]       # paths with logs, traces or profiles
 agents: [{name: "Antigravity", model: "gemini-3-pro"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "Six optimization pillars toggled via HALO_MUSE_GLIMMER_OPT and HALO_MUSE_OPT_{HEAD,NORM,GLU,ATTN,LORA}. Peak allocated VRAM drops by 74.3 GiB (-44.8%, from 165.9 GiB to 91.6 GiB) across all 32,768-token points. Verified with 47 passing unit/support tests (0 failed, 7 cp2/tp2 gloo tests deselected due to Modal container port range) and identical 728/728 stepped LoRA parameters."           # free form: anything else the judges should know
-limitations: "Measured on 1x NVIDIA B200 for single-GPU LoRA SFT (muse-glimmer-30b-sft-lora-1gpu). fused_linear_softcap_cross_entropy activates only when lm_head is frozen without bias in bf16/fp32 (otherwise falling back to chunked_head_logprobs), and fast_lora_linear targets frozen-base single-adapter plain peft.tuners.lora.Linear layers without DoRA or bias. Vision tower forwards, full-parameter FSDP2, and multi-GPU TP/CP/PP were not GPU-benchmarked."     # free form: where it does not help, what it costs, what you did not test
+notes: "Optimization pillars toggled via HALO_MUSE_GLIMMER_OPT and HALO_MUSE_OPT_{HEAD,NORM,GLU,ATTN,LORA,FUSE_QKV_GATE,FUSE_GATE_UP,SAC} (plus HALO_MUSE_SAC_RESERVE_MIB and opt-in HALO_MUSE_OPT_DROPOUT_LORA). Peak allocated VRAM drops from 165.9 GiB to 151.6 GiB (-14.3 GiB) across all 32,768-token points as memory-budgeted SAC converts v2 headroom into speed, reaching 8,323.7 tok/s at 4k×1 (2.111x) and 6,574.0 tok/s geometric mean (+75.18%). Verified with 60 passing unit/support tests on Modal B200 (0 failed, 7 cp2/tp2 gloo tests deselected due to Modal container port range) and identical 728/728 stepped LoRA parameters."           # free form: anything else the judges should know
+limitations: "Measured on 1x NVIDIA B200 for single-GPU LoRA SFT (muse-glimmer-30b-sft-lora-1gpu). fused_linear_softcap_cross_entropy activates when lm_head is frozen without bias in bf16/fp32 (falling back to chunked_head_logprobs otherwise); _FastLoRALinear and packed zero-VRAM QKV+Gate/Gate+Up fusion target frozen-base single-adapter plain peft.tuners.lora.Linear layers without DoRA or bias; and memory-budgeted SAC prioritizes keeping full_attention layers uncheckpointed at seq >= 4096 within a GPU reserve budget. Vision tower forwards, full-parameter FSDP2, and multi-GPU TP/CP/PP were not GPU-benchmarked."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
