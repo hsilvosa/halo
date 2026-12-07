@@ -102,44 +102,59 @@ def render_writeup_html(md_text: str) -> str:
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>LiveClaim — Technical Writeup</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
     :root {{
-      --bg: #F6F4EF; --surface: #FFFFFF; --surface-soft: #FAF9F6; --border: #E5E2DA;
-      --ink: #141518; --ink-2: #525660; --ink-3: #838690; --link: #1D4ED8;
-      --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
-      --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --bg: #FFFFFF; --sub: #F4F4F5; --line: #09090B; --line-soft: #D4D4D8;
+      --ink: #09090B; --ink-2: #3F3F46; --ink-3: #71717A; --accent: #E11D48;
+      --sans: "Inter", "Helvetica Neue", Arial, sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }}
-    * {{ box-sizing: border-box; }}
+    * {{ box-sizing: border-box; border-radius: 0 !important; }}
     body {{ margin: 0; font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.65; }}
-    header {{ background: var(--surface); border-bottom: 1px solid var(--border); }}
-    .hdr {{ max-width: 960px; margin: 0 auto; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }}
-    .brand {{ font-family: var(--serif); font-size: 19px; font-weight: 700; text-decoration: none; color: var(--ink); }}
-    .nav-btn {{ text-decoration: none; font-size: 13px; font-weight: 600; color: var(--ink); background: var(--surface-soft); border: 1px solid var(--border); padding: 6px 12px; border-radius: 7px; }}
-    .nav-btn:hover {{ background: #EFECE5; }}
-    article {{ max-width: 960px; margin: 26px auto 48px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 30px 34px; box-shadow: 0 1px 3px rgba(20, 21, 24, 0.04); }}
-    @media (max-width: 720px) {{ article {{ margin: 14px; padding: 20px; }} }}
-    h1 {{ font-family: var(--serif); font-size: 26px; line-height: 1.25; margin: 0 0 16px; }}
-    h2 {{ font-family: var(--serif); font-size: 20px; margin: 28px 0 10px; padding-top: 14px; border-top: 1px solid var(--border); }}
-    h3 {{ font-family: var(--serif); font-size: 16.5px; margin: 20px 0 8px; color: var(--ink); }}
+    .swiss-bar {{ display: grid; grid-template-columns: 1fr auto; border-bottom: 2px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 20; }}
+    .swiss-brand {{ padding: 14px 24px; display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }}
+    .swiss-sq {{ width: 16px; height: 16px; background: var(--accent); flex-shrink: 0; }}
+    .swiss-brand strong {{ font-size: 18px; font-weight: 900; letter-spacing: -0.04em; text-transform: uppercase; }}
+    .swiss-brand span {{ font-family: var(--mono); font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.08em; margin-left: 8px; }}
+    .nav-tabs {{ display: flex; align-items: stretch; }}
+    .nav-btn {{ border-left: 1px solid var(--line); text-decoration: none; font-family: var(--mono); font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--ink); background: var(--bg); padding: 0 18px; display: inline-flex; align-items: center; }}
+    .nav-btn:hover {{ background: var(--ink); color: #fff; }}
+    .nav-btn.active {{ background: var(--accent); color: #fff; border-left-color: var(--line); }}
+    article {{ max-width: 980px; margin: 0 auto; padding: 36px 28px 64px; border-left: 1px solid var(--line-soft); border-right: 1px solid var(--line-soft); }}
+    @media (max-width: 720px) {{ article {{ padding: 20px 16px 48px; border: 0; }} .swiss-brand span {{ display: none; }} }}
+    h1 {{ font-size: 32px; font-weight: 900; letter-spacing: -0.035em; line-height: 1.15; margin: 0 0 18px; padding-bottom: 14px; border-bottom: 2px solid var(--line); }}
+    h2 {{ font-size: 20px; font-weight: 800; letter-spacing: -0.02em; text-transform: uppercase; margin: 34px 0 12px; padding-top: 16px; border-top: 2px solid var(--line); }}
+    h3 {{ font-family: var(--mono); font-size: 13.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin: 24px 0 8px; color: var(--ink); }}
     p, li {{ font-size: 14.5px; color: var(--ink-2); }}
+    ul, ol {{ padding-left: 20px; }}
+    li {{ margin-bottom: 4px; }}
     strong {{ color: var(--ink); }}
-    a {{ color: var(--link); }}
-    code {{ font-family: var(--mono); font-size: 12.5px; background: var(--surface-soft); border: 1px solid var(--border); padding: 1px 5px; border-radius: 4px; color: var(--ink); }}
-    pre {{ background: #181A1F; color: #E5E7EB; padding: 14px 16px; border-radius: 9px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; }}
+    a {{ color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }}
+    a:hover {{ color: var(--accent); }}
+    code {{ font-family: var(--mono); font-size: 12px; background: var(--sub); border: 1px solid var(--line-soft); padding: 1px 5px; color: var(--ink); }}
+    pre {{ background: #09090B; color: #F4F4F5; padding: 14px 16px; overflow-x: auto; font-size: 12px; line-height: 1.5; border: 2px solid var(--line); }}
     pre code {{ background: transparent; border: 0; color: inherit; padding: 0; }}
-    .table-wrap {{ overflow-x: auto; margin: 14px 0; }}
-    table {{ width: 100%; border-collapse: collapse; font-size: 13px; }}
-    th, td {{ text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }}
-    th {{ background: var(--surface-soft); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-3); }}
+    .table-wrap {{ overflow-x: auto; margin: 16px 0; border-top: 2px solid var(--line); border-bottom: 2px solid var(--line); }}
+    table {{ width: 100%; border-collapse: collapse; font-size: 12.5px; }}
+    th, td {{ text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }}
+    th {{ background: var(--sub); font-family: var(--mono); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink); border-bottom: 2px solid var(--line); }}
   </style>
 </head>
 <body>
-  <header>
-    <div class="hdr">
-      <a class="brand" href="./">LiveClaim · Technical Writeup</a>
-      <a class="nav-btn" href="./">← Interactive Broadcast Demo</a>
-    </div>
+  <header class="swiss-bar">
+    <a class="swiss-brand" href="./">
+      <span class="swiss-sq"></span>
+      <strong>LiveClaim</strong>
+      <span>Technical Writeup</span>
+    </a>
+    <nav class="nav-tabs">
+      <a class="nav-btn" href="./">← Demo</a>
+      <a class="nav-btn" href="./?view=telemetry">Telemetry</a>
+      <span class="nav-btn active">Writeup</span>
+    </nav>
   </header>
   <article>
     {chr(10).join(out)}

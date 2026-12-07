@@ -1516,16 +1516,25 @@
       });
     };
 
-    // Load video trace (supports both live server and standalone Space/static folder)
-    fetch("/api/video-trace")
-      .then(function (r) { if (!r.ok) throw new Error("no api"); return r.json(); })
+    // Load video trace (supports both live server and standalone Space/Lovable SPA hosting)
+    function fetchJsonStrict(url) {
+      return fetch(url).then(function (r) {
+        const ct = (r.headers && r.headers.get("content-type")) || "";
+        if (!r.ok || (ct && ct.indexOf("html") !== -1)) throw new Error("not json");
+        return r.json();
+      });
+    }
+    fetchJsonStrict("/api/video-trace")
       .then(function (d) { if (d && d.clips) initBundle(d); else throw new Error("empty"); })
       .catch(function () {
-        return fetch("./video_demo_trace.json")
-          .then(function (r) { if (!r.ok) throw new Error("no local"); return r.json(); })
-          .then(initBundle)
+        return fetchJsonStrict("./video_demo_trace.json")
+          .then(function (d) { if (d && d.clips) initBundle(d); else throw new Error("empty"); })
           .catch(function () {
-            return fetch("../../artifacts/video_demo_trace.json").then(function (r) { return r.json(); }).then(initBundle).catch(function () {});
+            return fetchJsonStrict("/video_demo_trace.json")
+              .then(function (d) { if (d && d.clips) initBundle(d); else throw new Error("empty"); })
+              .catch(function () {
+                return fetchJsonStrict("../../artifacts/video_demo_trace.json").then(initBundle).catch(function () {});
+              });
           });
       });
 

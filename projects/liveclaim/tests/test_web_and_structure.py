@@ -11,7 +11,7 @@ from projects.liveclaim.core import schema as core_schema
 from projects.liveclaim.core import verifier as core_verifier
 from projects.liveclaim.streaming.config import WEB_DIR
 from projects.liveclaim.streaming.server import _safe_child
-from projects.liveclaim.tools import sync_space
+from projects.liveclaim.tools import export_lovable, sync_space
 
 EXPECTED_SLUGS = [
     "01-broadsheet",
@@ -112,3 +112,30 @@ def test_safe_child_blocks_traversal(tmp_path: Path) -> None:
     assert _safe_child(base, "../../.env") is None
     assert _safe_child(base, "%2e%2e/%2e%2e/.env") is None
     assert _safe_child(base, "..\\..\\secret.env") is None
+
+
+def test_export_lovable_generates_valid_project_and_zip(tmp_path: Path) -> None:
+    import hashlib
+    import zipfile
+
+    out_dir = tmp_path / "lovable"
+    zip_path = tmp_path / "lovable.zip"
+    info = export_lovable.export_lovable_project(out_dir, theme="03-swiss-grid", zip_path=zip_path)
+
+    expected_sha = hashlib.sha256(sync_space.ARTIFACTS_TRACE.read_bytes()).hexdigest()
+    assert info["trace_sha256"] == expected_sha
+    assert (out_dir / "package.json").is_file()
+    assert (out_dir / "vite.config.ts").is_file()
+    assert (out_dir / "index.html").is_file()
+    assert (out_dir / "src" / "App.tsx").is_file()
+    assert (out_dir / "public" / "video_demo_trace.json").is_file()
+    assert (out_dir / "public" / "writeup.html").is_file()
+    assert "swiss-bar" in (out_dir / "public" / "writeup.html").read_text(encoding="utf-8")
+    assert zip_path.is_file() and zip_path.stat().st_size > 20_000
+    with zipfile.ZipFile(zip_path) as zf:
+        names = set(zf.namelist())
+        assert "package.json" in names
+        assert "public/video_demo_trace.json" in names
+        assert "public/writeup.html" in names
+        assert not any(n.startswith("node_modules/") for n in names)
+
