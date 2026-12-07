@@ -26,17 +26,85 @@ function esc(s) {
     .replaceAll('"', "&quot;");
 }
 
+function switchView(v, updateHash = true) {
+  const valid = ["demo", "judges", "writeup"].includes(v) ? v : "demo";
+  document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === valid));
+  document.getElementById("view-demo").classList.toggle("hidden", valid !== "demo");
+  document.getElementById("view-judges").classList.toggle("hidden", valid !== "judges");
+  const wu = document.getElementById("view-writeup");
+  if (wu) wu.classList.toggle("hidden", valid !== "writeup");
+  const prog = document.getElementById("reading-progress");
+  if (prog) prog.classList.toggle("hidden", valid !== "writeup");
+  if (valid === "judges") renderJudgeView();
+  if (valid === "writeup") updateReadingProgress();
+  if (updateHash) {
+    const hashMap = { demo: "#demo", judges: "#benchmarks", writeup: "#writeup" };
+    try { history.replaceState(null, "", hashMap[valid]); } catch {}
+  }
+}
+
+function updateReadingProgress() {
+  const fill = document.getElementById("reading-progress-fill");
+  const wu = document.getElementById("view-writeup");
+  if (!fill || !wu || wu.classList.contains("hidden")) return;
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  const pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
+  fill.style.width = `${pct.toFixed(1)}%`;
+}
+
 function setupViewSwitch() {
   document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      const v = btn.dataset.view;
-      document.getElementById("view-demo").classList.toggle("hidden", v !== "demo");
-      document.getElementById("view-judges").classList.toggle("hidden", v !== "judges");
-      if (v === "judges") renderJudgeView();
+      switchView(btn.dataset.view);
+      window.scrollTo({ top: 0, behavior: "instant" });
     });
   });
+
+  document.querySelectorAll("[data-jump-view]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      switchView(btn.dataset.jumpView);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+
+  document.querySelectorAll(".code-copy-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const target = document.getElementById(btn.dataset.copyTarget);
+      if (!target) return;
+      try {
+        await navigator.clipboard.writeText(target.textContent);
+        const orig = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = orig; }, 1600);
+      } catch {}
+    });
+  });
+
+  window.addEventListener("scroll", updateReadingProgress, { passive: true });
+
+  const tocLinks = Array.from(document.querySelectorAll(".wu-toc [data-toc-link]"));
+  const tocSecs = tocLinks
+    .map((a) => ({ el: document.getElementById(a.dataset.tocLink), a }))
+    .filter((x) => x.el);
+  if ("IntersectionObserver" in window && tocSecs.length) {
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            tocLinks.forEach((l) => l.classList.remove("active"));
+            const m = tocSecs.find((s) => s.el === e.target);
+            if (m) m.a.classList.add("active");
+          }
+        });
+      },
+      { rootMargin: "-12% 0px -72% 0px" }
+    );
+    tocSecs.forEach((s) => obs.observe(s.el));
+  }
+
+  const h = window.location.hash.toLowerCase();
+  if (h === "#benchmarks" || h === "#judges") switchView("judges", false);
+  else if (h === "#writeup") switchView("writeup", false);
 }
 
 /* ==================== CUSTOM SVG GAME BOARDS ==================== */
