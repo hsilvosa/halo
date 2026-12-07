@@ -12,10 +12,11 @@ update this file in the same commit as the manifest, and state no number here th
 - Best-use tracks: modal
 - Team lead: @hsilvosa
 - Branch of the public fork that holds the final code: opt-meta-muse-glimmer
+- Writeup: https://halo-flash-performance-atlas.lovable.app/
 
 ## What changed and why
 
-We implemented seven targeted optimizations for `meta-models/Muse-Glimmer-30B` SFT in [halo/kernels/muse_glimmer_kernels.py](halo/kernels/muse_glimmer_kernels.py) and [halo/models/families/muse_glimmer.py](halo/models/families/muse_glimmer.py), wired cleanly via [halo/model_loading/model_preparation.py](halo/model_loading/model_preparation.py) and [halo/trainers/sft.py](halo/trainers/sft.py) (with `HALO_MUSE_GLIMMER_OPT` and per-pillar flags):
+We implemented seven targeted optimizations for `meta-models/Muse-Glimmer-30B` SFT in [halo/kernels/muse_glimmer_kernels.py](halo/kernels/muse_glimmer_kernels.py) and [halo/models/families/muse_glimmer.py](halo/models/families/muse_glimmer.py), wired cleanly via [halo/model_loading/model_preparation.py](halo/model_loading/model_preparation.py) and [halo/trainers/sft.py](halo/trainers/sft.py) (with `HALO_MUSE_GLIMMER_OPT` and `HALO_MUSE_OPT_{HEAD,NORM,GLU,ATTN,LORA,FUSED_PROJ,DROPOUT_LORA,SAC}`):
 1. **Active-token fused BF16 linear + logit scaling + tanh softcap + cross-entropy (`_FusedLinearSoftcapCE`):** skips `-100` prompt/padding rows during training (`skip_logits=True`), avoids materializing the `[B, T, 202048]` logit tensor (~49 GiB peak saved at 32k tokens), and executes chunked BF16 GEMMs with an in-place 2-pass online-softmax Triton kernel (`tl.extra.cuda.libdevice.tanh`).
 2. **Fused sandwich centered `(1 + w)` RMSNorm + residual add:** custom Triton kernel (`_FusedSandwichCenteredRMSNorm`) fusing the residual add and next centered `(1 + w)` RMSNorm across `residual -> post_attention_layernorm` / `pre_feedforward_layernorm` and `mlp -> post_feedforward_layernorm`, skipping `dw` computation when weights are frozen under LoRA.
 3. **Fused QK weightless RMSNorm + `qk_scale_factor` + RoPE + layout transpose:** single joint Q+K Triton kernel replacing multiple tiny elementwise and transpose launches across all 52 layers.
@@ -27,7 +28,7 @@ We implemented seven targeted optimizations for `meta-models/Muse-Glimmer-30B` S
 ## Result
 
 - Metric (`tokens per second per GPU, geometric mean over the reference row's points`, unit `tokens/s/GPU`, `1x NVIDIA B200`, `seed: 42`, `repeats: 3`, `steps: 25`, dataset `HuggingFaceH4/ultrachat_200k` `train_sft`, base commit `f08583f65e4bb927f0f3d61d6d16daaa01ef7824`): **baseline `3752.6` -> FlashMuse `6574.0` (`1.7518x`, `+75.18%` geometric mean)**, all 11 distinct points outside noise, all accuracy/integrity checks passing (`finite_loss`, `batch_digests`, `order`, `data`, `step1_loss`, `loss_band`, `loss_mean`, `728/728` stepped LoRA parameters).
-- Peak allocated VRAM across all `32,768`-token configurations (`1k×32`, `2k×16`, `4k×8`, `8k×4`, `16k×2`, `32k×1`): **`165.9 GiB -> 151.6 GiB` (`-14.3 GiB`)** after converting v2 VRAM headroom (`91.6 GiB`) into uncheckpointed SAC layers.
+- Peak allocated VRAM across all `32,768`-token configurations (`1k×32`, `2k×16`, `4k×8`, `8k×4`, `16k×2`, `32k×1`): **`165.9 GiB -> 151.6 GiB` (`-14.3 GiB`)** after converting freed VRAM headroom into uncheckpointed SAC layers.
 
 | Point | Base (tok/s/GPU) | FlashMuse (tok/s/GPU) | Speedup | Peak VRAM (base -> head) |
 | --- | ---: | ---: | ---: | ---: |

@@ -80,7 +80,7 @@
     {
       "id": 5,
       "name": "Zero-VRAM packed QKV+Gate & Gate+Up + Halo GluCombine.silu.packed",
-      "flag": "HALO_MUSE_OPT_FUSE_QKV_GATE / HALO_MUSE_OPT_FUSE_GATE_UP / HALO_MUSE_OPT_GLU",
+      "flag": "HALO_MUSE_OPT_FUSED_PROJ / HALO_MUSE_OPT_GLU",
       "file": "halo/models/families/muse_glimmer.py"
     },
     {

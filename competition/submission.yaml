@@ -182,7 +182,7 @@ finetune:
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
   used: "Modal (CPU dataset/model staging and 1x NVIDIA B200 profiling, 60-test parity verification, and the 98-launch official 12-point compare.py sweep on Modal Volume v2)."          # which partner platforms you used, and for what
-  url: ""           # where to look at what you built, for example a demo
+  url: "https://halo-flash-performance-atlas.lovable.app/"           # where to look at what you built, for example a demo
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
@@ -211,14 +211,14 @@ final_review: false
 #      for example trajectories.tar.gz.
 trajectories: []
 builds_on: ["Halo fused SwiGLU kernel (halo/kernels/fused_glu.py) and chunked head logprobs fallback (halo/kernels/head_logprobs.py)"]       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "https://halo-flash-performance-atlas.lovable.app/"         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
 artifacts: ["projects/flashmuse/artifacts/muse-glimmer-30b-sft-lora-1gpu-v3_result.json", "projects/flashmuse/artifacts/muse-glimmer-30b-sft-lora-1gpu-v3_report.txt", "projects/flashmuse/artifacts/baseline_profile.json", "projects/flashmuse/artifacts/patched_v2_profile.json", "projects/flashmuse/artifacts/patched_v3_profile.json", "projects/flashmuse/artifacts/env_info.json", "projects/flashmuse/artifacts/lovable_summary.json"]       # paths with logs, traces or profiles
 agents: [{name: "Antigravity", model: "gemini-3-pro"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "Optimization pillars toggled via HALO_MUSE_GLIMMER_OPT and HALO_MUSE_OPT_{HEAD,NORM,GLU,ATTN,LORA,FUSE_QKV_GATE,FUSE_GATE_UP,SAC} (plus HALO_MUSE_SAC_RESERVE_MIB and opt-in HALO_MUSE_OPT_DROPOUT_LORA). Peak allocated VRAM drops from 165.9 GiB to 151.6 GiB (-14.3 GiB) across all 32,768-token points as memory-budgeted SAC converts v2 headroom into speed, reaching 8,323.7 tok/s at 4k×1 (2.111x) and 6,574.0 tok/s geometric mean (+75.18%). Verified with 60 passing unit/support tests on Modal B200 (0 failed, 7 cp2/tp2 gloo tests deselected due to Modal container port range) and identical 728/728 stepped LoRA parameters."           # free form: anything else the judges should know
+notes: "Optimization pillars toggled via HALO_MUSE_GLIMMER_OPT and HALO_MUSE_OPT_{HEAD,NORM,GLU,ATTN,LORA,FUSED_PROJ,DROPOUT_LORA,SAC}. Peak allocated VRAM drops from 165.9 GiB to 151.6 GiB (-14.3 GiB) across all 32,768-token points as memory-budgeted SAC converts freed VRAM headroom into speed, reaching 8,323.7 tok/s at 4k×1 (2.111x) and 6,574.0 tok/s geometric mean (+75.18%). Verified with 60 passing unit/support tests on Modal B200 (0 failed, 7 cp2/tp2 gloo tests deselected due to Modal container port range) and identical 728/728 stepped LoRA parameters."           # free form: anything else the judges should know
 limitations: "Measured on 1x NVIDIA B200 for single-GPU LoRA SFT (muse-glimmer-30b-sft-lora-1gpu). fused_linear_softcap_cross_entropy activates when lm_head is frozen without bias in bf16/fp32 (falling back to chunked_head_logprobs otherwise); _FastLoRALinear and packed zero-VRAM QKV+Gate/Gate+Up fusion target frozen-base single-adapter plain peft.tuners.lora.Linear layers without DoRA or bias; and memory-budgeted SAC prioritizes keeping full_attention layers uncheckpointed at seq >= 4096 within a GPU reserve budget. Vision tower forwards, full-parameter FSDP2, and multi-GPU TP/CP/PP were not GPU-benchmarked."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
