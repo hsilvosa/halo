@@ -141,24 +141,38 @@ Repository: `https://github.com/hsilvosa/halo` (branch `work`, under `projects/a
 
 
 def main() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Upload Model & Dataset Card README.md to HuggingFace Hub.")
+    parser.add_argument(
+        "--allow-public",
+        action="store_true",
+        help="Allow uploading cards to public HuggingFace repositories (Phase 4 release only).",
+    )
+    args = parser.parse_args()
+
     load_dotenv()
     tok = os.environ["HF_TOKEN"].strip()
     api = HfApi(token=tok)
     rep = json.loads(REPORT_PATH.read_text(encoding="utf-8"))
     ep = json.loads(ENTRY_PATH.read_text(encoding="utf-8")) if ENTRY_PATH.exists() else {}
 
-    ds_card = build_dataset_card(rep)
-    api.upload_file(
-        path_or_fileobj=ds_card.encode("utf-8"),
-        path_in_repo="README.md",
-        repo_id=DATASET_REPO,
-        repo_type="dataset",
-    )
-    print(f"Uploaded private Dataset Card -> {DATASET_REPO}/README.md", flush=True)
+    ds_info = api.repo_info(DATASET_REPO, repo_type="dataset")
+    if ds_info.private or args.allow_public:
+        ds_card = build_dataset_card(rep)
+        api.upload_file(
+            path_or_fileobj=ds_card.encode("utf-8"),
+            path_in_repo="README.md",
+            repo_id=DATASET_REPO,
+            repo_type="dataset",
+        )
+        print(f"Uploaded Dataset Card -> {DATASET_REPO}/README.md (private={ds_info.private})", flush=True)
+    else:
+        print(f"SKIP Dataset Card because {DATASET_REPO} is public (pass --allow-public to override).", flush=True)
 
     try:
         info = api.repo_info(MODEL_REPO, repo_type="model")
-        if info.private:
+        if info.private or args.allow_public:
             mc = build_model_card(rep, ep)
             api.upload_file(
                 path_or_fileobj=mc.encode("utf-8"),
@@ -166,9 +180,9 @@ def main() -> None:
                 repo_id=MODEL_REPO,
                 repo_type="model",
             )
-            print(f"Uploaded private Model Card -> {MODEL_REPO}/README.md", flush=True)
+            print(f"Uploaded Model Card -> {MODEL_REPO}/README.md (private={info.private})", flush=True)
         else:
-            print(f"SKIP Model Card because {MODEL_REPO} is not private!", flush=True)
+            print(f"SKIP Model Card because {MODEL_REPO} is public (pass --allow-public to override).", flush=True)
     except Exception as exc:
         print(f"Model repo check/upload note: {type(exc).__name__}: {exc}", flush=True)
 
