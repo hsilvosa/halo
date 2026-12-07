@@ -20,6 +20,9 @@ tags:
 
 `LiveClaim Gemma-4 26B-A4B` is a post-trained variant of [`google/gemma-4-26B-A4B-it`](https://huggingface.co/google/gemma-4-26B-A4B-it) trained with **Halo 1.3.0** (`SFT` + on-policy verifier-scored `SMPO` under `EP=2` on `2x H200`) for low-latency spoken claim triage and multi-source byte-exact fact verification during live interviews, debates, podcasts, and earnings calls.
 
+- **Interactive broadcast demo (Lovable):** [https://liveclaim-demo.lovable.app/](https://liveclaim-demo.lovable.app/)
+- **Technical writeup:** [https://liveclaim-demo.lovable.app/writeup.html](https://liveclaim-demo.lovable.app/writeup.html)
+
 ## Task Modes
 
 1. **`live_triage`**: Classifies a live transcript turn with rolling speaker context as `"CHECK"` or `"SKIP"` (`opinion`, `banter_or_greeting`, `question_only`, `future_prediction`, `vague_uncheckable`), extracts verbatim `speaker_quote` substrings from the target turn, resolves pronouns into standalone `atomic_claim` strings, and generates 1–3 concise web queries.

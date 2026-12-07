@@ -2,6 +2,8 @@
 
 Real-time spoken claim triage and byte-exact multi-source fact verification built on **`google/gemma-4-26B-A4B-it`** post-trained with **Halo 1.3.0** (`Stage-1 SFT` + `Stage-2 On-Policy SMPO` under `EP=2`).
 
+- **Live interactive demo (Lovable, public):** [https://liveclaim-demo.lovable.app/](https://liveclaim-demo.lovable.app/)
+- **Technical writeup (Lovable, public):** [https://liveclaim-demo.lovable.app/writeup.html](https://liveclaim-demo.lovable.app/writeup.html)
 - **Canonical 3-seed pass rate (`hsilvosa/liveclaim-v1`, `n=341`):** `0.747801` → **`0.899316`** (`+15.15 pts`)
 - **General retention:** `GSM8K 0.9567`, `Format-IF 1.000`, `0/341` markdown fences
 - **White Circle audit:** `150/150` clean (`flagged=false`)
@@ -29,7 +31,7 @@ projects/liveclaim/
 ├── modal_jobs/            # Remote H200 / CPU Modal jobs (SFT, SMPO, eval, replay, HF push)
 ├── data_pipeline/         # Corpus collection, cleaning & multi-source conflict mining
 ├── configs/               # Halo YAML training recipes & Gemma-4 non-thinking chat template
-├── tools/                 # Operational helpers (`smoke_apis.py`, `sync_space.py`)
+├── tools/                 # Operational helpers (`smoke_apis.py`, `sync_space.py`, `export_lovable.py`)
 ├── web/                   # Modular frontend core (`liveclaim-core.js`), gallery & 10 themes
 │   ├── gallery.html
 │   ├── liveclaim-core.js

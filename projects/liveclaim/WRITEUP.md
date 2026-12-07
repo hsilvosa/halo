@@ -2,8 +2,10 @@
 
 - **Team lead**: `@hsilvosa`
 - **Track**: `ft-gemma` (`google/gemma-4-26B-A4B-it`)
-- **Partner tracks**: `firecrawl`, `white-circle`, `modal`
+- **Partner tracks**: `firecrawl`, `white-circle`, `modal`, `lovable`
 - **Branch**: `ft-gemma-live-factcheck`
+- **Live demo (public, no login)**: [https://liveclaim-demo.lovable.app/](https://liveclaim-demo.lovable.app/)
+- **Technical writeup**: [https://liveclaim-demo.lovable.app/writeup.html](https://liveclaim-demo.lovable.app/writeup.html)
 
 ## What changed and why
 
@@ -85,7 +87,7 @@ Streamed `37` timestamped turns sampled across three real embeddable YouTube bro
 - **Clip 2 — US Presidential Debate: Economy, Crime & Foreign Policy (`abc_debate_balanced_2024`, `4dOgWZsDB6Q`, `05:05–75:51`):** `14` sampled turns covering both candidates (`2` `SKIP`, `12` `CHECK`), `25` verifications (`7` `REFUTED` — `5` Trump / `2` Harris, `1` `CONFLICTING`, `13` `SUPPORTED`, `4` `UNVERIFIABLE`; citing `defense.gov`, `congress.gov`, `bls.gov`, `sec.gov`, `brookings.edu`, `reuters.com`, `apnews.com`, `bbc.com`, `pbs.org`, `npr.org`, `wsj.com`, `cnbc.com`, `washingtonpost.com`), `22/25` byte-exact, `25/25` White Circle clean.
 - **Clip 3 — FOMC Press Conference: Chair Powell (`fomc_powell_2025_03_19`, `zmfyoadWHME`, `00:12–03:39`):** `11` consecutive opening-briefing turns (`2` `SKIP`, `9` `CHECK`), `17` verifications (`1` `CONFLICTING`, `11` `SUPPORTED`, `5` `UNVERIFIABLE`; citing `federalreserve.gov`, `bea.gov`, `bls.gov`, `fred.stlouisfed.org`, `stlouisfed.org`, `congress.gov`, `oecd.org`, `brookings.edu`, `pbs.org`, `reuters.com`, `cnbc.com`, `wsj.com`), `16/17` byte-exact, `17/17` White Circle clean.
 - **Combined 3-clip real run:** `37` turns, `31` `CHECK` turns, `66` verifications (`49` verifiable cards shown in the editorial UI plus `17` abstentions logged in JSON; **`12` `REFUTED`**, **`3` `CONFLICTING`**, **`59/66` deterministic byte-exact**, **`66/66` White Circle clean**, `0` duplicate root domains), mean triage `1,567.74 ms`, mean verify `2,001.79 ms`, mean retrieval `36,868.48 ms`.
-- Editorial playback UI (`projects/liveclaim/demo_ui.html`, plus zero-GPU static bundle `projects/liveclaim/space/`) clearly labels itself as a recorded trace of sampled turns while live deployment runs continuously via Whisper, maps claim markers proportionally to real broadcast timestamps with minimal local collision spreading, defaults to English translations on the Spanish debate, and provides a dedicated **Model & Telemetry** tab plus a hosted **Writeup** page (`writeup.html`); `projects/liveclaim/live_stream.py` retains pure-stdlib OpenAI Whisper (`whisper-1`) `--media` / `/api/transcribe-and-check` live audio support.
+- **Swiss Precision Grid playback UI** (`projects/liveclaim/demo_ui.html`, modular theme `03-swiss-grid` with zero-GPU static bundle `projects/liveclaim/space/` and Lovable Vite + React + TypeScript exporter `projects/liveclaim/tools/export_lovable.py`) is hosted publicly without login on **Lovable** at [https://liveclaim-demo.lovable.app/](https://liveclaim-demo.lovable.app/) alongside this writeup at [https://liveclaim-demo.lovable.app/writeup.html](https://liveclaim-demo.lovable.app/writeup.html). It clearly labels itself as a recorded trace of sampled turns while live deployment runs continuously via Whisper, maps claim markers proportionally to real broadcast timestamps with minimal local collision spreading, adds verdict filters (`ALL` / `FALSE` / `DISPUTED` / `TRUE`), `Copy claim link` (`?clip=&claim=`), `← / →` keyboard navigation, defaults to English translations on the Spanish debate (`EN` / `ES`), and provides a dedicated **Telemetry** tab; `projects/liveclaim/live_stream.py` retains pure-stdlib OpenAI Whisper (`whisper-1`) `--media` / `/api/transcribe-and-check` live audio support.
 
 ## How to reproduce
 
@@ -110,10 +112,11 @@ python -m projects.liveclaim.live_stream --serve-ui --port 8765
 
 ## Platforms used
 
-- **Firecrawl**: Live markdown scraping (`/v1/scrape`) of `54` public spoken transcripts, multi-source conflict evidence retrieval during corpus construction, and real-time evidence retrieval during live broadcast replay (`live_demo_trace.json`).
+- **Firecrawl**: Live markdown scraping (`/v1/scrape`) of `54` public spoken transcripts, multi-source conflict evidence retrieval during corpus construction, and real-time evidence retrieval during live broadcast replay (`live_demo_trace.json`, `video_demo_trace.json` — `180` full page scrapes).
 - **Modal**: `2x H200` distributed SFT (`561.72 s` train + `287.20 s` merge) and SMPO (`1,984.65 s` train + `284.22 s` merge) on `whitecircle/halo:hopper-1.3.0` (`EP=2`), `1x H200` on-policy rollout generation (`727.92 s`), 3-seed `vLLM 0.32.0` evaluations across all 3 stages, and ephemeral end-to-end live replay (`halo-runs` Volume v2).
-- **White Circle**: Automated `/api/events` policy evaluation across `450` held-out test interactions (`150` per model across Baseline, Stage-1 SFT, and Stage-2 SFT+SMPO) plus live inline event checks inside `live_stream.py`.
-- **Supporting APIs**: **Tavily** search for candidate evidence URL discovery; **OpenAI** (`gpt-5.4-mini`) and **Mistral** (`mistral-medium-2604`) for synthetic dataset annotation and blind dual-teacher `test` consensus; **Hugging Face Hub** for private dataset hosting (`hsilvosa/liveclaim-v1`) and base model weights (`google/gemma-4-26B-A4B-it`).
+- **White Circle**: Automated `/api/events` policy evaluation across `450` held-out test interactions (`150` per model across Baseline, Stage-1 SFT, and Stage-2 SFT+SMPO) plus live inline event checks inside `live_stream.py` (`66 / 66` clean in `video_demo_trace.json`).
+- **Lovable**: Imported our exported Vite + React + TypeScript demo bundle (`tools/export_lovable.py`), refined the **Swiss Precision Grid** editorial UI (wiring the `ALL / FALSE / DISPUTED / TRUE` verdict filter bar to `#verdictFilterBar`, monochrome `Copy claim link`, `tabular-nums`, keyboard navigation hints, mobile overflow fixes, and `writeup.html` heading code scale while preserving `public/video_demo_trace.json` verbatim), and hosts both the public zero-login interactive demo ([liveclaim-demo.lovable.app](https://liveclaim-demo.lovable.app/)) and public writeup ([liveclaim-demo.lovable.app/writeup.html](https://liveclaim-demo.lovable.app/writeup.html)) on Lovable's free tier (`$0` hosting cost).
+- **Supporting APIs**: **Tavily** search for candidate evidence URL discovery; **OpenAI** (`gpt-5.4-mini`) and **Mistral** (`mistral-medium-2604`) for synthetic dataset annotation and blind dual-teacher `test` consensus; **Hugging Face Hub** for dataset hosting (`hsilvosa/liveclaim-v1`), merged checkpoint hosting (`hsilvosa/liveclaim-gemma4-26b-a4b`), backup static Space (`hsilvosa/liveclaim-demo`), and base model weights (`google/gemma-4-26B-A4B-it`).
 
 ## Third-party materials
 

@@ -135,6 +135,8 @@ def render_writeup_html(md_text: str) -> str:
     a {{ color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }}
     a:hover {{ color: var(--accent); }}
     code {{ font-family: var(--mono); font-size: 12px; background: var(--sub); border: 1px solid var(--line-soft); padding: 1px 5px; color: var(--ink); }}
+    h1 code {{ font-size: 0.72em; vertical-align: middle; }}
+    h2 code, h3 code {{ font-size: 0.85em; }}
     pre {{ background: #09090B; color: #F4F4F5; padding: 14px 16px; overflow-x: auto; font-size: 12px; line-height: 1.5; border: 2px solid var(--line); }}
     pre code {{ background: transparent; border: 0; color: inherit; padding: 0; }}
     .table-wrap {{ overflow-x: auto; margin: 16px 0; border-top: 2px solid var(--line); border-bottom: 2px solid var(--line); }}

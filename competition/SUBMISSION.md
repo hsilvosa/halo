@@ -9,13 +9,13 @@ update this file in the same commit as the manifest, and state no number here th
 - Model: google/gemma-4-26B-A4B-it
 - Category (optimization tracks): N/A
 - Reference row (optimization tracks): N/A
-- Best-use tracks: firecrawl, white-circle, modal
+- Best-use tracks: firecrawl, white-circle, modal, lovable
 - Team lead: @hsilvosa
 - Branch of the public fork that holds the final code: ft-gemma-live-factcheck
 
 ## What changed and why
 
-Post-training `google/gemma-4-26B-A4B-it` with Halo (SFT + SMPO/Offline-GRPO) for real-time spoken claim triage and multi-source fact verification during live interviews, debates, and podcasts. The model operates in two deterministic strict-JSON modes: `live_triage` (separating checkable factual assertions from opinions/banter with byte-exact transcript quotes and web queries) and `live_verify` (cross-checking 2–5 retrieved Firecrawl sources to produce calibrated `SUPPORTED` / `REFUTED` / `CONFLICTING` / `UNVERIFIABLE` verdicts, temporal status, and byte-exact evidence quotes). Includes an editorial video-synced single-claim fact-check UI and Model & Telemetry inspector covering 3 unseen Spanish and English broadcasts (`projects/liveclaim/demo_ui.html`, `projects/liveclaim/artifacts/video_demo_trace.json`) with tiered primary-data retrieval (1 URL max per root domain), static Space bundle (`projects/liveclaim/space/`), and OpenAI Whisper audio CLI support (`projects/liveclaim/live_stream.py`).
+Post-training `google/gemma-4-26B-A4B-it` with Halo (SFT + SMPO/Offline-GRPO) for real-time spoken claim triage and multi-source fact verification during live interviews, debates, and podcasts. The model operates in two deterministic strict-JSON modes: `live_triage` (separating checkable factual assertions from opinions/banter with byte-exact transcript quotes and web queries) and `live_verify` (cross-checking 2–5 retrieved Firecrawl sources to produce calibrated `SUPPORTED` / `REFUTED` / `CONFLICTING` / `UNVERIFIABLE` verdicts, temporal status, and byte-exact evidence quotes). Includes a Swiss Precision Grid video-synced single-claim fact-check UI and Telemetry inspector hosted publicly without login on Lovable (`https://liveclaim-demo.lovable.app/`, writeup at `https://liveclaim-demo.lovable.app/writeup.html`) covering unseen Spanish and English broadcasts (`projects/liveclaim/demo_ui.html`, `projects/liveclaim/artifacts/video_demo_trace.json`) with tiered primary-data retrieval, static backup Space bundle (`projects/liveclaim/space/`), reproducible Vite exporter (`projects/liveclaim/tools/export_lovable.py`), and OpenAI Whisper audio CLI support (`projects/liveclaim/live_stream.py`).
 
 ## Result
 
@@ -37,7 +37,7 @@ Nothing (dataset `hsilvosa/liveclaim-v1` built from public spoken transcripts an
 ## Limits
 
 - English-only benchmark across public spoken transcripts and mined multi-source conflicts.
-- Staged privately until final release: checkpoint `hsilvosa/liveclaim-gemma4-26b-a4b`, demo & writeup Space `hsilvosa/liveclaim-demo` (`writeup.html`), dataset `hsilvosa/liveclaim-v1`, and `final_review: false` on private `ft-gemma-live-factcheck` until final publish.
+- Public demo & writeup are live on Lovable (`https://liveclaim-demo.lovable.app/` and `https://liveclaim-demo.lovable.app/writeup.html`); checkpoint `hsilvosa/liveclaim-gemma4-26b-a4b`, dataset `hsilvosa/liveclaim-v1`, backup Space `hsilvosa/liveclaim-demo`, and `final_review: false` on private `ft-gemma-live-factcheck` stay staged until final publish.
 
 ## Acknowledgment
 
