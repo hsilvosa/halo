@@ -40,6 +40,8 @@ def push_checkpoint(
 
     api = HfApi()
     api.create_repo(repo_id=repo_id, repo_type="model", private=private, exist_ok=True)
+    # create_repo(exist_ok=True) does not change visibility of an existing repo; flip explicitly before upload.
+    api.update_repo_settings(repo_id=repo_id, repo_type="model", private=private)
     api.upload_folder(
         folder_path=str(ckpt),
         repo_id=repo_id,

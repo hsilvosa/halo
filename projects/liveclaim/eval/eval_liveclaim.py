@@ -9,6 +9,8 @@ import argparse
 import json
 import math
 import statistics
+import subprocess
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -217,6 +219,23 @@ def evaluate_liveclaim(
     }
 
 
+def _wait_for_vllm_server(proc: subprocess.Popen, port: int, log_path: Path, timeout_s: int = 600) -> None:
+    deadline = time.time() + timeout_s
+    health_url = f"http://127.0.0.1:{port}/health"
+    while time.time() < deadline:
+        if proc.poll() is not None:
+            tail = log_path.read_text(encoding="utf-8", errors="replace")[-4000:] if log_path.exists() else ""
+            raise RuntimeError(f"vLLM exited early with code {proc.returncode}:\n{tail}")
+        try:
+            with urllib.request.urlopen(health_url, timeout=3) as resp:
+                if resp.status == 200:
+                    return
+        except (urllib.error.URLError, TimeoutError):
+            time.sleep(3)
+    tail = log_path.read_text(encoding="utf-8", errors="replace")[-4000:] if log_path.exists() else ""
+    raise TimeoutError(f"vLLM failed to become healthy within {timeout_s}s:\n{tail}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Multi-seed deterministic LiveClaim evaluation.")
     parser.add_argument("--api-base", default="http://127.0.0.1:8000/v1")
@@ -228,22 +247,68 @@ def main() -> None:
     parser.add_argument("--max-tokens", type=int, default=1024)
     parser.add_argument("--enable-thinking", action="store_true")
     parser.add_argument("--concurrency", type=int, default=16)
+    parser.add_argument("--spawn-vllm", action="store_true", help="Launch a local vLLM server for --model automatically.")
+    parser.add_argument("--vllm-port", type=int, default=8000)
+    parser.add_argument("--max-model-len", type=int, default=16384)
     parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--save-predictions", type=Path, default=None)
     args = parser.parse_args()
 
     seeds = [int(s.strip()) for s in args.seeds.split(",") if s.strip()]
-    report = evaluate_liveclaim(
-        api_base=args.api_base,
-        model=args.model,
-        eval_data=args.eval_data,
-        seeds=seeds,
-        temperature=args.temperature,
-        max_tokens=args.max_tokens,
-        enable_thinking=args.enable_thinking,
-        concurrency=args.concurrency,
-        hf_file=args.hf_file,
-    )
+    api_base = args.api_base
+    vllm_proc: subprocess.Popen | None = None
+    vllm_log_fh = None
+    if args.spawn_vllm:
+        api_base = f"http://127.0.0.1:{args.vllm_port}/v1"
+        vllm_log_path = Path(tempfile.gettempdir()) / f"liveclaim_vllm_{args.vllm_port}.log"
+        cmd = [
+            "vllm",
+            "serve",
+            args.model,
+            "--port",
+            str(args.vllm_port),
+            "--dtype",
+            "auto",
+            "--max-model-len",
+            str(args.max_model_len),
+            "--enable-prefix-caching",
+            "--moe-backend",
+            "triton",
+            "--reasoning-parser",
+            "gemma4",
+            "--served-model-name",
+            args.model,
+        ]
+        vllm_log_fh = vllm_log_path.open("w", encoding="utf-8")
+        vllm_proc = subprocess.Popen(cmd, stdout=vllm_log_fh, stderr=subprocess.STDOUT)
+        try:
+            _wait_for_vllm_server(vllm_proc, args.vllm_port, vllm_log_path)
+        except Exception:
+            vllm_proc.terminate()
+            vllm_log_fh.close()
+            raise
+
+    try:
+        report = evaluate_liveclaim(
+            api_base=api_base,
+            model=args.model,
+            eval_data=args.eval_data,
+            seeds=seeds,
+            temperature=args.temperature,
+            max_tokens=args.max_tokens,
+            enable_thinking=args.enable_thinking,
+            concurrency=args.concurrency,
+            hf_file=args.hf_file,
+        )
+    finally:
+        if vllm_proc is not None:
+            vllm_proc.terminate()
+            try:
+                vllm_proc.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                vllm_proc.kill()
+        if vllm_log_fh is not None:
+            vllm_log_fh.close()
     preds = report.pop("seed0_predictions", [])
     row_scores = report.pop("seed0_row_scores", [])
 

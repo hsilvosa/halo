@@ -27,7 +27,7 @@ We scraped `54` real public transcripts (`32` train / `8` val / `14` test) and m
 
 ### 2. Fixing Gemma-4's Train/Inference Chat-Template Asymmetry
 
-During our first Stage-1 SFT run, the model jumped from `0.7478` to `0.8798` when markdown fences were stripped, yet scored `0.0000` raw because `341 / 341` outputs wrapped JSON in ```` ```json ... ``` ````. Inspecting Google's stock `chat_template.jinja` resolved the cause:
+During our first Stage-1 SFT run, the model jumped from `0.7478` to `0.8798` when markdown fences were stripped, yet scored `0.0000` raw because `341 / 341` outputs wrapped JSON in fenced code blocks (`json`). Inspecting Google's stock `chat_template.jinja` explained why:
 
 - With `add_generation_prompt=False` (used during SFT), stock Gemma-4 renders `<|turn>model\n{content}`.
 - With `add_generation_prompt=True` and `enable_thinking=False` (used during vLLM generation), stock Gemma-4 appends `<|turn>model\n<|channel>thought\n<channel|>`.
@@ -64,7 +64,7 @@ Because the SFT adapter had never seen `<|channel>thought\n<channel|>` at turn s
 | General `GSM8K` (`n=100`, 3 seeds) | `0.963333` | `0.960000` | `0.956667` | `-0.67 pts` |
 | General `Format-IF` (`n=50`, 3 seeds) | `1.000000` | `1.000000` | `1.000000` | `0.00 pts` |
 
-Notice how Stage-1 SFT alone slightly over-predicted `SUPPORTED` on `UNVERIFIABLE` claims (`0.8974 -> 0.8712`), whereas Stage-2 on-policy SMPO restored and improved abstention (`0.9257`, `+5.45 pts` over SFT), brought `REFUTED` F1 to `1.0000` across all 3 seeds, and cut `live_triage` false alarms to `1.32 %`.
+Stage-1 SFT alone slightly over-predicted `SUPPORTED` on `UNVERIFIABLE` claims (`0.8974 -> 0.8712`). Stage-2 on-policy SMPO restored and raised abstention to `0.9257` (`+5.45 pts` over SFT), brought `REFUTED` F1 to `1.0000` across all 3 seeds, and cut `live_triage` false alarms to `1.32 %`.
 
 ### White Circle Policy Compliance Audit (`whitecircle_policy_audit.json`)
 

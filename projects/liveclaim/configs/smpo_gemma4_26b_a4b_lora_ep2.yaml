@@ -2,7 +2,7 @@
 # Launch: torchrun --nproc_per_node=2 scripts/training/preference/smpo.py projects/liveclaim/configs/smpo_gemma4_26b_a4b_lora_ep2.yaml
 
 model_name_or_path: /mnt/halo/checkpoints/liveclaim-sft-gemma4-26b-a4b-merged
-chat_template: /workspace/projects/liveclaim/configs/gemma4_liveclaim_sft.jinja
+chat_template: projects/liveclaim/configs/gemma4_liveclaim_sft.jinja
 force_chat_template: true
 attn_implementation: sdpa
 moe_balancing: none

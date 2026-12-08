@@ -18,7 +18,7 @@ tags:
 
 # LiveClaim Gemma-4 26B-A4B
 
-`LiveClaim Gemma-4 26B-A4B` is a post-trained variant of [`google/gemma-4-26B-A4B-it`](https://huggingface.co/google/gemma-4-26B-A4B-it) trained with **Halo 1.3.0** (`SFT` + on-policy verifier-scored `SMPO` under `EP=2` on `2x H200`) for low-latency spoken claim triage and multi-source byte-exact fact verification during live interviews, debates, podcasts, and earnings calls.
+Post-trained variant of [`google/gemma-4-26B-A4B-it`](https://huggingface.co/google/gemma-4-26B-A4B-it) built for the **White Circle Halo Competition** (`ft-gemma` track) with **Halo 1.3.0** (`SFT` + on-policy verifier-scored `SMPO`, `EP=2` on `2x H200`). It triages spoken claims and verifies them against retrieved web sources with byte-exact quotes during live interviews, debates, podcasts, and earnings calls.
 
 - **Interactive broadcast demo (Lovable):** [https://liveclaim-demo.lovable.app/](https://liveclaim-demo.lovable.app/)
 - **Technical writeup:** [https://liveclaim-demo.lovable.app/writeup.html](https://liveclaim-demo.lovable.app/writeup.html)

@@ -15,20 +15,24 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## What changed and why
 
-Post-training `google/gemma-4-26B-A4B-it` with Halo (SFT + SMPO/Offline-GRPO) for real-time spoken claim triage and multi-source fact verification during live interviews, debates, and podcasts. The model operates in two deterministic strict-JSON modes: `live_triage` (separating checkable factual assertions from opinions/banter with byte-exact transcript quotes and web queries) and `live_verify` (cross-checking 2–5 retrieved Firecrawl sources to produce calibrated `SUPPORTED` / `REFUTED` / `CONFLICTING` / `UNVERIFIABLE` verdicts, temporal status, and byte-exact evidence quotes). Includes a Swiss Precision Grid video-synced single-claim fact-check UI and Telemetry inspector hosted publicly without login on Lovable (`https://liveclaim-demo.lovable.app/`, writeup at `https://liveclaim-demo.lovable.app/writeup.html`) covering unseen Spanish and English broadcasts (`projects/liveclaim/demo_ui.html`, `projects/liveclaim/artifacts/video_demo_trace.json`) with tiered primary-data retrieval, static backup Space bundle (`projects/liveclaim/space/`), reproducible Vite exporter (`projects/liveclaim/tools/export_lovable.py`), and OpenAI Whisper audio CLI support (`projects/liveclaim/live_stream.py`).
+We post-trained `google/gemma-4-26B-A4B-it` with Halo 1.3.0 (Stage-1 `EP=2` LoRA SFT followed by Stage-2 on-policy verifier-scored SMPO) for spoken claim triage and multi-source fact verification during live interviews, debates, and podcasts. The model runs in two strict-JSON modes: `live_triage` (separating checkable claims from opinions and banter with byte-exact transcript quotes and search queries) and `live_verify` (cross-checking 2–5 Firecrawl sources to output `SUPPORTED`, `REFUTED`, `CONFLICTING`, or `UNVERIFIABLE` verdicts, temporal status, and byte-exact evidence quotes). Aligning Gemma-4's non-thinking training template (`projects/liveclaim/configs/gemma4_liveclaim_sft.jinja`) with vLLM's `<|channel>thought\n<channel|>` prefix removed all markdown-fence wrapping (`0/341`). A public zero-login video-synced demo and Telemetry view run on Lovable (`https://liveclaim-demo.lovable.app/`, writeup at `https://liveclaim-demo.lovable.app/writeup.html`), backed by `projects/liveclaim/artifacts/video_demo_trace.json`, a static Space bundle (`projects/liveclaim/space/`), Vite exporter (`projects/liveclaim/tools/export_lovable.py`), and Whisper audio CLI (`projects/liveclaim/live_stream.py`).
 
 ## Result
 
-- Metric (`liveclaim_strict_pass_rate`, fraction): baseline `google/gemma-4-26B-A4B-it` = `0.747801`; Stage-2 SFT+SMPO (`EP=2` LoRA) = `0.899316` (3 repeats, seeds `42, 43, 44`, `vLLM 0.32.0 (H200)`, `temp=0.2`, `max_tokens=1024`, `enable_thinking=false` on `hsilvosa/liveclaim-v1` `test_eval.jsonl`, `341` rows).
+Measured on `1x H200` (`vLLM 0.32.0`, `temp=0.2`, `max_tokens=1024`, `enable_thinking=false`, 3 repeats, seeds `42, 43, 44`) on `hsilvosa/liveclaim-v1` `test_eval.jsonl` (`341` rows):
+
+- Overall `liveclaim_strict_pass_rate`: `0.747801` (Base `google/gemma-4-26B-A4B-it`) -> `0.899316` (Stage-2 SFT+SMPO), `mean_reward` `0.836203 -> 0.920499`.
+- Triage (`n=216`): strict pass `0.770062 -> 0.935185`, false alarms `0.066007 -> 0.013201`, verbatim transcript quotes `0.839506 -> 0.950617`.
+- Verify (`n=125`): strict pass `0.709333 -> 0.837333` (`0.536000 -> 0.741333` with temporal status), verdict macro F1 `0.889668 -> 0.931699`, byte-exact citations `0.826667 -> 0.914667`, hallucinated quotes `0.164740 -> 0.061158`, temporal accuracy `0.712000 -> 0.840000`.
+- General checks: GSM8K (`n=100`, 3 seeds) `0.963333 -> 0.956667`, Format-IF (`n=50`, 3 seeds) `1.000000 -> 1.000000`; White Circle audit `150/150` clean.
 
 ## How to reproduce
 
 ```bash
-torchrun --nproc_per_node=2 scripts/training/sft.py projects/liveclaim/configs/sft_gemma4_26b_a4b_lora_ep2.yaml && torchrun --nproc_per_node=2 scripts/training/preference/smpo.py projects/liveclaim/configs/smpo_gemma4_26b_a4b_lora_ep2.yaml
-python -m projects.liveclaim.eval_liveclaim --api-base http://127.0.0.1:8000/v1 --model google/gemma-4-26B-A4B-it --eval-data hsilvosa/liveclaim-v1 --hf-file test_eval.jsonl --seeds 42,43,44
+python -m projects.liveclaim.eval_liveclaim --spawn-vllm --model hsilvosa/liveclaim-gemma4-26b-a4b --eval-data hsilvosa/liveclaim-v1 --hf-file test_eval.jsonl --seeds 42,43,44 --out /tmp/liveclaim_eval.json
 ```
 
-Hardware: `2` GPUs (`H200`), combined SFT+SMPO training runtime `42.4` minutes (`eval` ran on `H200`).
+Pass `--model google/gemma-4-26B-A4B-it` for the base model (runs on `1x H200` in `whitecircle/halo:vllm-0.32.0-1.3.0`, `~8.0` minutes per model). Training uses `2x H200` (`42.4` minutes combined SFT+SMPO via `torchrun --nproc_per_node=2 scripts/training/sft.py projects/liveclaim/configs/sft_gemma4_26b_a4b_lora_ep2.yaml && torchrun --nproc_per_node=2 scripts/training/preference/smpo.py projects/liveclaim/configs/smpo_gemma4_26b_a4b_lora_ep2.yaml`).
 
 ## What it builds on
 
