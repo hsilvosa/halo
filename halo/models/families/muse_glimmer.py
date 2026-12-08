@@ -1,15 +1,6 @@
-"""Muse Glimmer 30B fast-path patches:
-  - Active-token chunked ``MuseHeadTransform`` + cross-entropy (skips full ``[B, T, 202048]`` logits
-    and ``-100`` prompt tokens when ``skip_logits=True`` during training).
-  - Fused Triton centered ``(1 + w)`` RMSNorm (+ residual add) and native ``F.rms_norm`` for
-    ``MuseGlimmerRMSNorm``.
-  - Halo's fused Triton SwiGLU combine (``GluCombine.silu``) on ``MuseGlimmerTextMLP``.
-  - Fused QK weightless RMSNorm + ``qk_scale_factor`` + RoPE + layout transpose, and fused
-    attention output gate (``attn_output * sigmoid(gate_proj(x))``).
-
-Every pillar is enabled by default when ``HALO_MUSE_GLIMMER_OPT=1`` and can be toggled
-individually via ``HALO_MUSE_OPT_{HEAD,NORM,GLU,ATTN,LORA,FUSED_PROJ,DROPOUT_LORA,SAC}=0/1``.
-"""
+"""Muse Glimmer 30B forward patches: active-token chunked softcap head, fused centered RMSNorm,
+QK norm+RoPE, attention output gate, fused SwiGLU, zero-VRAM LoRA projections, and memory-budgeted SAC.
+Toggled via ``HALO_MUSE_GLIMMER_OPT`` and ``HALO_MUSE_OPT_*``."""
 
 from __future__ import annotations
 
@@ -373,7 +364,7 @@ def _select_uncheckpointed_layers(
 
     cfg = text_model.config
     H = int(cfg.hidden_size)
-    I = int(cfg.intermediate_size)
+    inter_dim = int(cfg.intermediate_size)
     q_dim = int(cfg.num_attention_heads * cfg.head_dim)
     kv_dim = int(cfg.num_key_value_heads * cfg.head_dim)
 
@@ -388,9 +379,9 @@ def _select_uncheckpointed_layers(
         return []
 
     # Saved internals of one uncheckpointed layer (norms, attn, FA4, o_proj, gate+up+down, SwiGLU)
-    base_elems_per_tok = 6 * H + 3 * q_dim + 4 * kv_dim + 3 * I
+    base_elems_per_tok = 6 * H + 3 * q_dim + 4 * kv_dim + 3 * inter_dim
     if not use_fused_dropout_lora:
-        base_elems_per_tok += int(1.5 * (5 * H + q_dim + I))
+        base_elems_per_tok += int(1.5 * (5 * H + q_dim + inter_dim))
     layer_bytes = int(n_tokens * base_elems_per_tok * elem_bytes * 1.00)
     n_unckpt = min(len(ckpt_indices), avail_bytes // max(1, layer_bytes))
     if n_unckpt <= 0:
@@ -446,10 +437,7 @@ def _text_model_forward(
 
     seq_len = int(tensor_ref.shape[1])
     n_tokens = int(tensor_ref.shape[0] * seq_len)
-    if inputs_embeds is not None:
-        elem_bytes = inputs_embeds.element_size()
-    else:
-        elem_bytes = self.embed_tokens.weight.element_size()
+    elem_bytes = inputs_embeds.element_size() if inputs_embeds is not None else self.embed_tokens.weight.element_size()
 
     unckpt = _select_uncheckpointed_layers(
         self,

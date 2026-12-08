@@ -16,14 +16,14 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## What changed and why
 
-We implemented seven targeted optimizations for `meta-models/Muse-Glimmer-30B` SFT in [halo/kernels/muse_glimmer_kernels.py](halo/kernels/muse_glimmer_kernels.py) and [halo/models/families/muse_glimmer.py](halo/models/families/muse_glimmer.py), wired cleanly via [halo/model_loading/model_preparation.py](halo/model_loading/model_preparation.py) and [halo/trainers/sft.py](halo/trainers/sft.py) (with `HALO_MUSE_GLIMMER_OPT` and `HALO_MUSE_OPT_{HEAD,NORM,GLU,ATTN,LORA,FUSED_PROJ,DROPOUT_LORA,SAC}`):
-1. **Active-token fused BF16 linear + logit scaling + tanh softcap + cross-entropy (`_FusedLinearSoftcapCE`):** skips `-100` prompt/padding rows during training (`skip_logits=True`), avoids materializing the `[B, T, 202048]` logit tensor (~49 GiB peak saved at 32k tokens), and executes chunked BF16 GEMMs with an in-place 2-pass online-softmax Triton kernel (`tl.extra.cuda.libdevice.tanh`).
-2. **Fused sandwich centered `(1 + w)` RMSNorm + residual add:** custom Triton kernel (`_FusedSandwichCenteredRMSNorm`) fusing the residual add and next centered `(1 + w)` RMSNorm across `residual -> post_attention_layernorm` / `pre_feedforward_layernorm` and `mlp -> post_feedforward_layernorm`, skipping `dw` computation when weights are frozen under LoRA.
-3. **Fused QK weightless RMSNorm + `qk_scale_factor` + RoPE + layout transpose:** single joint Q+K Triton kernel replacing multiple tiny elementwise and transpose launches across all 52 layers.
-4. **Fused attention output gate:** `attn_output * sigmoid(gate)` in Triton reading non-contiguous `(B, T, H, D)` attention output directly without `.contiguous()` copies.
-5. **Zero-VRAM packed projections + fused SwiGLU MLP:** strided zero-copy fusion of frozen `QKV+Gate` (`_FastFusedQKVGate`) and `Gate+Up` (`_FastFusedGateUp`) weights paired with Halo `GluCombine.silu.packed(gu)`.
-6. **Fast LoRA linear (`_FastLoRALinear`):** replaces PEFT's unfused scale/addition chain on all adapted linear projections with `torch.mm` + `[N, r]`-space scaling + `out.addmm_` without extra buffer copies, preserving exact `native_dropout` when `lora_dropout > 0`.
-7. **Memory-budgeted Selective Activation Checkpointing (SAC):** `_select_uncheckpointed_layers` keeps a safe B200 VRAM reserve budget and converts leftover headroom into uncheckpointed decoder layers (prioritizing expensive `full_attention` layers at `seq >= 4096`).
+We implemented seven SFT optimizations for `meta-models/Muse-Glimmer-30B` in [halo/kernels/muse_glimmer_kernels.py](halo/kernels/muse_glimmer_kernels.py) and [halo/models/families/muse_glimmer.py](halo/models/families/muse_glimmer.py), wired in [halo/model_loading/model_preparation.py](halo/model_loading/model_preparation.py) and [halo/trainers/sft.py](halo/trainers/sft.py) behind `HALO_MUSE_GLIMMER_OPT` and `HALO_MUSE_OPT_{HEAD,NORM,GLU,ATTN,LORA,FUSED_PROJ,DROPOUT_LORA,SAC}`:
+1. **Active-token fused BF16 linear + logit scaling + tanh softcap + cross-entropy (`_FusedLinearSoftcapCE`):** drops `-100` prompt/padding rows during training (`skip_logits=True`), avoids materializing `[B, T, 202048]` logits (~49 GiB saved at 32k tokens), and runs chunked BF16 GEMMs with an in-place 2-pass online-softmax Triton kernel (`tl.extra.cuda.libdevice.tanh`).
+2. **Fused sandwich centered `(1 + w)` RMSNorm + residual add:** custom Triton kernel (`_FusedSandwichCenteredRMSNorm`) fusing the residual add with the next centered `(1 + w)` RMSNorm across `residual -> post_attention_layernorm` / `pre_feedforward_layernorm` and `mlp -> post_feedforward_layernorm`, skipping `dw` when weights are frozen under LoRA.
+3. **Fused QK weightless RMSNorm + `qk_scale_factor` + RoPE + layout transpose:** one joint Q+K Triton kernel replacing separate elementwise and transpose launches across all 52 layers.
+4. **Fused attention output gate:** computes `attn_output * sigmoid(gate)` in Triton directly over non-contiguous `(B, T, H, D)` attention output without `.contiguous()` copies.
+5. **Zero-VRAM packed projections + fused SwiGLU MLP:** strided zero-copy views over frozen `QKV+Gate` (`_FastFusedQKVGate`) and `Gate+Up` (`_FastFusedGateUp`) weights paired with Halo `GluCombine.silu.packed(gu)`.
+6. **Fast LoRA linear (`_FastLoRALinear`):** replaces PEFT's unfused scale/add sequence on adapted linear layers with `torch.mm` + `[N, r]`-space scaling + `out.addmm_` without extra buffer copies, keeping exact `native_dropout` when `lora_dropout > 0`.
+7. **Memory-budgeted Selective Activation Checkpointing (SAC):** `_select_uncheckpointed_layers` keeps a fixed B200 VRAM reserve and leaves leftover layers uncheckpointed (preferring `full_attention` layers at `seq >= 4096`).
 
 ## Result
 
@@ -51,7 +51,7 @@ We implemented seven targeted optimizations for `meta-models/Muse-Glimmer-30B` S
 python scripts/benchmarks/reference/compare.py measure muse-glimmer-30b-sft-lora-1gpu --point 4096x1
 ```
 
-GPUs: `1` × `NVIDIA B200`, `1.3` minutes for `compare.py measure --point 4096x1` (full 12-point 3-repeat `compare.py run` wall time: `253.7` minutes).
+GPUs: `1` × `NVIDIA B200`, `~6.0` minutes from an empty HF cache (`1.3` minutes warm cache) for `compare.py measure --point 4096x1`; full 12-point 3-repeat `compare.py run` wall time: `253.7` minutes.
 
 ## What it builds on
 

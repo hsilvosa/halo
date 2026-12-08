@@ -1,11 +1,6 @@
-"""Triton kernels for Muse Glimmer 30B:
-  1. Centered RMSNorm ``(1 + w) * norm(x)`` and fused ``residual + centered_rmsnorm(x)``
-     with conditional ``dw`` (skipped when weights are frozen under LoRA).
-  2. Fused QK weightless RMSNorm + ``qk_scale_factor`` + RoPE + transpose ``(B, T, H, D) -> (B, H, T, D)``
-     in one joint Q+K kernel launch (forward & backward).
-  3. Fused attention output gate ``attn_out * sigmoid(gate)`` handling arbitrary ``(B, T, H, D)`` layout
-     without intermediate ``.contiguous()`` copies.
-"""
+"""Triton kernels and zero-VRAM LoRA projection fusions for Muse Glimmer 30B:
+centered RMSNorm (+ residual add), QK norm+scale+RoPE, attention output gate,
+active-token chunked softcap cross-entropy, and fast LoRA linear."""
 
 from __future__ import annotations
 
@@ -1023,7 +1018,7 @@ def _softcap_ce_fwd_bwd_inplace_kernel(
     pre_scale = logit_scale / softcap
 
     m = -float("inf")
-    l = 0.0
+    l_sum = 0.0
     target_z = 0.0
 
     for v_start in range(0, V, BLOCK_V):
@@ -1035,11 +1030,11 @@ def _softcap_ce_fwd_bwd_inplace_kernel(
         z_masked = tl.where(mask, z, -float("inf"))
         m_tile = tl.max(z_masked, axis=0)
         m_new = tl.maximum(m, m_tile)
-        l = l * tl.exp(m - m_new) + tl.sum(tl.where(mask, tl.exp(z_masked - m_new), 0.0), axis=0)
+        l_sum = l_sum * tl.exp(m - m_new) + tl.sum(tl.where(mask, tl.exp(z_masked - m_new), 0.0), axis=0)
         m = m_new
         target_z += tl.sum(tl.where(offs == t_idx, z, 0.0), axis=0)
 
-    lse = m + tl.log(l)
+    lse = m + tl.log(l_sum)
     nll = lse - target_z
     tl.store(loss_ptr + row, nll)
 
@@ -1509,7 +1504,7 @@ def _extract_lora_parts(
     ):
         return None
 
-    dropout_mod = module.lora_dropout[adapter] if adapter in module.lora_dropout else None
+    dropout_mod = module.lora_dropout.get(adapter, None)
     dropout_p = float(getattr(dropout_mod, "p", 0.0) or 0.0)
     scaling = float(module.scaling[adapter])
     return base, lora_a.weight, lora_b.weight, scaling, dropout_p

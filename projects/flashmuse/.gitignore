@@ -1,0 +1,8 @@
+lovable-app/
+LOVABLE_PROMPT.md
+artifacts/measure_16384x1.json
+artifacts/measure_4096x1.json
+artifacts/modeling_muse_glimmer.py
+artifacts/patched_profile_4k_32k.json
+artifacts/phase3-4pts_result.json
+__pycache__/
