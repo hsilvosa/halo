@@ -58,6 +58,9 @@ def run_sft(
     config_path: str = "/workspace/projects/rewindcast/configs/sft_inkling2_mini_lora_1gpu.yaml",
     output_dir: str = "/mnt/halo/checkpoints/rewindcast-sft-inkling2-mini-lora",
     merged_dir: str = "/mnt/halo/checkpoints/rewindcast-sft-inkling2-mini-merged",
+    train_jsonl: str = "/workspace/projects/rewindcast/data/v1/train_sft.jsonl",
+    val_jsonl: str = "/workspace/projects/rewindcast/data/v1/val_sft.jsonl",
+    dataset_dir: str = "/mnt/halo/datasets/rewindcast-v1-sft",
 ) -> dict[str, Any]:
     import torch
     from datasets import Dataset, DatasetDict
@@ -73,9 +76,9 @@ def run_sft(
     def _load_msgs(p: Path) -> list[dict[str, Any]]:
         return [{"messages": json.loads(l)["messages"]} for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
 
-    train_rows = _load_msgs(Path("/workspace/projects/rewindcast/data/v1/train_sft.jsonl"))
-    val_rows = _load_msgs(Path("/workspace/projects/rewindcast/data/v1/val_sft.jsonl"))
-    ds_dir = Path("/mnt/halo/datasets/rewindcast-v1-sft")
+    train_rows = _load_msgs(Path(train_jsonl))
+    val_rows = _load_msgs(Path(val_jsonl))
+    ds_dir = Path(dataset_dir)
     if ds_dir.exists():
         shutil.rmtree(ds_dir)
     DatasetDict({"train": Dataset.from_list(train_rows), "validation": Dataset.from_list(val_rows)}).save_to_disk(str(ds_dir))
@@ -138,9 +141,20 @@ def run_sft(
 
 
 @app.local_entrypoint()
-def main() -> None:
-    res = run_sft.remote()
-    out = Path("projects/rewindcast/artifacts/sft_train_summary.json")
+def main(version: str = "v1") -> None:
+    if version == "v2":
+        res = run_sft.remote(
+            config_path="/workspace/projects/rewindcast/configs/sft_v2_inkling2_mini_lora_1gpu.yaml",
+            output_dir="/mnt/halo/checkpoints/rewindcast-sft-v2-inkling2-mini-lora",
+            merged_dir="/mnt/halo/checkpoints/rewindcast-sft-v2-inkling2-mini-merged",
+            train_jsonl="/workspace/projects/rewindcast/data/v1/train_sft_v2.jsonl",
+            val_jsonl="/workspace/projects/rewindcast/data/v1/val_sft_v2.jsonl",
+            dataset_dir="/mnt/halo/datasets/rewindcast-v2-sft",
+        )
+        out = Path("projects/rewindcast/artifacts/sft_v2_train_summary.json")
+    else:
+        res = run_sft.remote()
+        out = Path("projects/rewindcast/artifacts/sft_train_summary.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(res, indent=2))

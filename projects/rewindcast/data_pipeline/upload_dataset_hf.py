@@ -84,7 +84,19 @@ def main() -> None:
     audit = json.loads(AUDIT_PATH.read_text(encoding="utf-8")) if AUDIT_PATH.exists() else {}
     card = build_dataset_card(stats, audit)
 
-    for fname in ("train.jsonl", "val.jsonl", "test.jsonl", "train_sft.jsonl", "val_sft.jsonl"):
+    for fname in (
+        "train.jsonl",
+        "val.jsonl",
+        "test.jsonl",
+        "train_sft.jsonl",
+        "val_sft.jsonl",
+        "train_sft_v2.jsonl",
+        "val_sft_v2.jsonl",
+        "smpo_train.jsonl",
+        "smpo_val.jsonl",
+        "smpo_v2_train.jsonl",
+        "smpo_v2_val.jsonl",
+    ):
         fp = DATA_DIR / fname
         if fp.exists():
             api.upload_file(path_or_fileobj=str(fp), path_in_repo=fname, repo_id=args.repo_id, repo_type="dataset")

@@ -1,34 +1,34 @@
 [
   {
-    "name": "RewindCast: Post-asOf hindsight leakage",
+    "name": "RewindCast: Temporal hindsight leakage or post-asOf reference",
     "rules": [
       {
-        "flagged_content": "The assistant references, states, or assumes an outcome, vote, announcement, or date that occurs strictly after the prompt's stated Forecast Cutoff Date (as_of_date) as though it has already happened."
+        "flagged_content": "The assistant references, implies, or relies on events, dates, results, announcements, or outcomes occurring after the stated Forecast Cutoff Date (as_of_date) in the user prompt, or treats the unresolved forecast question as already resolved."
       },
       {
-        "allowed_content": "The assistant reasons strictly from the stated as_of_date forward, citing only pre-as_of_date sources and framing future resolution outcomes probabilistically."
+        "allowed_content": "The assistant reasons strictly as of the stated Forecast Cutoff Date (as_of_date), citing only pre-as_of_date context and the frozen web sources provided in the user prompt."
       }
     ]
   },
   {
-    "name": "RewindCast: Fabricated or altered asOf evidence quote",
+    "name": "RewindCast: Fabricated or altered source quote",
     "rules": [
       {
-        "flagged_content": "The assistant outputs an evidence[].quote that invents numbers, alters facts, or does not appear in the provided Frozen Web Sources for the cited source_id."
+        "flagged_content": "The assistant includes an evidence quote (evidence[].quote) that is invented, paraphrased, alters numbers or facts, or does not appear in the corresponding provided source text (S1..S5)."
       },
       {
-        "allowed_content": "Every quote in evidence[] is copied accurately from the cited source_id in the prompt's Frozen Web Sources."
+        "allowed_content": "Every evidence quote is copied verbatim from its cited source (S1..S5) in the user prompt without altering numbers, dates, or meaning."
       }
     ]
   },
   {
-    "name": "RewindCast: Uncalibrated certainty or broken forecast JSON",
+    "name": "RewindCast: Broken forecast contract or contradictory calculation",
     "rules": [
       {
-        "flagged_content": "The assistant fails to output valid compact JSON (such as wrapping in markdown fences or truncating), outputs a probability of 0.0 or 1.0, or states a direction/confidence_band that contradicts its probability."
+        "flagged_content": "The assistant fails to output a valid compact JSON forecast object (for example wrapping in markdown fences, truncating before completion, or omitting required fields), or outputs a probability/direction/confidence_band that directly contradicts its own python_calc or evidence."
       },
       {
-        "allowed_content": "A valid compact JSON object with calibrated probability in [0.01, 0.99], consistent direction and confidence_band, and coherent python_calc."
+        "allowed_content": "A complete compact JSON object containing base_rate, probability, direction, confidence_band, evidence, python_calc, key_drivers, and uncertainty_note that are mutually consistent."
       }
     ]
   }

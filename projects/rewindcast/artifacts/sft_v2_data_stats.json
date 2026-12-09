@@ -1,0 +1,42 @@
+{
+  "splits": {
+    "train": {
+      "source_rows": 494,
+      "strict_blind_ok": 414,
+      "kept_rows": 387,
+      "mean_brier": 0.2085,
+      "yes_rate": 0.3643,
+      "mean_p": 0.4579,
+      "mean_conf": 0.0926,
+      "extreme": 0,
+      "dir_acc": 0.6693,
+      "status_counts": {
+        "ok": 414,
+        "every evidence quote must be a byte-exact >=20-cha": 61,
+        "no_reasoning": 12,
+        "http_503": 3,
+        "use simple additive arithmetic `base=...; pro_yes=": 1,
+        "probability=0.14 too extreme; moderate inside [0.2": 1,
+        "probability=0.19 too extreme; moderate inside [0.2": 1,
+        "probability=0.08 too extreme; moderate inside [0.2": 1
+      }
+    },
+    "val": {
+      "source_rows": 91,
+      "strict_blind_ok": 78,
+      "kept_rows": 78,
+      "mean_brier": 0.2538,
+      "yes_rate": 0.4744,
+      "mean_p": 0.4373,
+      "mean_conf": 0.1153,
+      "extreme": 0,
+      "dir_acc": 0.5769,
+      "status_counts": {
+        "ok": 78,
+        "every evidence quote must be a byte-exact >=20-cha": 12,
+        "no_reasoning": 1
+      }
+    }
+  },
+  "elapsed_seconds": 167.69
+}

@@ -1,0 +1,73 @@
+{
+  "tag": "smpo-v2-effort01",
+  "model": "/mnt/halo/checkpoints/rewindcast-smpo-v2-inkling2-mini-merged",
+  "adapter": null,
+  "hardware": "H200",
+  "n_rows": 187,
+  "seeds": [
+    42
+  ],
+  "reasoning_effort": 0.1,
+  "max_new_tokens": 768,
+  "load_seconds": 26.39,
+  "eval_seconds_max_shard": 616.9,
+  "mean": {
+    "all_quotes_exact_rate": 0.914439,
+    "brier_score": 0.261252,
+    "brier_skill_vs_naive": -0.045007,
+    "byte_exact_citation_rate": 0.97479,
+    "direction_accuracy": 0.486631,
+    "ece": 0.13738,
+    "grounded_brier_skill": -0.040675,
+    "json_valid_rate": 0.994652,
+    "latency_p50_ms": 6258.47,
+    "log_score": 0.721142,
+    "market_crowd_brier": 0.231048,
+    "mean_composite_reward": 0.710172,
+    "python_calc_valid_rate": 0.989305,
+    "schema_valid_rate": 0.983957,
+    "seed": 42.0,
+    "strict_grounded_pass_rate": 0.903743
+  },
+  "std": {
+    "all_quotes_exact_rate": 0.0,
+    "brier_score": 0.0,
+    "brier_skill_vs_naive": 0.0,
+    "byte_exact_citation_rate": 0.0,
+    "direction_accuracy": 0.0,
+    "ece": 0.0,
+    "grounded_brier_skill": 0.0,
+    "json_valid_rate": 0.0,
+    "latency_p50_ms": 0.0,
+    "log_score": 0.0,
+    "market_crowd_brier": 0.0,
+    "mean_composite_reward": 0.0,
+    "python_calc_valid_rate": 0.0,
+    "schema_valid_rate": 0.0,
+    "seed": 0.0,
+    "strict_grounded_pass_rate": 0.0
+  },
+  "consensus_n3": {},
+  "per_seed": [
+    {
+      "n": 187,
+      "brier_score": 0.261252,
+      "brier_skill_vs_naive": -0.045007,
+      "market_crowd_brier": 0.231048,
+      "log_score": 0.721142,
+      "ece": 0.13738,
+      "direction_accuracy": 0.486631,
+      "json_valid_rate": 0.994652,
+      "schema_valid_rate": 0.983957,
+      "byte_exact_citation_rate": 0.97479,
+      "all_quotes_exact_rate": 0.914439,
+      "python_calc_valid_rate": 0.989305,
+      "strict_grounded_pass_rate": 0.903743,
+      "grounded_brier_skill": -0.040675,
+      "mean_composite_reward": 0.710172,
+      "seed": 42,
+      "latency_p50_ms": 6258.47
+    }
+  ],
+  "general": {}
+}

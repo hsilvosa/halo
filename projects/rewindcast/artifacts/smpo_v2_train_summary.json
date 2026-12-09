@@ -1,0 +1,22 @@
+{
+  "train_seconds": 1727.31,
+  "merge_seconds": 75.95,
+  "best_checkpoint": "checkpoint-180",
+  "merged_dir": "/mnt/halo/checkpoints/rewindcast-smpo-v2-inkling2-mini-merged",
+  "eval_history": [
+    {
+      "step": 90,
+      "epoch": 1.0,
+      "eval_loss": 0.2718324363231659,
+      "eval_rewards/accuracies": 0.23809523809523808,
+      "eval_rewards/margins": -0.04106916227037945
+    },
+    {
+      "step": 180,
+      "epoch": 2.0,
+      "eval_loss": 0.4745023548603058,
+      "eval_rewards/accuracies": 0.2222222222222222,
+      "eval_rewards/margins": -0.040167954469484
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "tested": 60,
+  "exec_ok": 60,
+  "match_ok": 60,
+  "exec_rate": 1.0,
+  "match_rate": 1.0,
+  "sample_errors": [],
+  "sandbox_id": "fb163419-c0ba-406a-9b5b-4f100f07da37",
+  "exit_code": 0,
+  "elapsed_seconds": 5.93,
+  "preds_file": "projects/rewindcast/data_cache/smpo-v2-inkling2-mini_seed0_preds.jsonl"
+}

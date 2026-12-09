@@ -59,13 +59,31 @@ def run_smpo(
     config_path: str = "/workspace/projects/rewindcast/configs/smpo_inkling2_mini_lora_1gpu.yaml",
     output_dir: str = "/mnt/halo/checkpoints/rewindcast-smpo-inkling2-mini-lora",
     merged_dir: str = "/mnt/halo/checkpoints/rewindcast-smpo-inkling2-mini-merged",
+    smpo_train_jsonl: str = "/workspace/projects/rewindcast/data/v1/smpo_train.jsonl",
+    smpo_val_jsonl: str = "/workspace/projects/rewindcast/data/v1/smpo_val.jsonl",
+    dataset_dir: str = "/mnt/halo/datasets/rewindcast-v1-smpo",
 ) -> dict[str, Any]:
     import torch
+    from datasets import Dataset, DatasetDict
     from peft import PeftModel
     from transformers import AutoModelForImageTextToText, AutoTokenizer
 
     volume.reload()
     os.chdir("/workspace")
+
+    # Rebuild dataset dir directly from curated local JSONLs
+    smpo_train_p = Path(smpo_train_jsonl)
+    smpo_val_p = Path(smpo_val_jsonl)
+    if smpo_train_p.exists() and smpo_val_p.exists():
+        tr_rows = [json.loads(l) for l in smpo_train_p.read_text(encoding="utf-8").splitlines() if l.strip()]
+        va_rows = [json.loads(l) for l in smpo_val_p.read_text(encoding="utf-8").splitlines() if l.strip()]
+        ds_dir = Path(dataset_dir)
+        if ds_dir.exists():
+            shutil.rmtree(ds_dir)
+        DatasetDict(
+            {"train": Dataset.from_list(tr_rows), "validation": Dataset.from_list(va_rows)}
+        ).save_to_disk(str(ds_dir))
+        print(f"Rebuilt {ds_dir}: train={len(tr_rows)}, validation={len(va_rows)}")
 
     out_path = Path(output_dir)
     if out_path.exists():
@@ -116,9 +134,21 @@ def run_smpo(
 
 
 @app.local_entrypoint()
-def main() -> None:
-    res = run_smpo.remote()
-    out = Path("projects/rewindcast/artifacts/smpo_train_summary.json")
+def main(version: str = "v1") -> None:
+    if version == "v2":
+        res = run_smpo.remote(
+            base_merged_dir="/mnt/halo/checkpoints/rewindcast-sft-v2-inkling2-mini-merged",
+            config_path="/workspace/projects/rewindcast/configs/smpo_v2_inkling2_mini_lora_1gpu.yaml",
+            output_dir="/mnt/halo/checkpoints/rewindcast-smpo-v2-inkling2-mini-lora",
+            merged_dir="/mnt/halo/checkpoints/rewindcast-smpo-v2-inkling2-mini-merged",
+            smpo_train_jsonl="/workspace/projects/rewindcast/data/v1/smpo_v2_train.jsonl",
+            smpo_val_jsonl="/workspace/projects/rewindcast/data/v1/smpo_v2_val.jsonl",
+            dataset_dir="/mnt/halo/datasets/rewindcast-v2-smpo",
+        )
+        out = Path("projects/rewindcast/artifacts/smpo_v2_train_summary.json")
+    else:
+        res = run_smpo.remote()
+        out = Path("projects/rewindcast/artifacts/smpo_train_summary.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(res, indent=2))

@@ -1,0 +1,36 @@
+{
+  "train_seconds": 1979.84,
+  "merge_seconds": 64.0,
+  "best_checkpoint": "checkpoint-212",
+  "merged_dir": "/mnt/halo/checkpoints/rewindcast-smpo-inkling2-mini-merged",
+  "eval_history": [
+    {
+      "step": 53,
+      "epoch": 1.0,
+      "eval_loss": 0.34999847412109375,
+      "eval_rewards/accuracies": 0.23076923076923078,
+      "eval_rewards/margins": -0.0769084611764321
+    },
+    {
+      "step": 106,
+      "epoch": 2.0,
+      "eval_loss": 0.42560774087905884,
+      "eval_rewards/accuracies": 0.3076923076923077,
+      "eval_rewards/margins": -0.07834080090889564
+    },
+    {
+      "step": 159,
+      "epoch": 3.0,
+      "eval_loss": 0.5238341689109802,
+      "eval_rewards/accuracies": 0.2692307692307692,
+      "eval_rewards/margins": -0.07837447982568008
+    },
+    {
+      "step": 212,
+      "epoch": 4.0,
+      "eval_loss": 0.6482403874397278,
+      "eval_rewards/accuracies": 0.3076923076923077,
+      "eval_rewards/margins": -0.07945711796100323
+    }
+  ]
+}

@@ -58,14 +58,26 @@ def _generate_batch_hf(
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
 
-    outputs: list[str] = []
-    latencies_ms: list[float] = []
-    eos_ids = [tid for tid in (tokenizer.eos_token_id, tokenizer.convert_tokens_to_ids("<|content_model_end_sampling|>")) if isinstance(tid, int) and tid >= 0]
+    # Length-sort prompts to cut left-padding overhead and enable large batch sizes cleanly
+    order = sorted(range(len(prompts)), key=lambda idx: len(prompts[idx]))
+    outputs: list[str] = [""] * len(prompts)
+    latencies_ms: list[float] = [0.0] * len(prompts)
+    eos_ids = [
+        tid
+        for tid in (tokenizer.eos_token_id, tokenizer.convert_tokens_to_ids("<|content_model_end_sampling|>"))
+        if isinstance(tid, int) and tid >= 0
+    ]
     eos_ids = list(dict.fromkeys(eos_ids)) or None
 
-    for start in range(0, len(prompts), batch_size):
-        chunk = prompts[start : start + batch_size]
-        enc = tokenizer(chunk, return_tensors="pt", padding=True, truncation=True, max_length=6144).to(model.device)
+    start = 0
+    while start < len(order):
+        # Dynamically cap batch size on long prompts so eager attention prefill never OOMs on H200
+        longest_char = len(prompts[order[min(len(order) - 1, start + batch_size - 1)]])
+        eff_bs = min(batch_size, 12 if longest_char > 10500 else (16 if longest_char > 8500 else batch_size))
+        idxs = order[start : start + eff_bs]
+        start += len(idxs)
+        chunk = [prompts[i] for i in idxs]
+        enc = tokenizer(chunk, return_tensors="pt", padding=True, truncation=True, max_length=4096).to(model.device)
         in_len = enc["input_ids"].shape[1]
         t0 = time.perf_counter()
         with torch.inference_mode():
@@ -78,13 +90,19 @@ def _generate_batch_hf(
                 eos_token_id=eos_ids,
                 pad_token_id=tokenizer.pad_token_id,
             )
-        elapsed_ms = (time.perf_counter() - t0) * 1000.0
-        per_item_ms = elapsed_ms / max(1, len(chunk))
-        for seq in gen:
-            outputs.append(tokenizer.decode(seq[in_len:], skip_special_tokens=False))
-            latencies_ms.append(per_item_ms)
-        if (start // batch_size) % 5 == 0:
-            print(f"  seed={seed}: generated {min(start + batch_size, len(prompts))}/{len(prompts)}", flush=True)
+        elapsed_s = time.perf_counter() - t0
+        per_item_ms = (elapsed_s * 1000.0) / max(1, len(chunk))
+        for i, seq in zip(idxs, gen):
+            outputs[i] = tokenizer.decode(seq[in_len:], skip_special_tokens=False)
+            latencies_ms[i] = per_item_ms
+        del enc, gen
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        print(
+            f"  seed={seed}: generated {start}/{len(prompts)} "
+            f"(batch={len(chunk)}, in_len={in_len}, {elapsed_s:.1f}s)",
+            flush=True,
+        )
     return outputs, latencies_ms
 
 

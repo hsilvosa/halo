@@ -1,0 +1,25 @@
+{
+  "train_rows": 387,
+  "val_rows": 78,
+  "train_seconds": 1528.27,
+  "merge_seconds": 248.34,
+  "best_checkpoint": "checkpoint-180",
+  "merged_dir": "/mnt/halo/checkpoints/rewindcast-sft-v2-inkling2-mini-merged",
+  "eval_history": [
+    {
+      "step": 90,
+      "epoch": 1.0,
+      "eval_loss": 0.24177557229995728
+    },
+    {
+      "step": 180,
+      "epoch": 2.0,
+      "eval_loss": 0.2356637418270111
+    },
+    {
+      "step": 270,
+      "epoch": 3.0,
+      "eval_loss": 0.23629418015480042
+    }
+  ]
+}

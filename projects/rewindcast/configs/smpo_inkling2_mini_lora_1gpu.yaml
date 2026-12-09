@@ -7,11 +7,11 @@ moe_balancing: none
 dataset:
   - /mnt/halo/datasets/rewindcast-v1-smpo
 
-beta: 1.0
+beta: 1.5
 target_margin: 0.35
-initial_margin: 0.10
+initial_margin: 0.05
 use_margin_schedule: true
-chosen_sft_ratio: 0.70
+chosen_sft_ratio: 0.85
 loss_type: smooth_lower_bound
 lower_clip_percentile: 0.02
 min_log_prob: -2.3
@@ -30,20 +30,21 @@ lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v
 per_device_train_batch_size: 1
 per_device_eval_batch_size: 1
 gradient_accumulation_steps: 4
-num_train_epochs: 2
+num_train_epochs: 4
 seed: 42
 
 gradient_checkpointing: true
 gradient_checkpointing_kwargs:
   use_reentrant: true
 
-learning_rate: 1.5e-05
+learning_rate: 4.0e-05
 weight_decay: 0.01
 lr_scheduler_type: cosine
 warmup_steps: 8
 
 save_strategy: epoch
 eval_strategy: epoch
+generate_eval_examples: false
 save_total_limit: 2
 save_only_model: true
 output_dir: /mnt/halo/checkpoints/rewindcast-smpo-inkling2-mini-lora

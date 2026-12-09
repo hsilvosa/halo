@@ -27,7 +27,7 @@ push_image = (
 )
 def push_checkpoint(
     repo_id: str = "hsilvosa/rewindcast-inkling2-mini",
-    checkpoint_dir: str = "/mnt/halo/checkpoints/rewindcast-smpo-inkling2-mini-merged",
+    checkpoint_dir: str = "/mnt/halo/checkpoints/rewindcast-smpo-v2-inkling2-mini-merged",
     private: bool = True,
 ) -> dict[str, object]:
     from huggingface_hub import HfApi
@@ -61,7 +61,7 @@ def push_checkpoint(
 @app.local_entrypoint()
 def main(
     repo_id: str = "hsilvosa/rewindcast-inkling2-mini",
-    checkpoint_dir: str = "/mnt/halo/checkpoints/rewindcast-smpo-inkling2-mini-merged",
+    checkpoint_dir: str = "/mnt/halo/checkpoints/rewindcast-smpo-v2-inkling2-mini-merged",
     public: bool = False,
 ) -> None:
     import json

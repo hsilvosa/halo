@@ -1,0 +1,21 @@
+{
+  "version": "v2",
+  "k_rollouts": 3,
+  "num_shards": 3,
+  "min_gap": 0.05,
+  "splits": {
+    "train": {
+      "source_rows": 494,
+      "pairs": 357,
+      "natural_on_policy": 297,
+      "mean_reward_gap": 0.1285
+    },
+    "val": {
+      "source_rows": 91,
+      "pairs": 63,
+      "natural_on_policy": 60,
+      "mean_reward_gap": 0.1471
+    }
+  },
+  "rollout_seconds": 1469.41
+}
