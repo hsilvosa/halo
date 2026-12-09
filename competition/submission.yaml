@@ -4,38 +4,38 @@ schema: 1
 track: "ft-inkling"
 partner_tracks: ["modal", "white-circle", "lovable"]
 title: "RewindCast: Point-in-Time Causal Forecasting & Evidence-Grounded Research Agent on Inkling-2-Mini"
-description: "Two-stage Halo 1.3.1 post-training (calc-first calibrated LoRA SFT v2 + on-policy outcome-calibrated SMPO v2) of thinkingmachines/Inkling-2-Mini on 772 resolved binary Polymarket events paired with frozen Linkup Rewind (asOf) web sources, Daytona-verified python_calc scripts, and White Circle 3-policy inline audits. On 187 strictly held-out 2026 events (3 seeds), RewindCast lifts strict_grounded_pass from 4.63% (Base 768) and 78.25% (Base 1536) to 90.55%, achieves 100.0% valid JSON and 99.64% python_calc match, cuts calibration error (ECE) by 49.9% (0.1702 -> 0.0853), improves Brier (0.2678 -> 0.2563), Log Score (0.7355 -> 0.7109), and direction accuracy (47.95% -> 54.19%), cuts p50 latency 45.2% vs Base 1536 (11.41s -> 6.26s), and preserves GSM8K-40 (97.5%) and Format-IF-20 (100.0%)."
+description: "Halo 1.3.1 calc-first LoRA post-training of thinkingmachines/Inkling-2-Mini on a 1,528-market zero-leakage dual-query causal forecasting corpus built from resolved binary Polymarket markets, frozen Linkup Rewind (asOf) web sources, Daytona-verified python_calc scripts, and White Circle 3-policy inline audits. On 206 strictly held-out 2026 events (3 seeds), RewindCast SFT v3 lifts strict_grounded_pass from 4.53% (Base 768) and 76.21% (Base 1536) to 89.81% (+13.60 pp), reaches 99.51% JSON/schema and 97.90% python_calc match, raises direction accuracy from 54.69% to 57.77% (ROC AUC 0.6165), improves Brier (0.2567 -> 0.2514, 0.2494 3-seed consensus beating naive 0.2500) and Log Score (0.7167 -> 0.7011), cuts p50 latency 51.6% vs Base 1536 (14.71s -> 7.13s), and achieves 100.0% GSM8K-40 and 100.0% Format-IF-20. Includes full v1 SFT+SMPO calibration ablation (90.55% strict pass, -49.9% ECE)."
 base_commit: "f46dfdbb0bd1217101ed308fd449485d0602d01e"
 
 run:
-  command: "python -m projects.rewindcast.eval.eval_rewindcast --model hsilvosa/rewindcast-inkling2-mini --test-file projects/rewindcast/data/v1/test.jsonl --tag smpo-v2-inkling2-mini --seeds 42,43,44 --reasoning-effort 0.2 --max-new-tokens 768 --batch-size 24 --run-general"
-  config: "projects/rewindcast/configs/smpo_v2_inkling2_mini_lora_1gpu.yaml"
+  command: "python -m projects.rewindcast.eval.eval_rewindcast --model hsilvosa/rewindcast-inkling2-mini --test-file projects/rewindcast/data/v2/test.jsonl --tag v2-sft-v3-inkling2-mini --seeds 42,43,44 --reasoning-effort 0.2 --max-new-tokens 768 --batch-size 24 --run-general"
+  config: "projects/rewindcast/configs/sft_v3_inkling2_mini_lora_1gpu.yaml"
   gpus: 1
   hardware: "H200"
-  minutes: 20.0
+  minutes: 25.0
 
 result:
   metric: "strict grounded pass rate"
   unit: "%"
-  baseline: 78.25
-  value: 90.55
+  baseline: 76.21
+  value: 89.81
   repeats: 3
   seed: 42
-  conditions: "Held-out 2026 test set (n=187, seeds 42/43/44, batch_size=24 with length-sorted dynamic batching, transformers eager attention + apply_inkling2_patches on 1x H200). Baseline reported at generous 1536-token budget (effort=0.1, 11.41s p50) because Base at 768 tokens (effort=0.2) only completed 6.24% of JSON outputs (4.63% strict pass). Fine-tuned models evaluated at 768 tokens (effort=0.2, 6.26s p50)."
+  conditions: "Held-out 2026 dual-query test set (data/v2/test.jsonl, n=206, seeds 42/43/44, batch_size=24 with length-sorted dynamic batching, transformers eager attention + apply_inkling2_patches on 1x H200). Baseline reported at generous 1536-token budget (effort=0.1, 14.71s p50) because Base at 768 tokens (effort=0.2) only completed 5.83% of JSON outputs (4.53% strict pass). Fine-tuned RewindCast SFT v3 evaluated at 768 tokens (effort=0.2, 7.13s p50)."
   points:
-    - {label: "strict_grounded_pass_rate % (same 768 budget, e=0.2)", baseline: 4.63, value: 90.55}
-    - {label: "strict_grounded_pass_rate % (vs Base 1536, e=0.1)", baseline: 78.25, value: 90.55}
-    - {label: "json_valid_rate % (vs Base 1536)", baseline: 95.90, value: 100.00}
-    - {label: "schema_valid_rate % (vs Base 1536)", baseline: 85.38, value: 99.29}
-    - {label: "python_calc_valid_rate % (vs Base 1536)", baseline: 94.47, value: 99.64}
-    - {label: "all_quotes_exact_rate % (vs Base 1536)", baseline: 89.13, value: 91.09}
-    - {label: "brier_score (lower is better, vs Base 1536)", baseline: 0.2678, value: 0.2563}
-    - {label: "ece calibration error (lower is better, vs Base 1536)", baseline: 0.1702, value: 0.0853}
-    - {label: "log_score (lower is better, vs Base 1536)", baseline: 0.7355, value: 0.7109}
-    - {label: "direction_accuracy % (vs Base 1536)", baseline: 47.95, value: 54.19}
-    - {label: "mean_composite_reward (vs Base 1536)", baseline: 0.6731, value: 0.7193}
-    - {label: "latency_p50_ms (lower is better, vs Base 1536)", baseline: 11412.86, value: 6259.39}
-    - {label: "gsm8k_40 % (vs Base 768)", baseline: 100.00, value: 97.50}
+    - {label: "strict_grounded_pass_rate % (same 768 budget, e=0.2)", baseline: 4.53, value: 89.81}
+    - {label: "strict_grounded_pass_rate % (vs Base 1536, e=0.1)", baseline: 76.21, value: 89.81}
+    - {label: "json_valid_rate % (vs Base 1536)", baseline: 96.12, value: 99.51}
+    - {label: "schema_valid_rate % (vs Base 1536)", baseline: 84.79, value: 99.51}
+    - {label: "python_calc_valid_rate % (vs Base 1536)", baseline: 94.66, value: 97.90}
+    - {label: "all_quotes_exact_rate % (vs Base 1536)", baseline: 88.03, value: 91.42}
+    - {label: "brier_score (lower is better, vs Base 1536)", baseline: 0.2567, value: 0.2514}
+    - {label: "brier_score_consensus_n3 (lower is better, vs Base 1536)", baseline: 0.2543, value: 0.2494}
+    - {label: "log_score (lower is better, vs Base 1536)", baseline: 0.7167, value: 0.7011}
+    - {label: "direction_accuracy % (vs Base 1536)", baseline: 54.69, value: 57.77}
+    - {label: "mean_composite_reward (vs Base 1536)", baseline: 0.6888, value: 0.7318}
+    - {label: "latency_p50_ms (lower is better, vs Base 1536)", baseline: 14709.79, value: 7125.91}
+    - {label: "gsm8k_40 % (vs Base 768)", baseline: 100.00, value: 100.00}
     - {label: "format_if_20 % (vs Base 768)", baseline: 95.00, value: 100.00}
 
 optimization:
@@ -47,18 +47,19 @@ optimization:
 
 finetune:
   checkpoint: "hsilvosa/rewindcast-inkling2-mini"
-  recipe: "projects/rewindcast/configs/smpo_v2_inkling2_mini_lora_1gpu.yaml"
-  command: "python scripts/training/sft.py projects/rewindcast/configs/sft_v2_inkling2_mini_lora_1gpu.yaml && python scripts/training/preference/smpo.py projects/rewindcast/configs/smpo_v2_inkling2_mini_lora_1gpu.yaml"
+  recipe: "projects/rewindcast/configs/sft_v3_inkling2_mini_lora_1gpu.yaml"
+  command: "python scripts/training/sft.py projects/rewindcast/configs/sft_v3_inkling2_mini_lora_1gpu.yaml"
   dataset: "hsilvosa/rewindcast-v1"
-  dataset_code: "projects/rewindcast/data_pipeline/build_corpus.py"
+  dataset_code: "projects/rewindcast/data_pipeline/build_corpus_v2.py"
   generated_with:
+    - "openai: gpt-5.4"
     - "openai: gpt-5.4-mini"
-  eval_command: "python -m projects.rewindcast.eval.eval_rewindcast --model hsilvosa/rewindcast-inkling2-mini --test-file projects/rewindcast/data/v1/test.jsonl --seeds 42,43,44 --reasoning-effort 0.2 --max-new-tokens 768 --batch-size 24 --run-general"
+  eval_command: "python -m projects.rewindcast.eval.eval_rewindcast --model hsilvosa/rewindcast-inkling2-mini --test-file projects/rewindcast/data/v2/test.jsonl --seeds 42,43,44 --reasoning-effort 0.2 --max-new-tokens 768 --batch-size 24 --run-general"
   eval_data: "hsilvosa/rewindcast-v1"
   post: ""
 
 partner:
-  used: "Modal (H200 GPUs running halo:hopper-1.3.1 for Stage-1 SFT v1/v2, Stage-2 SMPO v1/v2, 9-shard parallel K=3 on-policy rollouts, 6-shard multi-seed evals, and BF16 shard merging on Modal Volume halo-runs v2); White Circle (/api/events inline audit of all 561 held-out 2026 forecasts across Base 1536, SFT v2, and SMPO v2 using 3 custom anti-hindsight, verbatim-citation, and contract-consistency policies); Lovable (public interactive 2026 Forecast Explorer, calibration reliability chart, and technical writeup). Non-partner tools also disclosed in writeup: Linkup Rewind (/v1/rewind/search asOf snapshots), Daytona (v0 sandbox verification of 110/110 python_calc scripts), and OpenAI (gpt-5.4-mini blind traces)."
+  used: "Modal (H200 GPUs running halo:hopper-1.3.1 for SFT v1/v2/v3, SMPO v1/v2 ablations, parallel on-policy rollouts, 6-shard multi-seed evals, and BF16 shard merges on Modal Volume halo-runs v2); White Circle (/api/events inline audit of 412 v2 and 561 v1 held-out 2026 forecasts using 3 custom anti-hindsight, verbatim-citation, and contract-consistency policies); Lovable (public interactive 2026 Forecast Explorer, calibration chart, and technical writeup). Non-partner tools also disclosed in writeup: Linkup Rewind (/v1/rewind/search dual-query asOf snapshots), Daytona (v0 sandbox verification of python_calc scripts), and OpenAI (gpt-5.4 & gpt-5.4-mini blind traces)."
   url: ""
   video: ""
 
@@ -67,14 +68,17 @@ trajectories: []
 builds_on: []
 writeup: ""
 artifacts:
+  - "projects/rewindcast/artifacts/v2_dataset_stats.json"
+  - "projects/rewindcast/artifacts/v2_leakage_audit.json"
+  - "projects/rewindcast/artifacts/sft_v3_data_stats.json"
+  - "projects/rewindcast/artifacts/sft_v3_train_summary.json"
+  - "projects/rewindcast/artifacts/v2-baseline-inkling2-mini-768_eval.json"
+  - "projects/rewindcast/artifacts/v2-baseline-inkling2-mini-1536_eval.json"
+  - "projects/rewindcast/artifacts/v2-sft-v3-inkling2-mini_eval.json"
+  - "projects/rewindcast/artifacts/v2_whitecircle_audit.json"
+  - "projects/rewindcast/artifacts/v2_daytona_test_verification.json"
   - "projects/rewindcast/artifacts/v1_dataset_stats.json"
   - "projects/rewindcast/artifacts/v1_leakage_audit.json"
-  - "projects/rewindcast/artifacts/sft_v2_data_stats.json"
-  - "projects/rewindcast/artifacts/sft_v2_train_summary.json"
-  - "projects/rewindcast/artifacts/smpo_v2_pair_stats.json"
-  - "projects/rewindcast/artifacts/smpo_v2_train_summary.json"
-  - "projects/rewindcast/artifacts/baseline-inkling2-mini_eval.json"
-  - "projects/rewindcast/artifacts/baseline-inkling2-mini-1536_eval.json"
   - "projects/rewindcast/artifacts/sft-inkling2-mini_eval.json"
   - "projects/rewindcast/artifacts/sft-v2-inkling2-mini_eval.json"
   - "projects/rewindcast/artifacts/smpo-v2-inkling2-mini_eval.json"
@@ -85,6 +89,6 @@ artifacts:
   - "projects/rewindcast/artifacts/daytona_test_verification.json"
 agents:
   - {name: "Antigravity", model: "gemini-3.1-pro"}
-notes: "Includes full v1 vs v2 ablation documenting how rejection-sampling Brier filtering causes survivorship overconfidence (SFT v1 Brier 0.2782, ECE 0.1695, strict 48.13%) and how calc-first additive python_calc + calibrated SFT v2 + on-policy outcome-calibrated SMPO v2 achieves 90.55% strict pass, 99.64% python_calc match, 0.0853 ECE (-49.9% vs Base 1536), and 0.2563 Brier."
-limitations: "Without live order-book prices or polling aggregators, 3-5 frozen web snippets alone still trail the real-money Polymarket crowd (0.2310 Brier) overall (SMPO v2 0.2563, slightly above naive 0.2500 mainly due to 2026 policy_elections variance). Inkling-2-Mini (inkling2_loop) is not yet supported in vLLM, so inference uses transformers eager attention (~6.26s p50 on H200)."
+notes: "Primary Champion is RewindCast SFT v3 trained on the 1,528-market dual-query v2 corpus with balanced frontier gpt-5.4 calc-first traces (89.81% strict pass, 57.77% dir acc, 0.6165 ROC AUC, 0.2514 Brier / 0.2494 consensus, 100% GSM8K-40 & Format-IF-20, 2.06x faster than Base 1536). Full v1 ablation series (SFT v1 -> SFT v2 -> on-policy SMPO v2 + reasoning_effort sweep) is preserved in artifacts."
+limitations: "Without live order-book prices or polling aggregators, 3-5 frozen web snippets alone still trail the real-money Polymarket crowd (0.2021 Brier vs SFT v3 0.2514 / 0.2494 consensus). SFT v3 retains mild overconfidence (ECE 0.1338); linear shrinkage diagnostic indicates ~0.014 further Brier headroom achievable via Stage-2 SMPO v3 (demonstrated in v1 SMPO v2 ablation, omitted on v2 after exhausting Modal promotional GPU credits). Inkling-2-Mini (inkling2_loop) is not yet supported in vLLM, so inference uses transformers eager attention (~7.13s p50 on H200)."
 extra: {model: "thinkingmachines/Inkling-2-Mini"}

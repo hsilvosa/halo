@@ -177,12 +177,13 @@ def main(
     num_shards: int = 2,
     max_items: int = 0,
     run_general: bool = True,
+    data_version: str = "v1",
 ) -> None:
     import math
     from projects.rewindcast.core.verifier import aggregate_scores
 
     seed_list = [int(s.strip()) for s in seeds.split(",") if s.strip()]
-    eval_file = "/workspace/projects/rewindcast/data/v1/test.jsonl"
+    eval_file = f"/workspace/projects/rewindcast/data/{data_version}/test.jsonl"
 
     handles = []
     for s_idx, s in enumerate(seed_list):

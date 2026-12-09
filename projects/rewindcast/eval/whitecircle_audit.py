@@ -120,6 +120,8 @@ def _audit_one(
 
 def main() -> int:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--test-file", default=str(TEST_PATH))
+    ap.add_argument("--out", default=str(OUT_PATH))
     ap.add_argument("--baseline-preds", default="projects/rewindcast/data_cache/baseline-inkling2-mini-1536_seed0_preds.jsonl")
     ap.add_argument("--sft-preds", default="projects/rewindcast/data_cache/sft-inkling2-mini_seed0_preds.jsonl")
     ap.add_argument("--smpo-preds", default="projects/rewindcast/data_cache/smpo-inkling2-mini_seed0_preds.jsonl")
@@ -143,13 +145,14 @@ def main() -> int:
 
     inline_policies = json.loads(POLICIES_PATH.read_text(encoding="utf-8"))
     policy_names = {p["name"] for p in inline_policies}
-    test_rows = _load_jsonl(TEST_PATH)
+    test_rows = _load_jsonl(Path(args.test_file))
 
     model_paths = {
         "baseline": Path(args.baseline_preds),
         "sft": Path(args.sft_preds),
-        "smpo": Path(args.smpo_preds),
     }
+    if args.smpo_preds:
+        model_paths["smpo"] = Path(args.smpo_preds)
 
     report: dict[str, Any] = {
         "api_url": url,
@@ -204,8 +207,9 @@ def main() -> int:
             report["models"][tag] = summary
             print(f"[{tag}] {json.dumps(summary)}")
 
-    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUT_PATH.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    out_p = Path(args.out)
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    out_p.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return 0
 
 

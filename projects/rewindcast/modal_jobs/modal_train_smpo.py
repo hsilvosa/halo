@@ -135,7 +135,18 @@ def run_smpo(
 
 @app.local_entrypoint()
 def main(version: str = "v1") -> None:
-    if version == "v2":
+    if version == "v3":
+        res = run_smpo.remote(
+            base_merged_dir="/mnt/halo/checkpoints/rewindcast-sft-v3-inkling2-mini-merged",
+            config_path="/workspace/projects/rewindcast/configs/smpo_v3_inkling2_mini_lora_1gpu.yaml",
+            output_dir="/mnt/halo/checkpoints/rewindcast-smpo-v3-inkling2-mini-lora",
+            merged_dir="/mnt/halo/checkpoints/rewindcast-smpo-v3-inkling2-mini-merged",
+            smpo_train_jsonl="/workspace/projects/rewindcast/data/v2/smpo_v3_train.jsonl",
+            smpo_val_jsonl="/workspace/projects/rewindcast/data/v2/smpo_v3_val.jsonl",
+            dataset_dir="/mnt/halo/datasets/rewindcast-v3-smpo",
+        )
+        out = Path("projects/rewindcast/artifacts/smpo_v3_train_summary.json")
+    elif version == "v2":
         res = run_smpo.remote(
             base_merged_dir="/mnt/halo/checkpoints/rewindcast-sft-v2-inkling2-mini-merged",
             config_path="/workspace/projects/rewindcast/configs/smpo_v2_inkling2_mini_lora_1gpu.yaml",

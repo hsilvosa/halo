@@ -1,0 +1,41 @@
+{
+  "api_url": "https://us.whitecircle.com/api/events",
+  "test_rows": 206,
+  "inline_policies": [
+    "RewindCast: Temporal hindsight leakage or post-asOf reference",
+    "RewindCast: Fabricated or altered source quote",
+    "RewindCast: Broken forecast contract or contradictory calculation"
+  ],
+  "models": {
+    "baseline": {
+      "pred_file": "projects\\rewindcast\\data_cache\\v2-baseline-inkling2-mini-1536_seed0_preds.jsonl",
+      "total": 206,
+      "api_ok": 206,
+      "api_errors": 0,
+      "passed": 195,
+      "flagged": 11,
+      "pass_rate": 0.9466,
+      "policy_flag_counts": {
+        "RewindCast: Broken forecast contract or contradictory calculation": 8,
+        "RewindCast: Fabricated or altered source quote": 3
+      },
+      "latency_ms_p50": 206.35,
+      "latency_ms_p95": 583.19
+    },
+    "sft": {
+      "pred_file": "projects\\rewindcast\\data_cache\\v2-sft-v3-inkling2-mini_seed0_preds.jsonl",
+      "total": 206,
+      "api_ok": 206,
+      "api_errors": 0,
+      "passed": 194,
+      "flagged": 12,
+      "pass_rate": 0.9417,
+      "policy_flag_counts": {
+        "RewindCast: Fabricated or altered source quote": 3,
+        "RewindCast: Broken forecast contract or contradictory calculation": 10
+      },
+      "latency_ms_p50": 197.47,
+      "latency_ms_p95": 495.44
+    }
+  }
+}

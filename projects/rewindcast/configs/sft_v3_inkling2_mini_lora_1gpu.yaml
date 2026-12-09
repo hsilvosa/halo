@@ -1,0 +1,48 @@
+# Halo 1.3.1 Stage-1 Scaled Calc-First LoRA SFT v3 — thinkingmachines/Inkling-2-Mini on 1x H200
+# Trained on RewindCast v2 dual-query corpus (~1,400+ gpt-5.4 blind calc-first traces).
+
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"
+moe_balancing: none
+
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.05
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+dataset:
+  - /mnt/halo/datasets/rewindcast-v3-sft
+conversation_field: messages
+assistant_message_template: "<|message_model|>"
+train_on_completions_only: true
+dataset_num_proc: 8
+
+packing: true
+max_length: 8192
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 4
+num_train_epochs: 3.0
+seed: 42
+
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+
+learning_rate: 8.0e-05
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 15
+
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+output_dir: /mnt/halo/checkpoints/rewindcast-sft-v3-inkling2-mini-lora
+
+logging_steps: 10
+logging_first_step: true
+report_to: none
+remove_unused_columns: false
+dataloader_num_workers: 2

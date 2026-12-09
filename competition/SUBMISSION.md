@@ -7,26 +7,24 @@
 
 ## Summary
 
-We post-trained `thinkingmachines/Inkling-2-Mini` (Looped MoE) with **Halo 1.3.1** (Stage-1 calc-first calibrated LoRA SFT + Stage-2 on-policy outcome-calibrated SMPO) on a 772-event zero-leakage causal forecasting benchmark built from resolved binary Polymarket events paired with point-in-time frozen web sources (**Linkup Rewind**, `asOf = as_of_date`, prediction-market domains stripped), **Daytona**-verified `python_calc` scripts, and **White Circle** 3-policy inline audits.
+We built a 1,528-market zero-leakage causal forecasting benchmark using resolved binary Polymarket events paired with dual-query point-in-time frozen web sources (**Linkup Rewind**, `asOf = as_of_date`, prediction-market domains stripped), **Daytona**-verified `python_calc` scripts, and **White Circle** 3-policy inline audits, and post-trained `thinkingmachines/Inkling-2-Mini` (Looped MoE) with **Halo 1.3.1** calc-first LoRA SFT (`sft_v3`) plus full v1 SFT+SMPO calibration ablations.
 
-## Headline Held-Out 2026 Results (`n = 187`, 3 seeds: `42, 43, 44`, Modal H200)
+## Primary Held-Out 2026 Results (`v2/test.jsonl`, `n = 206`, 3 seeds: `42, 43, 44`, Modal H200)
 
-| Model | Budget (`effort`) | Strict Grounded Pass ↑ | JSON Valid ↑ | Schema Valid ↑ | PyCalc Match ↑ | All Quotes Exact ↑ | Brier ↓ | ECE ↓ | Log Score ↓ | Dir Acc ↑ | p50 Latency ↓ |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Base `Inkling-2-Mini` | 768 (`0.2`) | 4.63% | 6.24% | 6.24% | 5.88% | 5.53% | 0.2500* | — | — | 3.57% | 6.00 s |
-| Base `Inkling-2-Mini` | 1536 (`0.1`) | 78.25% | 95.90% | 85.38% | 94.47% | 89.13% | 0.2678 | 0.1702 | 0.7355 | 47.95% | 11.41 s |
-| Ablation: Naive SFT v1 | 768 (`0.2`) | 48.13% | 100.00% | 68.09% | 78.07% | 92.69% | 0.2782 | 0.1695 | 0.7850 | 56.15% | 4.65 s |
-| Stage-1 Calc-First SFT v2 | 768 (`0.2`) | 89.13% | 99.82% | 99.82% | 98.75% | 89.84% | 0.2619 | 0.1060 | 0.7228 | 50.62% | 6.55 s |
-| **Stage-2 RewindCast SMPO v2** | **768 (`0.2`)** | **90.55% ± 0.62%** | **100.00%** | **99.29%** | **99.64%** | **91.09%** | **0.2563 ± 0.0021** | **0.0853 ± 0.0072** | **0.7109** | **54.19%** | **6.26 s** |
+| Model | Budget (`effort`) | Strict Grounded Pass ↑ | JSON Valid ↑ | Schema Valid ↑ | PyCalc Match ↑ | All Quotes Exact ↑ | Brier ↓ | Log Score ↓ | Dir Acc ↑ | p50 Latency ↓ |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Base `Inkling-2-Mini` | 768 (`0.2`) | 4.53% | 5.83% | 5.50% | 5.66% | 4.85% | 0.2550* | 0.7071 | 3.07% | 8.16 s |
+| Base `Inkling-2-Mini` | 1536 (`0.1`) | 76.21% | 96.12% | 84.79% | 94.66% | 88.03% | 0.2567 | 0.7167 | 54.69% | 14.71 s |
+| **RewindCast SFT v3** | **768 (`0.2`)** | **89.81% ± 2.22%** | **99.51%** | **99.51%** | **97.90%** | **91.42%** | **0.2514** (`0.2494` cons.) | **0.7011** | **57.77%** (`0.6165` AUC) | **7.13 s** |
 
-- **General Guardrails**: `GSM8K-40 = 97.5%`, `Format-IF-20 = 100.0%` (Base: `100.0%` / `95.0%`).
-- **Daytona Live Sandbox**: `60/60` (`100.0%`) sampled SMPO v2 test `python_calc` scripts executed and matched `probability` (`exit_code=0`, `5.93 s`), plus `50/50` train SFT scripts.
-- **White Circle Inline Audit** (`n = 187 × 3 = 561` events, full untruncated `asOf` sources): `0` temporal hindsight flags and `0` fabricated quote flags across all 561 events (`p50 = 166.1 ms`).
-- **Zero-Leakage Audit**: `0` event/market/slug/question overlaps, `0` prediction-market URLs in sources, strictly chronological splits (`test` strictly 2026).
+- **General Guardrails**: **`GSM8K-40 = 100.0%`**, **`Format-IF-20 = 100.0%`** (Base: `100.0%` / `95.0%`).
+- **Daytona Live Sandbox**: `59/60` (`98.33%`) exec / `58/60` (`96.67%`) match on SFT v3 test `python_calc` scripts (`3.54 s`), plus `50/50` train and `60/60` v1 SMPO test scripts.
+- **White Circle Inline Audit** (`n = 206 × 2 = 412` events): **`0/206` temporal hindsight flags** on both Base 1536 (`94.66%`) and SFT v3 (`94.17%`, `p50 = 197.5 ms`).
+- **v1 SFT+SMPO Calibration Ablation (`n = 187`)**: Stage-2 on-policy SMPO v2 further lifted strict grounded pass to `90.55%` (`100.0%` JSON, `99.64%` PyCalc) and cut ECE `-49.9%` (`0.1702 → 0.0853`).
 
 ## Reproducibility
 
 - Full writeup: `projects/rewindcast/WRITEUP.md`
 - Model card: `projects/rewindcast/MODEL_CARD.md`
-- Training configs: `projects/rewindcast/configs/sft_v2_inkling2_mini_lora_1gpu.yaml`, `projects/rewindcast/configs/smpo_v2_inkling2_mini_lora_1gpu.yaml`
-- Deterministic evaluator & unit tests: `python -m pytest projects/rewindcast/tests/ -q` (`5 passed`), `python -m projects.rewindcast.eval.eval_rewindcast --model hsilvosa/rewindcast-inkling2-mini --test-file projects/rewindcast/data/v1/test.jsonl --seeds 42,43,44 --reasoning-effort 0.2 --max-new-tokens 768 --batch-size 24 --run-general`
+- Training config: `projects/rewindcast/configs/sft_v3_inkling2_mini_lora_1gpu.yaml` (plus v1 SFT/SMPO ablation configs)
+- Verifier tests & evaluator: `python -m pytest projects/rewindcast/tests/ -q` (`5 passed`), `python -m projects.rewindcast.eval.eval_rewindcast --model hsilvosa/rewindcast-inkling2-mini --test-file projects/rewindcast/data/v2/test.jsonl --seeds 42,43,44 --reasoning-effort 0.2 --max-new-tokens 768 --batch-size 24 --run-general`

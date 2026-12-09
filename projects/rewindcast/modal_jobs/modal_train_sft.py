@@ -142,7 +142,17 @@ def run_sft(
 
 @app.local_entrypoint()
 def main(version: str = "v1") -> None:
-    if version == "v2":
+    if version == "v3":
+        res = run_sft.remote(
+            config_path="/workspace/projects/rewindcast/configs/sft_v3_inkling2_mini_lora_1gpu.yaml",
+            output_dir="/mnt/halo/checkpoints/rewindcast-sft-v3-inkling2-mini-lora",
+            merged_dir="/mnt/halo/checkpoints/rewindcast-sft-v3-inkling2-mini-merged",
+            train_jsonl="/workspace/projects/rewindcast/data/v2/train_sft_v3.jsonl",
+            val_jsonl="/workspace/projects/rewindcast/data/v2/val_sft_v3.jsonl",
+            dataset_dir="/mnt/halo/datasets/rewindcast-v3-sft",
+        )
+        out = Path("projects/rewindcast/artifacts/sft_v3_train_summary.json")
+    elif version == "v2":
         res = run_sft.remote(
             config_path="/workspace/projects/rewindcast/configs/sft_v2_inkling2_mini_lora_1gpu.yaml",
             output_dir="/mnt/halo/checkpoints/rewindcast-sft-v2-inkling2-mini-lora",

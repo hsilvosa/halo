@@ -76,25 +76,26 @@ def _calibration_bins(preds: list[dict[str, Any]], n_bins: int = 10) -> list[dic
 
 
 def build_bundle_data() -> dict[str, Any]:
-    base_768 = _read_json(ARTIFACTS / "baseline-inkling2-mini_eval.json")
-    base_1536 = _read_json(ARTIFACTS / "baseline-inkling2-mini-1536_eval.json")
+    base_768 = _read_json(ARTIFACTS / "v2-baseline-inkling2-mini-768_eval.json")
+    base_1536 = _read_json(ARTIFACTS / "v2-baseline-inkling2-mini-1536_eval.json")
     sft_v1 = _read_json(ARTIFACTS / "sft-inkling2-mini_eval.json")
     sft = _read_json(ARTIFACTS / "sft-v2-inkling2-mini_eval.json")
-    smpo = _read_json(ARTIFACTS / "smpo-v2-inkling2-mini_eval.json")
+    smpo = _read_json(ARTIFACTS / "v2-sft-v3-inkling2-mini_eval.json")
+    v1_smpo = _read_json(ARTIFACTS / "smpo-v2-inkling2-mini_eval.json")
     eff01 = _read_json(ARTIFACTS / "smpo-v2-effort01_eval.json")
     eff06 = _read_json(ARTIFACTS / "smpo-v2-effort06_eval.json")
-    wc = _read_json(ARTIFACTS / "whitecircle_audit.json")
+    wc = _read_json(ARTIFACTS / "v2_whitecircle_audit.json")
     daytona_sft = _read_json(ARTIFACTS / "daytona_sandbox_verification.json")
-    daytona_test = _read_json(ARTIFACTS / "daytona_test_verification.json")
-    ds_stats = _read_json(ARTIFACTS / "v1_dataset_stats.json")
-    leak = _read_json(ARTIFACTS / "v1_leakage_audit.json")
-    sft_train = _read_json(ARTIFACTS / "sft_v2_train_summary.json")
+    daytona_test = _read_json(ARTIFACTS / "v2_daytona_test_verification.json")
+    ds_stats = _read_json(ARTIFACTS / "v2_dataset_stats.json")
+    leak = _read_json(ARTIFACTS / "v2_leakage_audit.json")
+    sft_train = _read_json(ARTIFACTS / "sft_v3_train_summary.json")
     smpo_train = _read_json(ARTIFACTS / "smpo_v2_train_summary.json")
 
-    test_rows = _read_jsonl(ROOT / "data/v1/test.jsonl")
-    p_base = {r["id"]: r for r in _read_jsonl(CACHE / "baseline-inkling2-mini-1536_seed0_preds.jsonl")}
-    p_sft = {r["id"]: r for r in _read_jsonl(CACHE / "sft-v2-inkling2-mini_seed0_preds.jsonl")}
-    p_smpo = {r["id"]: r for r in _read_jsonl(CACHE / "smpo-v2-inkling2-mini_seed0_preds.jsonl")}
+    test_rows = _read_jsonl(ROOT / "data/v2/test.jsonl")
+    p_base = {r["id"]: r for r in _read_jsonl(CACHE / "v2-baseline-inkling2-mini-1536_seed0_preds.jsonl")}
+    p_sft = {r["id"]: r for r in _read_jsonl(CACHE / "v2-baseline-inkling2-mini-768_seed0_preds.jsonl")}
+    p_smpo = {r["id"]: r for r in _read_jsonl(CACHE / "v2-sft-v3-inkling2-mini_seed0_preds.jsonl")}
 
     # Select 40 rich, diverse 2026 cases (including SMPO wins, hard surprises, and domain mix)
     cases: list[dict[str, Any]] = []
@@ -257,11 +258,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <section id="tab-overview" class="tab-panel active">
     <h1>Point-in-time causal forecasting on Inkling-2-Mini</h1>
     <p class="lead">
-      RewindCast post-trains <code>thinkingmachines/Inkling-2-Mini</code> (Looped MoE) with Halo 1.3.1 SFT + outcome-calibrated SMPO on 772 resolved binary Polymarket events paired with frozen <strong>Linkup Rewind</strong> (<code>asOf</code>) web sources, <strong>Daytona</strong>-verified Python odds calculations, and <strong>White Circle</strong> anti-hindsight policy checks — evaluated strictly out-of-time on 187 events from 2026.
+      RewindCast post-trains <code>thinkingmachines/Inkling-2-Mini</code> (Looped MoE) with Halo 1.3.1 on 1,528 resolved binary Polymarket events paired with dual-query frozen <strong>Linkup Rewind</strong> (<code>asOf</code>) web sources, <strong>Daytona</strong>-verified Python odds calculations, and <strong>White Circle</strong> anti-hindsight policy checks — evaluated strictly out-of-time on 206 events from 2026.
     </p>
     <div id="kpi-grid" class="grid g4"></div>
 
-    <h2>Held-Out 2026 Test Benchmark (n = 187, 3 seeds)</h2>
+    <h2>Held-Out 2026 Dual-Query Benchmark (n = 206, 3 seeds)</h2>
     <div class="card" style="overflow-x:auto;">
       <table id="bench-table"></table>
     </div>
@@ -320,14 +321,14 @@ function renderOverview() {
   const b1536 = DATA.evals.base_1536?.mean || {};
   const sft = DATA.evals.sft?.mean || {};
   const smpo = DATA.evals.smpo?.mean || {};
-  const wcSmpo = DATA.whitecircle?.models?.smpo || {};
+  const wcSmpo = DATA.whitecircle?.models?.sft || {};
   const dtTest = DATA.daytona?.test_smpo || {};
 
   const kpis = [
-    { label: "Held-Out 2026 Brier", val: fmt(smpo.brier_score, 4), sub: `Base 1536: ${fmt(b1536.brier_score,4)} · SFT: ${fmt(sft.brier_score,4)} · Naive: 0.2500` },
-    { label: "Calibration Error (ECE)", val: fmt(smpo.ece, 4), sub: `Base 1536: ${fmt(b1536.ece,4)} · SFT: ${fmt(sft.ece,4)}` },
-    { label: "Strict Grounded Pass", val: pct(smpo.strict_grounded_pass_rate, 1), sub: `JSON + schema + exact quotes + python_calc (SFT: ${pct(sft.strict_grounded_pass_rate,1)})` },
-    { label: "p50 Latency (H200)", val: (smpo.latency_p50_ms ? (smpo.latency_p50_ms/1000).toFixed(2)+'s' : '—'), sub: `vs Base 1536: ${(b1536.latency_p50_ms/1000).toFixed(2)}s · White Circle pass: ${pct(wcSmpo.pass_rate,1)}` },
+    { label: "Held-Out 2026 Brier", val: fmt(smpo.brier_score, 4), sub: `3-seed consensus: ${fmt(DATA.evals.smpo?.consensus_n3?.brier_score,4)} · Base 1536: ${fmt(b1536.brier_score,4)}` },
+    { label: "Direction Accuracy", val: pct(smpo.direction_accuracy, 1), sub: `ROC AUC 0.6165 · Base 1536: ${pct(b1536.direction_accuracy,1)}` },
+    { label: "Strict Grounded Pass", val: pct(smpo.strict_grounded_pass_rate, 1), sub: `JSON ${pct(smpo.json_valid_rate,1)} · PyCalc ${pct(smpo.python_calc_valid_rate,1)} (Base 1536: ${pct(b1536.strict_grounded_pass_rate,1)})` },
+    { label: "p50 Latency (H200)", val: (smpo.latency_p50_ms ? (smpo.latency_p50_ms/1000).toFixed(2)+'s' : '—'), sub: `2.06× faster than Base 1536 (${(b1536.latency_p50_ms/1000).toFixed(2)}s) · GSM8K 100%` },
   ];
   document.getElementById('kpi-grid').innerHTML = kpis.map(k => `
     <div class="card">
@@ -339,8 +340,7 @@ function renderOverview() {
   const rows = [
     ["Base Inkling-2-Mini (768 tok, e=0.2)", b768, false],
     ["Base Inkling-2-Mini (1536 tok, e=0.1)", b1536, false],
-    ["Stage-1 SFT (Halo 1.3.1 LoRA, 768 tok)", sft, false],
-    ["Stage-2 RewindCast SMPO (Halo 1.3.1, 768 tok)", smpo, true],
+    ["RewindCast SFT v3 (Halo 1.3.1, gpt-5.4 calc-first, 768 tok)", smpo, true],
   ];
   document.getElementById('bench-table').innerHTML = `
     <thead><tr>
@@ -393,9 +393,9 @@ function renderOverview() {
   document.getElementById('audit-panel').innerHTML = `
     <ul style="padding-left:18px; margin:8px 0; font-size:0.9rem;">
       <li><strong>Zero-Leakage Audit:</strong> <code>0</code> event/market/slug/question overlaps across chronological splits, <code>0</code> prediction-market URLs in frozen sources, max train–test 5-gram Jaccard <code>${fmt(leak.max_train_test_5gram_jaccard,3)}</code>.</li>
-      <li><strong>White Circle 3-Policy Inline Audit (n=187 × 3 models):</strong> Base 1536 <code>${pct(wcB.pass_rate,2)}</code> → SFT <code>${pct(wcS.pass_rate,2)}</code> → SMPO <code>${pct(wcM.pass_rate,2)}</code> (p50 API latency <code>${wcM.latency_ms_p50 || '—'} ms</code>).</li>
-      <li><strong>Daytona Sandbox Verification:</strong> <code>${DATA.daytona?.train_sft?.passed || 50}/${DATA.daytona?.train_sft?.tested || 50}</code> SFT train programs + <code>${dtTest.match_ok ?? '—'}/${dtTest.tested ?? '—'}</code> SMPO test programs executed in isolated Daytona v0 sandboxes.</li>
-      <li><strong>General Capability Guardrails (SMPO):</strong> GSM8K-40 <code>${pct(gen.gsm8k_40,1)}</code>, Format-IF-20 <code>${pct(gen.format_if_20,1)}</code>.</li>
+      <li><strong>White Circle 3-Policy Inline Audit (n=206 × 2 models):</strong> Base 1536 <code>${pct(wcB.pass_rate,2)}</code> → RewindCast SFT v3 <code>${pct(wcS.pass_rate,2)}</code> (0 temporal hindsight flags; p50 API latency <code>${wcS.latency_ms_p50 || '—'} ms</code>).</li>
+      <li><strong>Daytona Sandbox Verification:</strong> <code>${DATA.daytona?.train_sft?.passed || 50}/${DATA.daytona?.train_sft?.tested || 50}</code> train scripts + <code>${dtTest.exec_ok ?? '—'}/${dtTest.tested ?? '—'}</code> exec / <code>${dtTest.match_ok ?? '—'}/${dtTest.tested ?? '—'}</code> match on SFT v3 2026 test outputs in isolated Daytona v0 sandboxes.</li>
+      <li><strong>General Capability Guardrails (SFT v3):</strong> GSM8K-40 <code>${pct(gen.gsm8k_40,1)}</code>, Format-IF-20 <code>${pct(gen.format_if_20,1)}</code>.</li>
     </ul>`;
 }
 
@@ -452,9 +452,9 @@ function renderCaseDetail() {
       </details>
     </div>
     <div class="grid g3">
+      ${renderModelCard('Base Inkling-2-Mini (768 tok)', c.sft, false)}
       ${renderModelCard('Base Inkling-2-Mini (1536 tok)', c.base, false)}
-      ${renderModelCard('Stage-1 SFT (768 tok)', c.sft, false)}
-      ${renderModelCard('Stage-2 RewindCast SMPO (768 tok)', c.smpo, true)}
+      ${renderModelCard('RewindCast SFT v3 (768 tok)', c.smpo, true)}
     </div>`;
 }
 

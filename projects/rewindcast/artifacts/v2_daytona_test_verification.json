@@ -1,0 +1,21 @@
+{
+  "tested": 60,
+  "exec_ok": 59,
+  "match_ok": 58,
+  "exec_rate": 0.9833,
+  "match_rate": 0.9667,
+  "sample_errors": [
+    [
+      "rc_1167607",
+      "mismatch:0.6900_vs_0.7500"
+    ],
+    [
+      "rc_517311",
+      "missing"
+    ]
+  ],
+  "sandbox_id": "babd0e5d-5c3d-4473-9e20-6ebb3e926c4f",
+  "exit_code": 0,
+  "elapsed_seconds": 3.54,
+  "preds_file": "projects/rewindcast/data_cache/v2-sft-v3-inkling2-mini_seed0_preds.jsonl"
+}

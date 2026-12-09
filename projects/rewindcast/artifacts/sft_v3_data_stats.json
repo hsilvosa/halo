@@ -1,0 +1,41 @@
+{
+  "model": "gpt-5.4",
+  "splits": {
+    "train": {
+      "source_rows": 1202,
+      "strict_blind_ok": 1185,
+      "kept_rows": 1028,
+      "mean_brier": 0.1453,
+      "roc_auc": 0.8951,
+      "yes_rate": 0.3317,
+      "mean_p": 0.3956,
+      "mean_conf": 0.1731,
+      "extreme": 24,
+      "dir_acc": 0.7996,
+      "status_counts": {
+        "ok": 1185,
+        "every evidence quote must be a byte-exact >=20-cha": 13,
+        "invalid JSON": 2,
+        "probability=0.11 too extreme; keep inside [0.15, 0": 1,
+        "probability=0.1 too extreme; keep inside [0.15, 0.": 1
+      }
+    },
+    "val": {
+      "source_rows": 120,
+      "strict_blind_ok": 119,
+      "kept_rows": 119,
+      "mean_brier": 0.2497,
+      "roc_auc": 0.645,
+      "yes_rate": 0.521,
+      "mean_p": 0.4157,
+      "mean_conf": 0.1845,
+      "extreme": 3,
+      "dir_acc": 0.6134,
+      "status_counts": {
+        "ok": 119,
+        "every evidence quote must be a byte-exact >=20-cha": 1
+      }
+    }
+  },
+  "elapsed_seconds": 1136.47
+}

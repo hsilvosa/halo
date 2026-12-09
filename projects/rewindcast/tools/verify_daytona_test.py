@@ -49,15 +49,17 @@ def main() -> int:
         except Exception:
             cases.append({"id": r["id"], "probability": None, "python_calc": ""})
 
+    import base64
     from daytona import Daytona, DaytonaConfig
 
     d = Daytona(DaytonaConfig(api_key=api_key))
     t0 = time.perf_counter()
     sandbox = d.v0.create()
     try:
+        b64_cases = base64.b64encode(json.dumps(cases).encode("utf-8")).decode("ascii")
         runner = (
-            "import json, math\n"
-            f"cases = {json.dumps(cases)}\n"
+            "import base64, json, math\n"
+            f"cases = json.loads(base64.b64decode('{b64_cases}').decode('utf-8'))\n"
             "safe = {'abs': abs, 'min': min, 'max': max, 'round': round, 'exp': math.exp, 'log': math.log, 'log10': math.log10, 'sqrt': math.sqrt, 'pow': pow, 'sum': sum, 'len': len, 'float': float, 'int': int}\n"
             "ok = 0; match = 0; errs = []\n"
             "for c in cases:\n"

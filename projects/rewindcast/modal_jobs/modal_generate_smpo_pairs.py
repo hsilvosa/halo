@@ -68,6 +68,8 @@ def run_one_rollout(
     batch_size: int = 24,
     max_new_tokens: int = 768,
     reasoning_effort: float = 0.2,
+    data_version: str = "v1",
+    max_train: int = 0,
 ) -> dict[str, Any]:
     import torch
     from transformers import AutoModelForImageTextToText, AutoTokenizer
@@ -96,9 +98,12 @@ def run_one_rollout(
     for split_name in ("train", "val"):
         all_rows = [
             json.loads(l)
-            for l in Path(f"/workspace/projects/rewindcast/data/v1/{split_name}.jsonl").read_text(encoding="utf-8").splitlines()
+            for l in Path(f"/workspace/projects/rewindcast/data/{data_version}/{split_name}.jsonl").read_text(encoding="utf-8").splitlines()
             if l.strip()
         ]
+        if split_name == "train" and max_train > 0 and len(all_rows) > max_train:
+            step = len(all_rows) / max_train
+            all_rows = [all_rows[int(i * step)] for i in range(max_train)]
         rows = [r for i, r in enumerate(all_rows) if i % num_shards == shard_idx]
         prompts = [_render_inkling_prompt(tokenizer, build_forecast_messages(r), reasoning_effort) for r in rows]
         outs, _ = _generate_batch_hf(
@@ -169,13 +174,23 @@ def main(
     batch_size: int = 24,
     min_gap: float = 0.05,
     version: str = "v1",
+    data_version: str = "v1",
+    max_train: int = 0,
 ) -> None:
     from projects.rewindcast.core.schema import build_forecast_messages
     from projects.rewindcast.core.verifier import score_row
 
     t0 = time.perf_counter()
     handles = [
-        run_one_rollout.spawn(rollout_idx=k, shard_idx=sh, num_shards=num_shards, sft_merged_dir=sft_merged_dir, batch_size=batch_size)
+        run_one_rollout.spawn(
+            rollout_idx=k,
+            shard_idx=sh,
+            num_shards=num_shards,
+            sft_merged_dir=sft_merged_dir,
+            batch_size=batch_size,
+            data_version=data_version,
+            max_train=max_train,
+        )
         for k in range(k_rollouts)
         for sh in range(num_shards)
     ]
@@ -193,20 +208,20 @@ def main(
     raw_draws_path.parent.mkdir(parents=True, exist_ok=True)
     raw_draws_path.write_text(json.dumps(draws_by_split, ensure_ascii=False), encoding="utf-8")
 
-    sft_suffix = "_sft_v2" if version == "v2" else "_sft"
-    smpo_prefix = "smpo_v2_" if version == "v2" else "smpo_"
-    ds_name = "rewindcast-v2-smpo" if version == "v2" else "rewindcast-v1-smpo"
+    sft_suffix = f"_sft_{version}" if version in ("v2", "v3") else "_sft"
+    smpo_prefix = f"smpo_{version}_" if version in ("v2", "v3") else "smpo_"
+    ds_name = f"rewindcast-{version}-smpo"
 
     split_pairs: dict[str, list[dict[str, Any]]] = {}
-    stats: dict[str, Any] = {"version": version, "k_rollouts": k_rollouts, "num_shards": num_shards, "min_gap": min_gap, "splits": {}}
+    stats: dict[str, Any] = {"version": version, "data_version": data_version, "k_rollouts": k_rollouts, "num_shards": num_shards, "min_gap": min_gap, "splits": {}}
 
     for split_name in ("train", "val"):
         rows = [
             json.loads(l)
-            for l in Path(f"projects/rewindcast/data/v1/{split_name}.jsonl").read_text(encoding="utf-8").splitlines()
+            for l in Path(f"projects/rewindcast/data/{data_version}/{split_name}.jsonl").read_text(encoding="utf-8").splitlines()
             if l.strip()
         ]
-        sft_path = Path(f"projects/rewindcast/data/v1/{split_name}{sft_suffix}.jsonl")
+        sft_path = Path(f"projects/rewindcast/data/{data_version}/{split_name}{sft_suffix}.jsonl")
         sft_map = {}
         if sft_path.exists():
             for l in sft_path.read_text(encoding="utf-8").splitlines():
@@ -268,7 +283,7 @@ def main(
             "natural_on_policy": natural,
             "mean_reward_gap": round(sum(gaps) / max(1, len(gaps)), 4),
         }
-        out_p = Path(f"projects/rewindcast/data/v1/{smpo_prefix}{split_name}.jsonl")
+        out_p = Path(f"projects/rewindcast/data/{data_version}/{smpo_prefix}{split_name}.jsonl")
         with out_p.open("w", encoding="utf-8") as fh:
             for item in pairs:
                 fh.write(json.dumps(item, ensure_ascii=False) + "\n")

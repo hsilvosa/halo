@@ -1,0 +1,39 @@
+{
+  "splits": {
+    "train": 1202,
+    "val": 120,
+    "test": 206
+  },
+  "overlaps": {
+    "id": {
+      "tr_va": 0,
+      "tr_te": 0,
+      "va_te": 0
+    },
+    "market_id": {
+      "tr_va": 0,
+      "tr_te": 0,
+      "va_te": 0
+    },
+    "event_id": {
+      "tr_va": 0,
+      "tr_te": 0,
+      "va_te": 0
+    },
+    "slug": {
+      "tr_va": 0,
+      "tr_te": 0,
+      "va_te": 0
+    },
+    "question": {
+      "tr_va": 0,
+      "tr_te": 0,
+      "va_te": 0
+    }
+  },
+  "as_of_ge_closed_errors": 0,
+  "prediction_market_url_leaks": 0,
+  "strictly_ordered_closed_date": true,
+  "max_train_test_5gram_jaccard": 0.4667,
+  "pass": true
+}

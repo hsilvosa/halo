@@ -102,7 +102,19 @@ def main() -> None:
             api.upload_file(path_or_fileobj=str(fp), path_in_repo=fname, repo_id=args.repo_id, repo_type="dataset")
             print(f"Uploaded {fname} -> {args.repo_id}")
 
-    for art in (STATS_PATH, AUDIT_PATH):
+    v2_dir = Path("projects/rewindcast/data/v2")
+    for fname in ("train.jsonl", "val.jsonl", "test.jsonl", "train_sft_v3.jsonl", "val_sft_v3.jsonl"):
+        fp = v2_dir / fname
+        if fp.exists():
+            api.upload_file(path_or_fileobj=str(fp), path_in_repo=f"v2/{fname}", repo_id=args.repo_id, repo_type="dataset")
+            print(f"Uploaded v2/{fname} -> {args.repo_id}")
+
+    for art in (
+        STATS_PATH,
+        AUDIT_PATH,
+        Path("projects/rewindcast/artifacts/v2_dataset_stats.json"),
+        Path("projects/rewindcast/artifacts/v2_leakage_audit.json"),
+    ):
         if art.exists():
             api.upload_file(path_or_fileobj=str(art), path_in_repo=art.name, repo_id=args.repo_id, repo_type="dataset")
 

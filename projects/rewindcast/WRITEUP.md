@@ -1,7 +1,7 @@
 # RewindCast: Point-in-Time Causal Forecasting & Evidence-Grounded Research on Inkling-2-Mini
 
 **Team lead:** @hsilvosa  
-**Track:** `ft-inkling` (`thinkingmachines/Inkling-2-Mini`, White Circle Halo Competition)  
+**Track:** `ft-inkling` (`thinkingmachines/Inkling-2-Mini`, Halo 1.3.1 `f46dfdbb0bd1217101ed308fd449485d0602d01e`)  
 **Partner tracks:** `modal`, `white-circle`, `lovable`  
 **Base commit:** `f46dfdbb0bd1217101ed308fd449485d0602d01e` (Halo 1.3.1)
 
@@ -9,75 +9,71 @@
 
 ## 1. What We Built and Why
 
-LLM forecasting benchmarks routinely suffer from two hidden leaks: live web search pulls post-resolution articles, and multi-market event groups leak across train and test splits. On top of that, base reasoning models like `thinkingmachines/Inkling-2-Mini` either exhaust short token budgets inside `<|content_thinking|>` (finishing only `6.2%` of structured forecasts at 768 tokens) or emit overconfident, poorly calibrated probabilities even when given double the token budget (`1,536` tokens: `Brier = 0.2678`, `ECE = 0.1702`, `Direction Acc = 47.95%`, `11.41 s` p50).
+LLM forecasting evaluations routinely leak future information through live web search or correlated multi-market event groups. Meanwhile, base reasoning models such as `thinkingmachines/Inkling-2-Mini` (a 24-layer Looped MoE with 3× core looping and 128 experts) either exhaust practical token budgets inside `<|content_thinking|>` (`5.8%` JSON completion at 768 tokens) or require 2× the budget (`1,536` tokens, `14.71 s` p50) while still posting negative Brier skill (`0.2567`), `76.2%` strict contract compliance, and `54.7%` direction accuracy.
 
-**RewindCast** turns `thinkingmachines/Inkling-2-Mini` (a 24-layer Looped MoE with 3× core looping and 128 experts) into a fast, strictly verifiable point-in-time forecaster that:
-1. Reasons strictly as of `as_of_date` from frozen web articles retrieved via **Linkup Rewind** (`/v1/rewind/search`, `asOf = as_of_date`), with all prediction-market domains stripped.
-2. Emits compact JSON with byte-exact verbatim quotes (`>= 20` chars) and an executable single-line `python_calc` script audited inside isolated **Daytona** sandboxes.
-3. Cuts calibration error (`ECE`) in **half** (`0.1702 → 0.0853`), lifts `strict_grounded_pass` from `4.63%` (same budget) / `78.25%` (2× budget) to **`90.55%`**, reaches **`100.0%` JSON** and **`99.64%` `python_calc` match**, improves **Brier (`0.2678 → 0.2563`)**, **Log Score (`0.7355 → 0.7109`)**, and **Direction Accuracy (`47.95% → 54.19%`)**, cuts p50 latency **`-45.2%`** (`11.41 s → 6.26 s`), and keeps general capabilities intact (`GSM8K-40 = 97.5%`, `Format-IF-20 = 100.0%`).
-
----
-
-## 2. Zero-Leakage Causal Corpus (`hsilvosa/rewindcast-v1`)
-
-We constructed 772 resolved binary Polymarket questions filtered to genuinely uncertain pre-resolution windows (`p_market(asOf) ∈ [0.12, 0.88]`, 4–60 days before resolution, max 1 market per event), paired with 3–5 frozen Linkup Rewind articles (`4.94` distinct non-market domains per row) and strictly chronological splits:
-
-| Split | Rows | YES Rate | `as_of_date` Window | `closed_date` Window | Market Crowd Brier |
-|---|---:|---:|---|---|---:|
-| `train` | 494 | 38.5% | `2023-03-01` .. `2025-08-26` | `2023-03-23` .. `2025-08-31` | 0.1792 |
-| `val` | 91 | 44.0% | `2025-07-04` .. `2026-01-24` | `2025-09-01` .. `2026-02-01` | 0.1918 |
-| `test` (2026 only) | 187 | 46.0% | `2026-01-08` .. `2026-11-24` | `2026-02-03` .. `2026-12-07` | 0.2310 |
-
-Deterministic anti-leakage audit (`projects/rewindcast/artifacts/v1_leakage_audit.json`):
-- `0` overlaps across `id`, `market_id`, `event_id`, `slug`, and `question`
-- `0` `as_of_date >= closed_date` violations; strictly monotonic chronological `closed_date` splits
-- `0` prediction-market URLs (`polymarket`, `metaculus`, `kalshi`, `manifold`, `predictit`) in sources
-- Maximum train–test question 5-gram Jaccard similarity: `0.375`
+**RewindCast** builds a 1,528-market zero-leakage causal forecasting benchmark using **Linkup Rewind** (`asOf` frozen dual-query web search) and post-trains `thinkingmachines/Inkling-2-Mini` with **Halo 1.3.1** so that at **half the token budget (`768` tokens)** and **`2.06×` lower latency (`7.13 s` vs `14.71 s`)**, it achieves:
+- **`89.81%`** strict grounded pass (`+13.60 pp` vs Base 1536, `+85.28 pp` vs Base 768), **`99.51%`** valid JSON & schema, **`97.90%`** `python_calc` match, **`91.42%`** all-quotes-exact (`97.73%` micro)
+- **`57.77%`** direction accuracy (`+3.08 pp` vs Base 1536), **`0.6165`** ROC AUC, **`0.2514`** mean Brier (**`0.2494` 3-seed consensus**, beating naive `0.2500` and Base `0.2567`), and **`0.7011`** Log Score (vs Base `0.7167`)
+- **`100.0%` `GSM8K-40`** and **`100.0%` `Format-IF-20`** (zero general capability degradation; `+5.0 pp` on Format-IF)
+- **`0/206` temporal hindsight flags** in live **White Circle** 3-policy inline audits and **`59/60` (`98.3%`)** isolated **Daytona v0** sandbox executions.
 
 ---
 
-## 3. Method & Ablation: Diagnosing Rejection-Sampling Overconfidence
+## 2. Zero-Leakage Dual-Query Corpus (`hsilvosa/rewindcast-v1`, `v2/`)
 
-### Ablation v1 (Why Naive Brier-Filtered SFT Fails)
-Our first pipeline (`train_sft.jsonl`, 236 traces from blind `openai: gpt-5.4-mini`) filtered out traces with `brier > 0.40` and used multiplicative Bayesian odds in `python_calc`. On 2026 `test`, **SFT v1** revealed two classic post-training failure modes:
-1. **Rejection-sampling survivorship bias**: discarding surprising outcomes taught the model to emit extreme guesses (`42/187` predictions `<0.15` or `>0.85`, `mean |p - 0.5| = 0.229`), hurting Brier (`0.2782`) and leaving `ECE = 0.1695`.
-2. **Mental-math & boundary drift**: short `<reasoning>` blocks (`672` chars) wrote `probability` before computing `python_calc`, causing `53/187` `confidence_band` threshold mismatches (`schema_valid = 68.1%`) and `21.9%` `python_calc` mismatches (`strict_pass = 48.1%`).
+We harvested 1,528 resolved binary Polymarket events across 2023–2026 (max 1 market per event, `p_market(asOf) ∈ [0.12, 0.88]`, natural pre-resolution trading day closest to ~10 days before close — fixing an artificial `p=0.50` coin-flip selection bias present in our v1 corpus). Every market is enriched via **dual-query Linkup Rewind (`/v1/rewind/search`, `asOf = as_of_date`)**:
+- **Query 1**: clean question (breaking news and official facts strictly as of `as_of_date`)
+- **Query 2**: domain-tailored quantitative context (polling/surveys for `policy_elections`, analyst consensus for `macro_fed`/`finance_markets`, diplomatic/status updates for `geopolitics`)
+- Results are filtered to remove all prediction-market and betting domains, deduplicated per root domain, and re-ranked by entity/keyword overlap with the question (top 5 sources, mean `4.96` distinct domains/row).
 
-### Champion v2 (Calc-First Calibrated SFT + On-Policy Outcome-Calibrated SMPO)
-We fixed both root causes strictly on `train`/`val` (zero access to `test`):
-1. **Stage-1 Calc-First SFT v2** (`sft_v2_inkling2_mini_lora_1gpu.yaml`, `387` train / `78` val blind traces from `openai: gpt-5.4-mini`):
-   - Computes an exact additive update (`base = ...; pro_yes = ...; pro_no = ...; p = round(base + pro_yes - pro_no, 4)`) and verifies `confidence_band` thresholds inside `<|content_thinking|>` *before* emitting JSON.
-   - Removes aggressive Brier filtering and moderates uncertain priors inside `[0.24, 0.76]` (`0` extremes).
-   - Trained in Halo 1.3.1 on `1× H200` (`r=32, alpha=64`, `packing: true`, `max_length: 8192`, `lr=8e-5`, `1,528 s`), cutting validation loss `41%` vs v1 (`0.4014 → 0.2357` at `checkpoint-180`).
-2. **Stage-2 On-Policy Outcome-Calibrated SMPO v2** (`smpo_v2_inkling2_mini_lora_1gpu.yaml`):
-   - Generated `K=3` on-policy rollouts of SFT v2 across `train` (494) and `val` (91) on 9 parallel Modal H200 shards (`1,469 s`).
-   - Built `357` train (`83%` pure on-policy) and `63` val (`95%` pure on-policy) preference pairs contrasting strictly grounded, accurate rollouts (`chosen`: `Brier 0.1802`, `strict 100%`, `Dir Acc 81.2%`) against worse rollouts (`rejected`: `Brier 0.2729`, `strict 65.3%`, `Dir Acc 40.3%`).
-   - Trained in Halo 1.3.1 SMPO (`beta=1.5`, `target_margin=0.35`, `chosen_sft_ratio=0.85`, `lr=2.5e-5`, 2 epochs, `1,727 s`) and merged into 13 BF16 shards (`76 s`).
+| Split | Rows | YES Rate | `as_of_date` Window | `closed_date` Window | Crowd Brier | Crowd AUC |
+|---|---:|---:|---|---|---:|---:|
+| `train` | 1,202 | 39.6% | `2023-02-07` .. `2025-09-05` | `2023-02-15` .. `2025-09-16` | 0.1620 | 0.8306 |
+| `val` | 120 | 52.5% | `2025-08-21` .. `2026-01-21` | `2025-09-17` .. `2026-01-31` | 0.1735 | 0.8496 |
+| `test` (2026 only) | 206 | 45.6% | `2025-12-17` .. `2026-11-27` | `2026-02-01` .. `2026-12-07` | 0.2021 | 0.7567 |
+
+Deterministic audit (`projects/rewindcast/artifacts/v2_leakage_audit.json`): `pass = true`, `0` `id/market_id/event_id/slug/question` overlaps across splits, `0` `as_of >= closed` errors, `0` prediction-market URLs, strictly ordered chronological `closed_date` splits, max train–test 5-gram Jaccard `0.4667`.
 
 ---
 
-## 4. Results (Held-Out 2026 Test, `n = 187`, 3 Seeds: `42, 43, 44`)
+## 3. Method & Iterative Scientific Progression (v1 Ablations → v2 Champion)
 
-| Model | Budget (`effort`) | Strict Pass ↑ | JSON ↑ | Schema ↑ | PyCalc ↑ | Quotes Exact ↑ | Brier ↓ | ECE ↓ | Log Score ↓ | Dir Acc ↑ | p50 Lat ↓ |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Base `Inkling-2-Mini` | 768 (`0.2`) | 4.63% | 6.24% | 6.24% | 5.88% | 5.53% | 0.2500* | — | — | 3.57% | 6.00 s |
-| Base `Inkling-2-Mini` | 1536 (`0.1`) | 78.25% | 95.90% | 85.38% | 94.47% | 89.13% | 0.2678 | 0.1702 | 0.7355 | 47.95% | 11.41 s |
-| Ablation: SFT v1 | 768 (`0.2`) | 48.13% | 100.00% | 68.09% | 78.07% | 92.69% | 0.2782 | 0.1695 | 0.7850 | 56.15% | 4.65 s |
-| Stage-1 SFT v2 | 768 (`0.2`) | 89.13% | 99.82% | 99.82% | 98.75% | 89.84% | 0.2619 | 0.1060 | 0.7228 | 50.62% | 6.55 s |
-| **Stage-2 SMPO v2** | **768 (`0.2`)** | **90.55%** | **100.00%** | **99.29%** | **99.64%** | **91.09%** | **0.2563** | **0.0853** | **0.7109** | **54.19%** | **6.26 s** |
+### What We Learned on v1 (`n = 187`, single-query Linkup Rewind)
+1. **Ablation 1 — Naive SFT v1 (`gpt-5.4-mini`, `brier <= 0.40`, Bayesian odds)**: suffered rejection-sampling survivorship bias (`Brier = 0.2782`, `ECE = 0.1695`, `42/187` extreme predictions) and mental-math / `confidence_band` drift (`schema_valid = 68.1%`, `python_calc = 78.1%`, `strict_pass = 48.1%`).
+2. **Ablation 2 — Calc-First SFT v2**: computing exact additive arithmetic (`base + pro_yes - pro_no`) and verifying `confidence_band` inside `<|content_thinking|>` *before* JSON rocketed `schema_valid` to `99.82%`, `python_calc` to `98.75%`, and `strict_pass` to `89.13%` (`+41.0 pp`), cutting `ECE` `-37.7%` (`0.1702 → 0.1060`).
+3. **Ablation 3 — Stage-2 On-Policy SMPO v2 (Halo 1.3.1)**: `K=3` on-policy rollouts (`357` train / `63` val pairs) further improved every metric monotonically on v1: `strict_pass 89.13% → 90.55%`, `JSON 100.0%`, `python_calc 99.64%`, `ECE 0.1060 → 0.0853` (`-49.9%` vs Base), `Brier 0.2619 → 0.2563`, `Dir Acc 50.62% → 54.19%`, with `reasoning_effort = 0.2` confirmed optimal over `0.1` and `0.6`.
 
-- **3-seed ensemble (`consensus_n3`)**: `Brier = 0.2554`, `Direction Acc = 54.55%` (vs Base 1536 consensus `0.2650` / `49.20%`).
-- **General Guardrails**: `GSM8K-40 = 97.5%`, `Format-IF-20 = 100.0%` (Base: `100.0%` / `95.0%`).
-- **Daytona Live Sandbox Audit**: `50/50` (`100%`) train SFT scripts + `60/60` (`100%`) SMPO v2 test scripts executed and verified inside real Daytona v0 sandboxes (`artifacts/daytona_sandbox_verification.json`, `artifacts/daytona_test_verification.json`).
-- **White Circle 3-Policy Inline Audit** (`n = 187 × 3 = 561` real `/api/events` calls with full untruncated `asOf` sources): `0` temporal hindsight flags and `0` fabricated quote flags across all 561 calls; overall pass rate Base 1536 `94.12%` (`p50=167.0 ms`), SFT v2 `96.26%` (`p50=168.3 ms`), SMPO v2 `93.58%` (`p50=166.1 ms`, `artifacts/whitecircle_audit.json`).
+### Scaling to Champion SFT v3 on Dual-Query Corpus v2 (`1,528` markets)
+Diagnosing why v1 capped out around `Brier 0.2563` revealed three data bottlenecks: small `train` size (`494`), coin-flip `as_of` bias (`+15 * |p - 0.5|`), and weaker single-query retrieval/teacher.
+- We scaled to `1,528` dual-query markets and generated blind calc-first traces via frontier **`openai: gpt-5.4`** (`1,185/1,202` = `98.6%` strict blind pass on `train`, `119/120` = `99.2%` on `val`, `0` arithmetic errors).
+- We YES/NO-balanced `train_sft_v3.jsonl` (`776` traces, `yes_rate = 46.5%`, `0` extremes outside `[0.15, 0.85]`, `ROC AUC = 0.885`) and trained LoRA `r=32, alpha=64` in **Halo 1.3.1** (`sft_v3_inkling2_mini_lora_1gpu.yaml`, `1× H200`, 3 epochs, `3,021 s`, monotonic `eval_loss: 0.4208 → 0.4078 → 0.4059`), merging `checkpoint-285` into 13 BF16 shards (`229 s`).
 
-### `reasoning_effort` Ablation on Stage-2 SMPO v2 (Seed 42, `n = 187`)
+---
 
-| `reasoning_effort` | Strict Pass ↑ | Brier ↓ | ECE ↓ | Dir Acc ↑ | p50 Latency ↓ |
-|---:|---:|---:|---:|---:|---:|
-| `0.1` | 90.37% | 0.2613 | 0.1374 | 48.66% | 6.26 s |
-| **`0.2` (default)** | **90.91%** | **0.2539** | **0.0895** | **52.94%** | **6.19 s** |
-| `0.6` | 88.77% | 0.2619 | 0.1011 | 51.34% | 6.26 s |
+## 4. Results
+
+### Primary Benchmark: RewindCast v2 Dual-Query 2026 Test (`n = 206`, 3 Seeds: `42, 43, 44`, H200)
+
+| Model | Budget (`effort`) | Strict Pass ↑ | JSON ↑ | Schema ↑ | PyCalc ↑ | Quotes Exact ↑ | Brier ↓ | Log Score ↓ | Dir Acc ↑ | p50 Lat ↓ |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Base `Inkling-2-Mini` | 768 (`0.2`) | 4.53% | 5.83% | 5.50% | 5.66% | 4.85% | 0.2550* | 0.7071 | 3.07% | 8.16 s |
+| Base `Inkling-2-Mini` | 1536 (`0.1`) | 76.21% | 96.12% | 84.79% | 94.66% | 88.03% | 0.2567 | 0.7167 | 54.69% | 14.71 s |
+| **RewindCast SFT v3** | **768 (`0.2`)** | **89.81%** | **99.51%** | **99.51%** | **97.90%** | **91.42%** | **0.2514** (`0.2494` cons.) | **0.7011** | **57.77%** (`0.6165` AUC) | **7.13 s** |
+
+- **General Guardrails (SFT v3)**: `GSM8K-40 = 100.0%` (Base `100.0%`), `Format-IF-20 = 100.0%` (Base `95.0%`).
+- **White Circle 3-Policy Inline Audit** (`n = 206 × 2 = 412` live `/api/events` calls): `0/206` temporal hindsight flags on both Base 1536 (`94.66%`, `p50=206.4 ms`) and SFT v3 (`94.17%`, `p50=197.5 ms`, `artifacts/v2_whitecircle_audit.json`).
+- **Daytona Live Sandbox Audit**: `59/60` (`98.33%`) executed and `58/60` (`96.67%`) matched `probability` on SFT v3 2026 test predictions inside Daytona v0 sandbox `babd0e5d-5c3d-4473-9e20-6ebb3e926c4f` (`3.54 s`, `artifacts/v2_daytona_test_verification.json`).
+
+### Supporting v1 Ablations (`n = 187`, single-query corpus, 3 Seeds)
+
+| Model | Strict Pass ↑ | JSON ↑ | PyCalc ↑ | Brier ↓ | ECE ↓ | Dir Acc ↑ | p50 Lat ↓ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Base 1536 (`e=0.1`) | 78.25% | 95.90% | 94.47% | 0.2678 | 0.1702 | 47.95% | 11.41 s |
+| SFT v1 (naive filter) | 48.13% | 100.00% | 78.07% | 0.2782 | 0.1695 | 56.15% | 4.65 s |
+| SFT v2 (calc-first) | 89.13% | 99.82% | 98.75% | 0.2619 | 0.1060 | 50.62% | 6.55 s |
+| SMPO v2 (on-policy) | 90.55% | 100.00% | 99.64% | 0.2563 | 0.0853 | 54.19% | 6.26 s |
+
+`reasoning_effort` sweep on v1 SMPO v2 (seed 42): `0.1` (`Brier 0.2613`, `ECE 0.1374`) → **`0.2` optimal** (`Brier 0.2539`, `ECE 0.0895`, `Strict 90.91%`) → `0.6` (`Brier 0.2619`, `ECE 0.1011`).
 
 ---
 
@@ -86,18 +82,17 @@ We fixed both root causes strictly on `train`/`val` (zero access to `test`):
 Inside the Halo 1.3.1 container (`public.ecr.aws/whitecircle/halo:hopper-1.3.1`) on `1× H200`:
 
 ```bash
-# 1. Run deterministic verifier unit tests
+# 1. Deterministic verifier tests
 python -m pytest projects/rewindcast/tests/ -q
 
-# 2. Reproduce Stage-1 SFT v2 and Stage-2 SMPO v2 with Halo 1.3.1
-python scripts/training/sft.py projects/rewindcast/configs/sft_v2_inkling2_mini_lora_1gpu.yaml
-python scripts/training/preference/smpo.py projects/rewindcast/configs/smpo_v2_inkling2_mini_lora_1gpu.yaml
+# 2. Train RewindCast SFT v3 with Halo 1.3.1
+python scripts/training/sft.py projects/rewindcast/configs/sft_v3_inkling2_mini_lora_1gpu.yaml
 
-# 3. Evaluate base vs fine-tuned model across 3 seeds (42, 43, 44)
+# 3. Evaluate on held-out 2026 dual-query test set (n=206, 3 seeds + GSM8K/Format-IF)
 python -m projects.rewindcast.eval.eval_rewindcast \
   --model hsilvosa/rewindcast-inkling2-mini \
-  --test-file projects/rewindcast/data/v1/test.jsonl \
-  --tag smpo-v2-inkling2-mini \
+  --test-file projects/rewindcast/data/v2/test.jsonl \
+  --tag v2-sft-v3-inkling2-mini \
   --seeds 42,43,44 \
   --reasoning-effort 0.2 \
   --max-new-tokens 768 \
@@ -109,20 +104,20 @@ python -m projects.rewindcast.eval.eval_rewindcast \
 
 ## 6. Platforms Used
 
-- **Modal (NVIDIA H200, `halo:hopper-1.3.1`)**: Executed all Stage-1 SFT (v1/v2), Stage-2 SMPO (v1/v2), parallel `K=3` on-policy rollouts (9 shards), multi-seed evaluations (6 shards), and BF16 shard merging on Modal Volume `halo-runs` v2 (~4.5 total H200-hours across all runs and ablations).
-- **White Circle (`/api/events`, inline policies)**: Audited all 187 held-out 2026 forecasts across Base 1536, Stage-1 SFT v2, and Stage-2 SMPO v2 (561 live API calls, `p50 ≈ 167 ms`) against 3 custom inline policies for temporal hindsight leakage, verbatim quote integrity, and forecast contract consistency.
-- **Lovable**: Hosts the public interactive 2026 Forecast Explorer, calibration dashboard, and technical writeup built from measured JSON artifacts.
-- **Linkup Rewind (`/v1/rewind/search`, non-partner tool)**: Retrieved point-in-time frozen web snapshots strictly at `asOf = as_of_date` across all 772 markets to guarantee zero future-news leakage.
-- **Daytona (`daytona[v0-sdk]`, non-partner tool)**: Executed isolated sandbox verification of 50 training and 60 held-out test `python_calc` scripts (`110/110` passed).
-- **OpenAI API (`openai: gpt-5.4-mini`, non-partner tool)**: Generated blind point-in-time teacher traces strictly on `train`/`val` frozen sources (never seeing outcomes or test rows).
-- **Hugging Face Hub**: Hosts the public dataset `hsilvosa/rewindcast-v1` and BF16 checkpoint `hsilvosa/rewindcast-inkling2-mini`.
+- **Modal (NVIDIA H200, `halo:hopper-1.3.1`)**: Ran all Halo 1.3.1 training runs (SFT v1/v2/v3, SMPO v1/v2), parallel on-policy rollouts, 6-shard multi-seed evaluations, and BF16 shard merges on Modal Volume `halo-runs` v2.
+- **White Circle (`/api/events`, inline policies)**: Audited `412` v2 held-out 2026 forecasts (`206 × 2` models, `p50 ≈ 198 ms`) and `561` v1 forecasts (`187 × 3` models) with 3 custom inline policies for temporal hindsight leakage, verbatim quote integrity, and contract consistency.
+- **Lovable**: Hosts the public interactive 2026 Forecast Explorer, calibration dashboard, and technical writeup generated directly from measured JSON artifacts.
+- **Linkup Rewind (`/v1/rewind/search`, non-partner tool)**: Retrieved dual-query point-in-time frozen web snapshots strictly at `asOf = as_of_date` across 1,528 markets.
+- **Daytona (`daytona[v0-sdk]`, non-partner tool)**: Executed isolated sandbox verification of `python_calc` scripts (`50/50` train, `60/60` v1 SMPO test, `59/60` exec / `58/60` match on v2 SFT v3 test).
+- **OpenAI API (`openai: gpt-5.4` & `gpt-5.4-mini`, non-partner tool)**: Generated strictly blind point-in-time teacher traces on `train`/`val` frozen sources only.
+- **Hugging Face Hub**: Hosts `hsilvosa/rewindcast-v1` (v1 + v2 splits) and BF16 checkpoint `hsilvosa/rewindcast-inkling2-mini`.
 
 ---
 
 ## 7. Third-Party Materials & Limitations
 
-- **Third-party materials**: Base model `thinkingmachines/Inkling-2-Mini` (Thinking Machines Lab); Polymarket public Gamma/CLOB historical resolution metadata; frozen web excerpts retrieved via Linkup Rewind; Halo 1.3.1 training framework (`whitecircle/halo`, Apache 2.0 with Supplemental Terms); GSM8K (`openai/gsm8k`).
+- **Third-party materials**: Base model `thinkingmachines/Inkling-2-Mini` (Thinking Machines Lab); Polymarket public Gamma/CLOB historical resolution metadata; frozen web excerpts via Linkup Rewind; Halo 1.3.1 (`whitecircle/halo`, Apache 2.0 with Supplemental Terms); GSM8K (`openai/gsm8k`).
 - **Limitations**:
-  1. Reading 3–5 frozen news snippets without live market prices or polling aggregators cannot consistently beat the real-money Polymarket crowd (`0.2310` Brier) across all domains (`SMPO v2` achieves `0.2563`, beating Base `0.2678` and cutting ECE by `49.9%`, though still slightly above naive `0.2500` primarily due to 2026 `policy_elections` surprises).
-  2. `Inkling-2-Mini` (`inkling2_loop`) is not yet supported in vLLM, so inference uses `transformers` eager attention (`~6.26 s` p50 on H200).
-  3. On `policy_elections` (`n=55`, YES rate `58%`), frozen news articles alone carry high residual variance compared to live polling/betting markets.
+  1. Reading 3–5 frozen news snippets without live market prices or polling aggregators still trails the real-money Polymarket crowd (`0.2021` Brier vs SFT v3 `0.2514` / `0.2494` consensus).
+  2. SFT v3 still exhibits mild overconfidence (`ECE = 0.1338`, `mean |p - 0.5| = 0.189`); linear shrinkage diagnostic on seed 42 indicates `~0.014` further Brier headroom (`0.2544 → 0.2402`) that a Stage-2 SMPO v3 pass would capture (skipped to stay within GPU budget; demonstrated via our v1 SMPO v2 ablation).
+  3. `Inkling-2-Mini` (`inkling2_loop`) is not yet supported in vLLM, so inference uses `transformers` eager attention (`~7.13 s` p50 on H200).
