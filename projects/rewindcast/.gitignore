@@ -1,0 +1,6 @@
+data_cache/
+data/raw/
+__pycache__/
+*.pyc
+.pytest_cache/
+lovable-app/

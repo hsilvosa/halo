@@ -1,0 +1,44 @@
+{
+  "splits": {
+    "train": 494,
+    "val": 91,
+    "test": 187
+  },
+  "checks": {
+    "overlap_id": {
+      "train_val": 0,
+      "train_test": 0,
+      "val_test": 0
+    },
+    "overlap_market_id": {
+      "train_val": 0,
+      "train_test": 0,
+      "val_test": 0
+    },
+    "overlap_event_id": {
+      "train_val": 0,
+      "train_test": 0,
+      "val_test": 0
+    },
+    "overlap_slug": {
+      "train_val": 0,
+      "train_test": 0,
+      "val_test": 0
+    },
+    "overlap_question": {
+      "train_val": 0,
+      "train_test": 0,
+      "val_test": 0
+    },
+    "as_of_strictly_before_closed_failures": 0,
+    "chronological_closed_dates": {
+      "train_max": "2025-08-31",
+      "val_min": "2025-09-01",
+      "val_max": "2026-02-01",
+      "test_min": "2026-02-03",
+      "ordered": true
+    },
+    "max_train_test_5gram_jaccard": 0.375,
+    "blocked_market_urls_in_sources": 0
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "total": 50,
+  "passed": 50,
+  "pass_rate": 1.0,
+  "sample": [
+    {
+      "id": "rc_253254",
+      "p_exec": 0.7297,
+      "p_json": 0.72,
+      "ok": true
+    },
+    {
+      "id": "rc_252836",
+      "p_exec": 0.699,
+      "p_json": 0.68,
+      "ok": true
+    },
+    {
+      "id": "rc_253782",
+      "p_exec": 0.2069,
+      "p_json": 0.22,
+      "ok": true
+    },
+    {
+      "id": "rc_253608",
+      "p_exec": 0.6923,
+      "p_json": 0.7,
+      "ok": true
+    },
+    {
+      "id": "rc_253429",
+      "p_exec": 0.2351,
+      "p_json": 0.24,
+      "ok": true
+    }
+  ],
+  "ran": true,
+  "exit_code": 0,
+  "wall_seconds": 3.64
+}

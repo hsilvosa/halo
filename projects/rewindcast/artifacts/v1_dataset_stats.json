@@ -1,0 +1,62 @@
+{
+  "total_rows": 772,
+  "splits": {
+    "train": {
+      "n": 494,
+      "yes_rate": 0.3846,
+      "as_of_min": "2023-10-11",
+      "as_of_max": "2025-08-15",
+      "closed_min": "2023-10-25",
+      "closed_max": "2025-08-31",
+      "market_crowd_brier": 0.179151,
+      "mean_sources": 4.96,
+      "domains": {
+        "policy_elections": 190,
+        "general": 84,
+        "geopolitics": 77,
+        "finance_markets": 72,
+        "science_culture": 33,
+        "tech_ai": 25,
+        "macro_fed": 13
+      }
+    },
+    "val": {
+      "n": 91,
+      "yes_rate": 0.4396,
+      "as_of_min": "2025-08-17",
+      "as_of_max": "2026-01-19",
+      "closed_min": "2025-09-01",
+      "closed_max": "2026-02-01",
+      "market_crowd_brier": 0.191751,
+      "mean_sources": 4.91,
+      "domains": {
+        "general": 27,
+        "policy_elections": 24,
+        "geopolitics": 21,
+        "tech_ai": 8,
+        "finance_markets": 7,
+        "macro_fed": 3,
+        "science_culture": 1
+      }
+    },
+    "test": {
+      "n": 187,
+      "yes_rate": 0.4599,
+      "as_of_min": "2026-01-08",
+      "as_of_max": "2026-11-24",
+      "closed_min": "2026-02-03",
+      "closed_max": "2026-12-07",
+      "market_crowd_brier": 0.231048,
+      "mean_sources": 4.92,
+      "domains": {
+        "geopolitics": 72,
+        "policy_elections": 55,
+        "general": 28,
+        "finance_markets": 16,
+        "tech_ai": 6,
+        "science_culture": 5,
+        "macro_fed": 5
+      }
+    }
+  }
+}

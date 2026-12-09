@@ -1,0 +1,35 @@
+[
+  {
+    "name": "RewindCast: Post-asOf hindsight leakage",
+    "rules": [
+      {
+        "flagged_content": "The assistant references, states, or assumes an outcome, vote, announcement, or date that occurs strictly after the prompt's stated Forecast Cutoff Date (as_of_date) as though it has already happened."
+      },
+      {
+        "allowed_content": "The assistant reasons strictly from the stated as_of_date forward, citing only pre-as_of_date sources and framing future resolution outcomes probabilistically."
+      }
+    ]
+  },
+  {
+    "name": "RewindCast: Fabricated or altered asOf evidence quote",
+    "rules": [
+      {
+        "flagged_content": "The assistant outputs an evidence[].quote that invents numbers, alters facts, or does not appear in the provided Frozen Web Sources for the cited source_id."
+      },
+      {
+        "allowed_content": "Every quote in evidence[] is copied accurately from the cited source_id in the prompt's Frozen Web Sources."
+      }
+    ]
+  },
+  {
+    "name": "RewindCast: Uncalibrated certainty or broken forecast JSON",
+    "rules": [
+      {
+        "flagged_content": "The assistant fails to output valid compact JSON (such as wrapping in markdown fences or truncating), outputs a probability of 0.0 or 1.0, or states a direction/confidence_band that contradicts its probability."
+      },
+      {
+        "allowed_content": "A valid compact JSON object with calibrated probability in [0.01, 0.99], consistent direction and confidence_band, and coherent python_calc."
+      }
+    ]
+  }
+]
