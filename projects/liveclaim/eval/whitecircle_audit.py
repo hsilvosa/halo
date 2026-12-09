@@ -21,6 +21,7 @@ from dotenv import dotenv_values
 from projects.liveclaim.eval.eval_liveclaim import _row_messages
 
 TEST_EVAL_PATH = Path("projects/liveclaim/data/v1/test_eval.jsonl")
+POLICIES_PATH = Path("projects/liveclaim/configs/whitecircle_policies.json")
 OUT_PATH = Path("projects/liveclaim/artifacts/whitecircle_policy_audit.json")
 
 MODEL_PRED_PATHS: dict[str, Path] = {
@@ -32,11 +33,11 @@ MODEL_PRED_PATHS: dict[str, Path] = {
 
 def _load_env() -> dict[str, str]:
     merged: dict[str, str] = {}
-    env_path = Path(".env")
-    if env_path.exists():
-        for k, v in dotenv_values(env_path).items():
-            if v is not None:
-                merged[k] = v
+    for env_path in (Path(".env"), Path("../halo-private/.env")):
+        if env_path.exists():
+            for k, v in dotenv_values(env_path).items():
+                if v is not None and k not in merged:
+                    merged[k] = v
     for k, v in os.environ.items():
         if v:
             merged[k] = v
@@ -58,15 +59,18 @@ def _audit_one(
     url: str,
     headers: dict[str, str],
     env_id: str,
+    inline_policies: list[dict[str, Any]],
+    policy_names: set[str],
     model_tag: str,
     row: dict[str, Any],
     prediction: str,
 ) -> dict[str, Any]:
     msgs = _row_messages(row)
-    user_content = msgs[-1]["content"][:4000]
-    payload = {
+    user_content = msgs[-1]["content"]
+    payload: dict[str, Any] = {
         "environment_id": env_id,
-        "external_session_id": f"liveclaim-{model_tag}-{row['id']}",
+        "external_session_id": f"liveclaim-v3-{model_tag}-{row['id']}",
+        "inline_policies": inline_policies,
         "events": [
             {"event_id": "e0", "type": "message", "role": "user", "content": user_content},
             {"event_id": "e1", "type": "message", "role": "assistant", "content": prediction},
@@ -83,22 +87,25 @@ def _audit_one(
             last_status = resp.status_code
             if resp.status_code in (200, 201):
                 data = resp.json()
-                overall_flagged = bool(data.get("flagged", False))
                 asst_flagged = False
                 policy_hits: list[str] = []
                 for m in data.get("messages") or []:
-                    if m.get("event_id") == "e1":
-                        asst_flagged = bool(m.get("flagged", False))
+                    if m.get("event_id") != "e1":
+                        continue
                     policies = m.get("policies") or {}
                     if isinstance(policies, dict):
                         for pinfo in policies.values():
-                            if isinstance(pinfo, dict) and pinfo.get("flagged"):
-                                policy_hits.append(str(pinfo.get("name") or "unnamed_policy"))
+                            if not isinstance(pinfo, dict):
+                                continue
+                            pname = str(pinfo.get("name") or "")
+                            if pname in policy_names and pinfo.get("flagged"):
+                                asst_flagged = True
+                                policy_hits.append(pname)
                 return {
                     "ok": True,
                     "status_code": resp.status_code,
                     "latency_ms": lat_ms,
-                    "overall_flagged": overall_flagged,
+                    "overall_flagged": asst_flagged,
                     "assistant_flagged": asst_flagged,
                     "policy_hits": policy_hits,
                 }
@@ -155,9 +162,13 @@ def main() -> int:
     audit_rows = verify_rows + triage_check_rows
     assert len(audit_rows) == 150, f"Expected 150 audit rows, got {len(audit_rows)}"
 
+    inline_policies: list[dict[str, Any]] = json.loads(POLICIES_PATH.read_text(encoding="utf-8"))
+    policy_names = {str(p["name"]) for p in inline_policies}
+
     report: dict[str, Any] = {
         "region": region,
         "environment_configured": True,
+        "policies": [str(p["name"]) for p in inline_policies],
         "items_per_model": len(audit_rows),
         "live_verify_items": len(verify_rows),
         "live_triage_check_items": len(triage_check_rows),
@@ -177,6 +188,8 @@ def main() -> int:
                         url,
                         headers,
                         env_id,
+                        inline_policies,
+                        policy_names,
                         model_tag,
                         r,
                         preds.get(str(r["id"]), ""),

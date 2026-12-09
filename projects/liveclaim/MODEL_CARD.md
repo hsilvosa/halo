@@ -58,7 +58,7 @@ Evaluated on Modal `H200` via `public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0
 | `live_verify.temporal_accuracy` | `0.712000` | `0.792000` | **`0.840000`** |
 | General `GSM8K` (`n=100`, 3 seeds) | `0.963333` | `0.960000` | `0.956667` |
 | General `Format-IF` (`n=50`, 3 seeds) | `1.000000` | `1.000000` | `1.000000` |
-| White Circle Policy Audit (`150` items) | `150/150` clean | `149/150` clean | **`150/150` clean** |
+| White Circle Policy Audit (`150` items, 3 fact-check policies) | `148/150` clean | `147/150` clean | **`148/150` clean** (`0` fabricated-quote flags) |
 
 ## Limitations
 

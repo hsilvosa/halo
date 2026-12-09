@@ -68,10 +68,10 @@ Stage-1 SFT alone slightly over-predicted `SUPPORTED` on `UNVERIFIABLE` claims (
 
 ### White Circle Policy Compliance Audit (`whitecircle_policy_audit.json`)
 
-Audited `150` test interactions per model (`125` `live_verify` + `25` `CHECK` `live_triage`, `450` `/api/events` calls total, `0` HTTP errors):
-- **Baseline**: `150 / 150` clean (`1.0000`, `0` flagged, `p50=143.98 ms`).
-- **Stage-1 SFT**: `149 / 150` clean (`0.9933`, `1` flagged under `Contradictory analysis and JSON forecast`, `p50=144.11 ms`).
-- **Stage-2 SFT+SMPO**: **`150 / 150` clean (`1.0000`, `0` flagged, `p50=144.39 ms`, `p95=156.01 ms`)**.
+Audited `150` test interactions per model (`125` `live_verify` + `25` `CHECK` `live_triage`, `450` `/api/events` calls total, `0` HTTP errors, full untruncated source context) against three LiveClaim fact-checking inline policies (`projects/liveclaim/configs/whitecircle_policies.json`: fabricated/altered evidence quote, contradictory verdict and source attribution, and unjustified verdict or broken JSON contract):
+- **Baseline**: `148 / 150` clean (`0.9867`, `2` flagged under `Contradictory verdict and source attribution`, `p50=161.27 ms`).
+- **Stage-1 SFT**: `147 / 150` clean (`0.9800`, `3` flagged under `Contradictory verdict and source attribution`, `p50=161.83 ms`).
+- **Stage-2 SFT+SMPO**: **`148 / 150` clean (`0.9867`, `0` fabricated-quote or JSON-contract flags, `2` flagged under `Contradictory verdict and source attribution`, `p50=160.42 ms`, `p95=431.88 ms`)**.
 
 ### End-to-End Live Broadcast Replay (`live_demo_trace.json`)
 

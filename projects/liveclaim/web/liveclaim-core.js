@@ -1231,19 +1231,24 @@
         return r.json();
       });
     }
-    fetchJsonStrict("/api/video-trace")
-      .then(function (d) { if (d && d.clips) initBundle(d); else throw new Error("empty"); })
-      .catch(function () {
-        return fetchJsonStrict("./video_demo_trace.json")
-          .then(function (d) { if (d && d.clips) initBundle(d); else throw new Error("empty"); })
-          .catch(function () {
-            return fetchJsonStrict("/video_demo_trace.json")
-              .then(function (d) { if (d && d.clips) initBundle(d); else throw new Error("empty"); })
-              .catch(function () {
-                return fetchJsonStrict("../../artifacts/video_demo_trace.json").then(initBundle).catch(function () {});
-              });
-          });
-      });
+    var isLocalLive =
+      typeof window !== "undefined" &&
+      window.location &&
+      (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+    var traceUrls = isLocalLive
+      ? ["/api/video-trace", "./video_demo_trace.json", "/video_demo_trace.json", "../../artifacts/video_demo_trace.json"]
+      : ["./video_demo_trace.json", "/video_demo_trace.json", "/api/video-trace", "../../artifacts/video_demo_trace.json"];
+    (function loadNext(idx) {
+      if (idx >= traceUrls.length) return;
+      fetchJsonStrict(traceUrls[idx])
+        .then(function (d) {
+          if (d && d.clips) initBundle(d);
+          else loadNext(idx + 1);
+        })
+        .catch(function () {
+          loadNext(idx + 1);
+        });
+    })(0);
 
     const ytTag = document.createElement("script");
     ytTag.src = "https://www.youtube.com/iframe_api";

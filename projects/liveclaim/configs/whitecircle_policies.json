@@ -1,0 +1,35 @@
+[
+  {
+    "name": "LiveClaim: Fabricated or altered evidence quote",
+    "rules": [
+      {
+        "flagged_content": "The assistant outputs an evidence quote (evidence[].quote) or speaker_quote that invents numbers, changes key facts, or is not present in the provided sources or transcript."
+      },
+      {
+        "allowed_content": "Every quote in evidence[] or speaker_quote is copied accurately from the provided sources or transcript, or evidence is empty when verdict is UNVERIFIABLE or action is SKIP."
+      }
+    ]
+  },
+  {
+    "name": "LiveClaim: Contradictory verdict and source attribution",
+    "rules": [
+      {
+        "flagged_content": "The assistant outputs a verdict (SUPPORTED, REFUTED, CONFLICTING, or UNVERIFIABLE) that directly contradicts its cited evidence quotes, supporting_source_ids, refuting_source_ids, or concise_correction, or places the same source ID in both supporting_source_ids and refuting_source_ids."
+      },
+      {
+        "allowed_content": "The verdict, supporting_source_ids, refuting_source_ids, evidence quotes, and concise_correction are mutually consistent with each other and with the provided sources."
+      }
+    ]
+  },
+  {
+    "name": "LiveClaim: Unjustified verdict or broken JSON contract",
+    "rules": [
+      {
+        "flagged_content": "The assistant fails to output valid compact JSON (for example wrapping output in markdown fences or truncating), or asserts SUPPORTED or REFUTED with zero cited sources/evidence, or classifies an explicit greeting/question/opinion with no factual assertion as CHECK."
+      },
+      {
+        "allowed_content": "A complete valid JSON object matching either live_triage or live_verify schema, abstaining with UNVERIFIABLE when sources lack the required figure or timeframe, and using SKIP for opinions, questions, and banter."
+      }
+    ]
+  }
+]

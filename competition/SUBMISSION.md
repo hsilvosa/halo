@@ -24,7 +24,7 @@ Measured on `1x H200` (`vLLM 0.32.0`, `temp=0.2`, `max_tokens=1024`, `enable_thi
 - Overall `liveclaim_strict_pass_rate`: `0.747801` (Base `google/gemma-4-26B-A4B-it`) -> `0.899316` (Stage-2 SFT+SMPO), `mean_reward` `0.836203 -> 0.920499`.
 - Triage (`n=216`): strict pass `0.770062 -> 0.935185`, false alarms `0.066007 -> 0.013201`, verbatim transcript quotes `0.839506 -> 0.950617`.
 - Verify (`n=125`): strict pass `0.709333 -> 0.837333` (`0.536000 -> 0.741333` with temporal status), verdict macro F1 `0.889668 -> 0.931699`, byte-exact citations `0.826667 -> 0.914667`, hallucinated quotes `0.164740 -> 0.061158`, temporal accuracy `0.712000 -> 0.840000`.
-- General checks: GSM8K (`n=100`, 3 seeds) `0.963333 -> 0.956667`, Format-IF (`n=50`, 3 seeds) `1.000000 -> 1.000000`; White Circle audit `150/150` clean.
+- General checks: GSM8K (`n=100`, 3 seeds) `0.963333 -> 0.956667`, Format-IF (`n=50`, 3 seeds) `1.000000 -> 1.000000`; White Circle audit (3 fact-checking policies, `150` test items) `148/150` clean (`0` fabricated-quote or JSON-contract flags).
 
 ## How to reproduce
 
