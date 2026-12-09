@@ -27,7 +27,7 @@
   .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
   .topbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; gap: 16px; flex-wrap: wrap; }
   .brand { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
-  .pill { font-family: var(--mono); font-size: 0.74rem; padding: 3px 9px; border-radius: 999px; background: var(--surface-alt); border: 1px solid var(--border); color: var(--muted); }
+  .pill { font-family: var(--mono); font-size: 0.74rem; padding: 3px 9px; border-radius: 999px; background: var(--surface-alt); border: 1px solid var(--border); color: var(--muted); white-space: nowrap; flex-shrink: 0; }
   .pill.ok { background: var(--accent-soft); color: var(--accent); border-color: #99f6e4; }
   .pill.warn { background: var(--warn-soft); color: var(--warn); border-color: #fde68a; }
   .pill.bad { background: var(--bad-soft); color: var(--bad); border-color: #fecaca; }
@@ -97,7 +97,7 @@
 
     <div class="grid g2" style="margin-top:20px;">
       <div class="card">
-        <h3>Calibration Profile (Stage-2 SMPO vs Empirical Outcome)</h3>
+        <h3>Calibration Profile (RewindCast SFT v3 vs Empirical Outcome)</h3>
         <p class="kpi-sub" style="margin-bottom:12px;">Predicted probability (teal) vs realized 2026 YES rate (slate) across decile bins.</p>
         <div id="cal-chart"></div>
       </div>
@@ -110,7 +110,7 @@
 
   <section id="tab-explorer" class="tab-panel">
     <h1>2026 Point-in-Time Forecast Explorer</h1>
-    <p class="lead">Inspect real 2026 held-out questions frozen at <code>as_of_date</code> alongside the Linkup Rewind sources, Daytona-verified <code>python_calc</code>, byte-exact citations, and side-by-side Base vs Stage-1 SFT vs RewindCast SMPO outputs.</p>
+    <p class="lead">Inspect real 2026 held-out questions frozen at <code>as_of_date</code> alongside dual-query Linkup Rewind sources, Daytona-verified <code>python_calc</code>, byte-exact citations, and side-by-side Base 768 vs Base 1536 vs RewindCast SFT v3 outputs.</p>
     <div class="controls">
       <select id="domain-filter" onchange="renderCaseList()"></select>
       <select id="case-select" onchange="renderCaseDetail()" style="flex:1; min-width:300px;"></select>
@@ -119,7 +119,7 @@
   </section>
 
   <section id="tab-writeup" class="tab-panel">
-    <h1>Technical Writeup: Fixing Rejection-Sampling Overconfidence with Outcome-Calibrated SMPO</h1>
+    <h1>Technical Writeup: Point-in-Time Causal Forecasting on Inkling-2-Mini</h1>
     <div class="card" id="writeup-body"></div>
   </section>
 </main>
@@ -127,7 +127,7 @@
 <footer>
   <div class="wrap" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px;">
     <div><strong>Team lead:</strong> @hsilvosa · <strong>Track:</strong> <code>ft-inkling</code> (White Circle Halo Competition)</div>
-    <div><strong>Platforms used:</strong> Halo 1.3.1, Modal (H200), White Circle, OpenAI (<code>gpt-5.4-mini</code> blind traces), Linkup Rewind, Daytona, Hugging Face, Lovable</div>
+    <div><strong>Platforms used:</strong> Halo 1.3.1, Modal (H200), White Circle, OpenAI (<code>gpt-5.4</code> / <code>gpt-5.4-mini</code> blind traces), Linkup Rewind, Daytona, Hugging Face, Lovable</div>
   </div>
 </footer>
 
@@ -198,8 +198,8 @@ function renderOverview() {
       </tr>`).join('')}
       <tr>
         <td>Polymarket Crowd Reference (live order book, excluded from sources)</td>
-        <td class="num">${fmt(smpo.market_crowd_brier || 0.231048,4)}</td>
-        <td class="num">+7.58%</td>
+        <td class="num">${fmt(smpo.market_crowd_brier || 0.202128,4)}</td>
+        <td class="num">+${(((0.25 - (smpo.market_crowd_brier || 0.202128))/0.25)*100).toFixed(2)}%</td>
         <td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td>
       </tr>
     </tbody>`;
@@ -288,15 +288,15 @@ function renderCaseDetail() {
 
 function renderWriteup() {
   const b1536 = DATA.evals.base_1536?.mean || {};
-  const sft = DATA.evals.sft?.mean || {};
-  const smpo = DATA.evals.smpo?.mean || {};
+  const v3 = DATA.evals.smpo?.mean || {};
+  const cons = DATA.evals.smpo?.consensus_n3 || {};
   document.getElementById('writeup-body').innerHTML = `
     <h2>1. The Point-in-Time Forecasting Problem</h2>
-    <p>Evaluating LLM forecasters on historical questions usually leaks future knowledge through live web search or overlapping event families. RewindCast constructs a 772-question chronological benchmark (<code>train</code> closed ≤ 2025-08-31, <code>val</code> late-2025, <code>test</code> strictly 2026) where every question is paired with 3–5 web articles frozen at <code>as_of_date</code> via Linkup Rewind (<code>/v1/rewind/search</code>), excluding all prediction-market domains and enforcing max 1 market per event.</p>
-    <h2>2. Diagnosing Stage-1 SFT Rejection-Sampling Overconfidence</h2>
-    <p>Base <code>thinkingmachines/Inkling-2-Mini</code> over-thinks at a 768-token budget (6.2% JSON completion) and requires 1,536 tokens (11.41s p50) to reach 78.3% strict pass — while still posting negative Brier skill (<code>${fmt(b1536.brier_score,4)}</code>, ECE <code>${fmt(b1536.ece,4)}</code>, direction accuracy <code>${pct(b1536.direction_accuracy,1)}</code>). Stage-1 Halo 1.3.1 LoRA SFT cuts latency 2.46× and raises direction accuracy to <code>${pct(sft.direction_accuracy,1)}</code>, but filtering teacher traces by Brier introduces survivorship bias: SFT becomes overconfident (<code>${fmt(sft.brier_score,4)}</code> Brier, <code>${fmt(sft.ece,4)}</code> ECE) and drifts on <code>confidence_band</code> and <code>python_calc</code> consistency (<code>${pct(sft.strict_grounded_pass_rate,1)}</code> strict pass).</p>
-    <h2>3. Stage-2 Outcome-Calibrated SMPO in Halo 1.3.1</h2>
-    <p>Generating K=3 on-policy SFT rollouts across <code>train</code>/<code>val</code> and curating anti-overconfidence preference pairs (100% strictly grounded calibrated chosen vs real overconfident or contract-breaking SFT rollouts) directly aligns both calibration and contract execution. Stage-2 SMPO reaches <strong>${fmt(smpo.brier_score,4)}</strong> Brier, <strong>${fmt(smpo.ece,4)}</strong> ECE, <strong>${pct(smpo.strict_grounded_pass_rate,1)}</strong> strict grounded pass, and <strong>${pct(smpo.direction_accuracy,1)}</strong> direction accuracy — at 768 tokens (~${(smpo.latency_p50_ms/1000).toFixed(2)}s p50) while preserving GSM8K and Format-IF guardrails.</p>
+    <p>Evaluating LLM forecasters on historical questions usually leaks future knowledge through live web search or correlated event families. RewindCast constructs a 1,528-market chronological benchmark (<code>train</code> 1,202 closed ≤ 2025-09-16, <code>val</code> 120 late-2025, <code>test</code> 206 strictly 2026) where every question is paired with 3–5 web articles frozen at <code>as_of_date</code> via dual-query Linkup Rewind (<code>/v1/rewind/search</code>), excluding all prediction-market and betting domains and enforcing max 1 market per event.</p>
+    <h2>2. v1 Ablations: Diagnosing Rejection-Sampling Overconfidence</h2>
+    <p>On our initial v1 corpus (n=187), naive Brier-filtered SFT suffered survivorship overconfidence (<code>0.2782</code> Brier, <code>0.1695</code> ECE) and mental-math drift (<code>48.1%</code> strict pass). Switching to calc-first additive arithmetic (<code>base + pro_yes - pro_no</code>) plus explicit <code>confidence_band</code> checks inside <code>&lt;|content_thinking|&gt;</code> lifted strict pass to <code>89.1%</code>, and Stage-2 on-policy SMPO v2 cut ECE by <code>-49.9%</code> (<code>0.1702 → 0.0853</code>) and reached <code>90.6%</code> strict pass (<code>100%</code> JSON, <code>99.6%</code> python_calc).</p>
+    <h2>3. Scaling to RewindCast SFT v3 on the Dual-Query v2 Corpus</h2>
+    <p>Scaling to 1,528 dual-query markets with natural ~10-day pre-close sampling and YES/NO-balanced blind <code>gpt-5.4</code> calc-first traces (776 train, 119 val), Halo 1.3.1 LoRA SFT v3 reaches <strong>${pct(v3.strict_grounded_pass_rate,1)}</strong> strict grounded pass (vs Base 768 <code>4.5%</code> and Base 1536 <code>${pct(b1536.strict_grounded_pass_rate,1)}</code>), <strong>${pct(v3.direction_accuracy,1)}</strong> direction accuracy (<code>0.6165</code> ROC AUC), <strong>${fmt(v3.brier_score,4)}</strong> Brier (<strong>${fmt(cons.brier_score,4)}</strong> 3-seed consensus, beating naive <code>0.2500</code> and Base <code>${fmt(b1536.brier_score,4)}</code>), at <strong>2.06×</strong> lower latency (<code>${(v3.latency_p50_ms/1000).toFixed(2)}s</code> vs <code>${(b1536.latency_p50_ms/1000).toFixed(2)}s</code>) with <code>100.0%</code> GSM8K-40 and <code>100.0%</code> Format-IF-20.</p>
   `;
 }
 
