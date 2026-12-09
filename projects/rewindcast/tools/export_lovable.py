@@ -484,14 +484,15 @@ renderWriteup();
 def main() -> None:
     data = build_bundle_data()
     WEB_DIR.mkdir(parents=True, exist_ok=True)
-    html = HTML_TEMPLATE.replace("__REWINDCAST_DATA__", json.dumps(data, ensure_ascii=False))
-    (WEB_DIR / "index.html").write_text(html, encoding="utf-8")
+    index_path = WEB_DIR / "index.html"
+    if not index_path.exists():
+        raise FileNotFoundError(f"Missing curated frontend at {index_path}")
     (WEB_DIR / "data.json").write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     with zipfile.ZipFile(ZIP_OUT, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        zf.write(WEB_DIR / "index.html", arcname="index.html")
+        zf.write(index_path, arcname="index.html")
         zf.write(WEB_DIR / "data.json", arcname="data.json")
-    print(f"Built {WEB_DIR / 'index.html'} and {ZIP_OUT} ({ZIP_OUT.stat().st_size:,} bytes, {len(data['cases'])} cases)")
+    print(f"Packaged {index_path} + data.json into {ZIP_OUT} ({ZIP_OUT.stat().st_size:,} bytes, {len(data['cases'])} cases)")
 
 
 if __name__ == "__main__":
