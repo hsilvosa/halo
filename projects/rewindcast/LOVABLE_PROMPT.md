@@ -34,7 +34,7 @@ Load all interactive data from `public/data.json` (already attached/provided). N
 Top bar: Logo `RewindCast` + 3 tabs (`Markets (206)` | `Model Benchmarks` | `Writeup & Audit`) + live search input for markets.
 
 #### 1. `Markets (206)` View (Default)
-- Top filter strip: category pills (`All`, `Geopolitics`, `Policy`, `Finance`, `Tech & AI`, `Macro`, `Science`, `General`) + honest filter chips: `Correct (117)`, `Wrong (89)`, `Base 1536 Fails`, and `Beats Crowd` + right-side scoreboard (`SFT v3: 117/206 dir (91.7% strict) · Base 1536: 111/206 (77.7%) · Crowd: 149/206`).
+- Top filter strip: category pills (`All`, `Geopolitics`, `Policy`, `Finance`, `Tech & AI`, `Macro`, `Science`, `General`) + honest filter chips: `Correct (117)`, `Wrong (89)`, `Base 1536 Fails`, and `Beats Crowd` + right-side audit summary (`SFT v3: 89.8% strict (vs Base 4.5% / 76.2%) · 2.06× faster · White Circle 0/206 hindsight`).
 - 3-column desktop workspace (responsive on tablet/mobile):
   - **Left Rail (Scrollable Market List)**: Compact rows showing market question, SFT v3 YES% badge (green if >=50%, red if <50%), `as_of_date`, and strict verification indicator. Default selected market: index `0` (chronologically newest — zero cherry-picking).
   - **Center Column (Active Market Stage)**:

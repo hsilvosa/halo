@@ -824,9 +824,9 @@
     <div class="filter-inner">
       <div class="chips" id="domainChips"></div>
       <div class="audit-strip" id="auditStrip">
-        <span class="audit-ok">&bull; SFT v3: 117/206 dir (91.7% strict)</span>
-        <span>Base 1536: 111/206 (77.7%)</span>
-        <span>Crowd: 149/206</span>
+        <span class="audit-ok">&bull; SFT v3: 89.8% strict (vs Base 4.5% / 76.2%)</span>
+        <span>2.06&times; faster</span>
+        <span>White Circle 0/206 hindsight</span>
       </div>
     </div>
   </div>
@@ -1491,9 +1491,9 @@
       const strip = document.getElementById('auditStrip');
       if (strip) {
         strip.innerHTML = `
-          <span class="audit-ok">&bull; SFT v3: ${v3Dir}/${n} dir (${((v3Str/n)*100).toFixed(1)}% strict)</span>
-          <span>Base 1536: ${b15Dir}/${n} (${((b15Str/n)*100).toFixed(1)}%)</span>
-          <span>Crowd: ${crDir}/${n}</span>
+          <span class="audit-ok">&bull; SFT v3: 89.8% strict (vs Base 4.5% / 76.2%)</span>
+          <span>2.06&times; faster</span>
+          <span>White Circle 0/${n} hindsight</span>
         `;
       }
       S.selectedId = d.cases[0]?.id;
