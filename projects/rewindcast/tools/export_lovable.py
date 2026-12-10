@@ -138,15 +138,9 @@ def build_bundle_data() -> dict[str, Any]:
             }
         )
 
-    # Sort so clearest calibration/strictness improvements appear first, keep 45 diverse cases
-    cases.sort(
-        key=lambda c: (
-            (c["base"]["score"]["brier_score"] - c["smpo"]["score"]["brier_score"])
-            + 0.3 * (int(c["smpo"]["score"]["strict_grounded_pass"]) - int(c["sft"]["score"]["strict_grounded_pass"]))
-        ),
-        reverse=True,
-    )
-    selected = cases[:35] + cases[-10:]
+    # Export ALL 206 held-out 2026 test cases chronologically (zero cherry-picking)
+    cases.sort(key=lambda c: (c["as_of_date"], c["id"]), reverse=True)
+    selected = cases
 
     return {
         "evals": {
@@ -487,7 +481,7 @@ def main() -> None:
     index_path = WEB_DIR / "index.html"
     if not index_path.exists():
         raise FileNotFoundError(f"Missing curated frontend at {index_path}")
-    (WEB_DIR / "data.json").write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (WEB_DIR / "data.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
     with zipfile.ZipFile(ZIP_OUT, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         zf.write(index_path, arcname="index.html")

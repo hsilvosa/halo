@@ -18,7 +18,7 @@ Build a clean, high-craft web application for **RewindCast**, a point-in-time ve
 
 ### Data Source (`public/data.json`)
 Load all interactive data from `public/data.json` (already attached/provided). Note the exact JSON schema:
-- `data.cases` (array of 45 real held-out 2026 Polymarket events):
+- `data.cases` (array of all 206 real held-out 2026 Polymarket events, sorted chronologically — zero cherry-picking):
   - `id`, `question`, `domain` (`geopolitics`, `policy_elections`, `finance_markets`, `tech_ai`, `general`), `as_of_date`, `closed_date`, `outcome` (`1` = YES, `0` = NO), `p_market_as_of` (Polymarket crowd probability at `as_of_date`, hidden from the model).
   - `sources[]`: `{ source_id ("S1".."S5"), title, url, domain, text }` — frozen web articles retrieved via Linkup Rewind `asOf` ~10 days before market close, with all prediction-market domains stripped.
   - IMPORTANT key mapping inside each case:
@@ -31,12 +31,12 @@ Load all interactive data from `public/data.json` (already attached/provided). N
 - `data.whitecircle` and `data.daytona`: independent audit results.
 
 ### Application Structure (3 Top-Level Views in a Single Sticky Header)
-Top bar: Logo `RewindCast` + 3 tabs (`Markets (45)` | `Model Benchmarks` | `Writeup & Audit`) + live search input for markets.
+Top bar: Logo `RewindCast` + 3 tabs (`Markets (206)` | `Model Benchmarks` | `Writeup & Audit`) + live search input for markets.
 
-#### 1. `Markets (45)` View (Default)
-- Top filter strip: category pills (`All`, `Geopolitics`, `Policy & Elections`, `Finance`, `Tech & AI`, `General`) + 2 quick filter chips: `Beats Crowd` (where SFT v3 passes strictly and has lower Brier than `p_market_as_of`) and `Base 1536 Fails` (where SFT v3 passes strictly and Base 1536 fails).
+#### 1. `Markets (206)` View (Default)
+- Top filter strip: category pills (`All`, `Geopolitics`, `Policy`, `Finance`, `Tech & AI`, `Macro`, `Science`, `General`) + honest filter chips: `Correct (117)`, `Wrong (89)`, `Base 1536 Fails`, and `Beats Crowd` + right-side scoreboard (`SFT v3: 117/206 dir (91.7% strict) · Base 1536: 111/206 (77.7%) · Crowd: 149/206`).
 - 3-column desktop workspace (responsive on tablet/mobile):
-  - **Left Rail (Scrollable Market List)**: Compact rows showing market question, SFT v3 YES% badge (green if >=50%, red if <50%), `as_of_date`, and strict verification indicator. Default selected market: index `4` (`"US-Iran ceasefire continues through the midterms?"`, where SFT v3 predicted 28%, Base 1536 predicted 62%, Crowd was 72%, and it resolved NO).
+  - **Left Rail (Scrollable Market List)**: Compact rows showing market question, SFT v3 YES% badge (green if >=50%, red if <50%), `as_of_date`, and strict verification indicator. Default selected market: index `0` (chronologically newest — zero cherry-picking).
   - **Center Column (Active Market Stage)**:
     - Market title, domain tag, `Frozen as_of` date, `Closes` date (+N days gap).
     - Large Polymarket-style probability readout (`28% chance YES — RewindCast SFT v3`) + split green/red binary probability bar + compact side stats (`Base 1536` and `Market Crowd` — keep `Market Crowd` locked until the user clicks Reveal!).
