@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RewindCast — Zero-Hindsight Forecasting on Inkling-2-Mini</title>
+  <title>RewindCast — Point-in-Time Forecasting on Inkling-2-Mini</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
@@ -31,8 +31,8 @@
       --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
       --r: 9px;
       --r-sm: 6px;
-      --prose-w: 710px;
-      --wide-w: 1020px;
+      --prose-w: 690px;
+      --wide-w: 1000px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -49,7 +49,7 @@
     .hidden { display: none !important; }
     .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
-    /* Unified Top Navigation */
+    /* Top Navigation */
     .topbar {
       position: sticky;
       top: 0;
@@ -67,7 +67,6 @@
       justify-content: space-between;
       gap: 16px;
     }
-    .nav-left { display: flex; align-items: center; gap: 18px; }
     .brand {
       display: inline-flex;
       align-items: center;
@@ -100,7 +99,6 @@
       border-left: 1px solid var(--border);
     }
 
-    /* Primary Mode Switcher (2 clean tabs) */
     .mode-tabs {
       display: inline-flex;
       align-items: center;
@@ -131,9 +129,9 @@
       box-shadow: 0 1px 2px rgba(22, 22, 20, 0.08);
     }
 
-    .nav-right { display: flex; align-items: center; gap: 12px; }
+    .nav-right { display: flex; align-items: center; min-width: 220px; justify-content: flex-end; }
     .search-box {
-      width: 230px;
+      width: 220px;
       font-family: var(--sans);
       font-size: 13px;
       padding: 6.5px 11px;
@@ -144,14 +142,8 @@
       outline: none;
     }
     .search-box:focus { border-color: var(--accent); background: var(--surface); }
-    .nav-credit {
-      font-family: var(--mono);
-      font-size: 11.5px;
-      color: var(--ink-3);
-      white-space: nowrap;
-    }
 
-    /* Demo Filter Bar */
+    /* Filter Bar */
     .filter-bar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
@@ -159,7 +151,7 @@
     .filter-inner {
       max-width: 1400px;
       margin: 0 auto;
-      padding: 9px 22px;
+      padding: 8px 22px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -196,16 +188,16 @@
     .audit-ok { color: var(--yes); font-weight: 500; }
 
     /* ============================================================
-       TAB 1: INTERACTIVE DEMO (MARKET PLATFORM WORKSPACE)
+       TAB 1: DEMO WORKSPACE
        ============================================================ */
     .demo-wrap {
       max-width: 1400px;
       margin: 0 auto;
-      padding: 18px 22px 56px;
+      padding: 18px 22px 48px;
     }
     .market-grid {
       display: grid;
-      grid-template-columns: 305px minmax(0, 1fr) 338px;
+      grid-template-columns: 300px minmax(0, 1fr) 326px;
       gap: 18px;
       align-items: start;
     }
@@ -216,7 +208,7 @@
       border: 1px solid var(--border);
       border-radius: var(--r);
       overflow: hidden;
-      max-height: calc(100vh - 134px);
+      max-height: calc(100vh - 132px);
       display: flex;
       flex-direction: column;
       position: sticky;
@@ -259,12 +251,7 @@
       gap: 10px;
       margin-bottom: 5px;
     }
-    .m-q {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--ink);
-      line-height: 1.35;
-    }
+    .m-q { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.35; }
     .m-prob {
       font-family: var(--mono);
       font-size: 12.5px;
@@ -285,7 +272,7 @@
       color: var(--ink-3);
     }
 
-    /* Cards & Tags */
+    /* Center Stage */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -311,16 +298,10 @@
     .tag.yes { background: var(--yes-bg); border-color: var(--yes-border); color: var(--yes); }
     .tag.no  { background: var(--no-bg); border-color: var(--no-border); color: var(--no); }
 
-    .market-kicker {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 7px;
-      margin-bottom: 10px;
-    }
+    .market-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 10px; }
     h1.market-title {
       font-family: var(--serif);
-      font-size: 27px;
+      font-size: 26px;
       font-weight: 500;
       letter-spacing: -0.02em;
       line-height: 1.22;
@@ -352,7 +333,7 @@
     .pc-v { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--ink); }
 
     .binary-bar {
-      height: 9px;
+      height: 8px;
       border-radius: 999px;
       overflow: hidden;
       display: flex;
@@ -370,7 +351,7 @@
       gap: 10px;
       margin-bottom: 12px;
     }
-    .section-h h2 { font-size: 14.5px; font-weight: 600; color: var(--ink); }
+    .section-h h2 { font-size: 14px; font-weight: 600; color: var(--ink); }
     .wire-item {
       border: 1px solid var(--border);
       border-radius: var(--r-sm);
@@ -386,7 +367,7 @@
       gap: 10px;
       margin-bottom: 6px;
     }
-    .wire-src { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13.5px; color: var(--ink); }
+    .wire-src { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13.5px; color: var(--ink); flex-wrap: wrap; }
     .wire-badge {
       width: 22px;
       height: 22px;
@@ -409,17 +390,17 @@
       line-height: 1.56;
     }
     .wire-text mark { background: #dbeafe; color: var(--ink); padding: 0 2px; border-radius: 2px; }
-    .wire-quotes {
-      margin-top: 9px;
-      padding-top: 9px;
+    .wire-extra-quotes {
+      margin-top: 8px;
+      padding-top: 8px;
       border-top: 1px dashed var(--border);
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
-    .wq-line { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; color: var(--ink); }
+    .wq-line { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; color: var(--ink-2); }
 
-    /* Right Forecast Verification Ticket */
+    /* Right Verification Ticket */
     .ticket {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -438,7 +419,7 @@
       font-weight: 700;
     }
     .ticket-body { padding: 15px 16px; }
-    .outcome-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 13px; }
+    .outcome-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
     .o-tile {
       border-radius: var(--r-sm);
       padding: 9px 12px;
@@ -450,17 +431,16 @@
     .o-tile .lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
     .o-tile .px  { font-family: var(--mono); font-size: 20px; font-weight: 600; margin-top: 2px; }
 
-    .ledger {
-      border: 1px solid var(--border);
-      border-radius: var(--r-sm);
-      padding: 9px 12px;
-      background: var(--bg);
-      margin-bottom: 11px;
-      font-size: 12.5px;
+    .py-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--ink-3);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 5px;
     }
-    .ledger-row { display: flex; justify-content: space-between; padding: 3.5px 0; font-variant-numeric: tabular-nums; }
-    .ledger-row.total { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 7px; font-weight: 700; }
-
     .py-box {
       font-family: var(--mono);
       font-size: 11.5px;
@@ -470,7 +450,7 @@
       padding: 10px 12px;
       border-radius: var(--r-sm);
       overflow-x: auto;
-      margin-bottom: 11px;
+      margin-bottom: 12px;
     }
     .checks-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 13px; font-size: 12.5px; }
     .chk {
@@ -509,6 +489,8 @@
       background: var(--bg);
       font-size: 12.5px;
     }
+    .ledger-row { display: flex; justify-content: space-between; padding: 3px 0; font-variant-numeric: tabular-nums; }
+    .ledger-row.total { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 6px; font-weight: 700; }
     .ticket-foot {
       padding: 11px 16px;
       border-top: 1px solid var(--border);
@@ -520,36 +502,20 @@
 
     .demo-footer {
       max-width: 1400px;
-      margin: 10px auto 0;
-      padding: 16px 22px 0;
+      margin: 12px auto 0;
+      padding: 14px 22px 0;
       border-top: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--ink-3);
     }
     .demo-footer strong { color: var(--ink); }
-    .link-btn {
-      appearance: none;
-      border: 0;
-      background: transparent;
-      color: var(--accent);
-      font-family: var(--sans);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .link-btn:hover { text-decoration: underline; }
 
     /* ============================================================
-       TAB 2: TECHNICAL REPORT (DISTILL / THINKING MACHINES ESSAY)
+       TAB 2: TECHNICAL REPORT
        ============================================================ */
     .report-shell {
       background: #ffffff;
-      padding-bottom: 100px;
+      padding-bottom: 96px;
       font-family: var(--serif);
       font-size: 18px;
       line-height: 1.72;
@@ -559,9 +525,9 @@
     .wide  { max-width: var(--wide-w);  margin: 0 auto; padding: 0 24px; }
 
     header.article-head {
-      padding: 64px 0 38px;
+      padding: 58px 0 34px;
       border-bottom: 1px solid var(--border);
-      margin-bottom: 44px;
+      margin-bottom: 40px;
     }
     .eyebrow {
       font-family: var(--sans);
@@ -570,31 +536,31 @@
       letter-spacing: 0.05em;
       text-transform: uppercase;
       color: var(--accent);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .article-head h1 {
       font-family: var(--serif);
-      font-size: clamp(34px, 4.6vw, 46px);
+      font-size: clamp(32px, 4.4vw, 44px);
       font-weight: 500;
-      line-height: 1.12;
+      line-height: 1.14;
       letter-spacing: -0.022em;
       color: var(--ink);
-      margin-bottom: 18px;
-      max-width: 22ch;
+      margin-bottom: 16px;
+      max-width: 24ch;
     }
     .dek {
       font-family: var(--serif);
-      font-size: 20.5px;
+      font-size: 20px;
       line-height: 1.5;
       color: var(--ink-2);
-      max-width: 60ch;
-      margin-bottom: 30px;
+      max-width: 58ch;
+      margin-bottom: 28px;
     }
     .meta-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 16px 24px;
-      padding-top: 20px;
+      padding-top: 18px;
       border-top: 1px solid var(--border);
       font-family: var(--sans);
       font-size: 13px;
@@ -603,14 +569,14 @@
     .meta-v { color: var(--ink); font-weight: 500; line-height: 1.35; }
     .meta-v code { font-family: var(--mono); font-size: 12px; font-weight: 400; }
 
-    .prose p { margin-bottom: 20px; }
+    .prose p { margin-bottom: 18px; }
     .prose h2 {
       font-family: var(--serif);
-      font-size: 28px;
+      font-size: 26px;
       font-weight: 500;
       letter-spacing: -0.018em;
       line-height: 1.25;
-      margin: 52px 0 16px;
+      margin: 46px 0 14px;
       color: var(--ink);
     }
     .prose code {
@@ -624,21 +590,8 @@
     }
     .num { font-family: var(--mono); font-size: 0.88em; font-variant-numeric: tabular-nums; }
 
-    .callout-note {
-      margin: 28px 0 34px;
-      padding: 18px 22px;
-      background: var(--bg);
-      border-left: 3px solid var(--accent);
-      border-radius: 0 var(--r-sm) var(--r-sm) 0;
-      font-family: var(--sans);
-      font-size: 14.5px;
-      line-height: 1.62;
-      color: var(--ink-2);
-    }
-    .callout-note strong { color: var(--ink); }
-
     /* Booktabs Table */
-    .table-wrap { margin: 28px auto 34px; overflow-x: auto; }
+    .table-wrap { margin: 24px auto 32px; overflow-x: auto; }
     table.booktabs {
       width: 100%;
       border-collapse: collapse;
@@ -679,8 +632,8 @@
 
     /* Figures */
     figure.static-fig {
-      margin: 32px auto 40px;
-      padding: 24px 26px 20px;
+      margin: 28px auto 36px;
+      padding: 22px 24px 18px;
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -696,7 +649,7 @@
       font-size: 13px;
       line-height: 1.55;
       color: var(--ink-2);
-      margin-top: 14px;
+      margin-top: 12px;
     }
     figcaption strong { color: var(--ink); }
 
@@ -704,7 +657,7 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 16px;
-      margin: 24px 0 32px;
+      margin: 20px 0 28px;
       font-family: var(--sans);
       font-size: 13px;
     }
@@ -724,62 +677,27 @@
     }
 
     .limits-box {
-      margin: 34px 0;
-      padding: 22px 24px;
+      margin: 30px 0;
+      padding: 20px 22px;
       border: 1px solid var(--border-strong);
       border-radius: var(--r-sm);
       background: var(--bg);
       font-family: var(--sans);
       font-size: 14.5px;
-      line-height: 1.62;
+      line-height: 1.6;
     }
-    .limits-box h3 { font-size: 15px; font-weight: 600; margin-bottom: 10px; color: var(--ink); }
+    .limits-box h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; color: var(--ink); }
     .limits-box ul { margin-left: 18px; color: var(--ink-2); }
-    .limits-box li { margin-bottom: 7px; }
-
-    .report-cta {
-      margin: 36px 0 12px;
-      padding: 18px 22px;
-      border: 1px solid var(--accent-border);
-      background: var(--accent-soft);
-      border-radius: var(--r);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      font-family: var(--sans);
-      font-size: 14px;
-    }
-    .cta-btn {
-      appearance: none;
-      border: 0;
-      background: var(--accent);
-      color: #fff;
-      font-family: var(--sans);
-      font-size: 13px;
-      font-weight: 600;
-      padding: 9px 16px;
-      border-radius: var(--r-sm);
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .cta-btn:hover { background: #1e40af; }
+    .limits-box li { margin-bottom: 6px; }
 
     footer.colophon {
-      margin-top: 56px;
-      padding-top: 24px;
+      margin-top: 48px;
+      padding-top: 22px;
       border-top: 1px solid var(--border);
       font-family: var(--sans);
       font-size: 13px;
       color: var(--ink-3);
       line-height: 1.6;
-    }
-    .colophon-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 20px;
-      margin-top: 12px;
     }
     .colophon strong { color: var(--ink); font-weight: 600; }
 
@@ -789,9 +707,9 @@
     }
     @media (max-width: 820px) {
       .market-grid, .two-col-figs, .mini-grid { grid-template-columns: 1fr; }
-      .meta-grid, .colophon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .rail { position: static; max-height: 290px; }
-      .search-box, .brand-sub, .nav-credit { display: none; }
+      .search-box, .brand-sub, .nav-right { display: none; }
     }
   </style>
 </head>
@@ -799,13 +717,11 @@
 
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="nav-left">
-        <a class="brand" href="#" id="brandHome">
-          <span class="brand-mark">RC</span>
-          <span>RewindCast</span>
-          <span class="brand-sub">Inkling-2-Mini &middot; Halo 1.3.1</span>
-        </a>
-      </div>
+      <a class="brand" href="#" id="brandHome">
+        <span class="brand-mark">RC</span>
+        <span>RewindCast</span>
+        <span class="brand-sub">Inkling-2-Mini &middot; Halo 1.3.1</span>
+      </a>
 
       <div class="mode-tabs" role="tablist" aria-label="View mode">
         <button class="mode-tab active" data-mode="demo" role="tab" aria-selected="true" id="demoTabBtn">Interactive Demo (206)</button>
@@ -814,32 +730,28 @@
 
       <div class="nav-right">
         <input id="searchInput" class="search-box" type="search" placeholder="Search 2026 markets…" aria-label="Search markets" />
-        <span class="nav-credit">@hsilvosa</span>
       </div>
     </div>
   </header>
 
-  <!-- DEMO FILTER STRIP -->
   <div class="filter-bar" id="filterBar">
     <div class="filter-inner">
       <div class="chips" id="domainChips"></div>
       <div class="audit-strip" id="auditStrip">
-        <span class="audit-ok">&bull; SFT v3: 89.8% strict (vs Base 4.5% / 76.2%)</span>
+        <span class="audit-ok">&bull; 89.8% strict pass (vs Base 4.5% / 76.2%)</span>
         <span>2.06&times; faster</span>
-        <span>White Circle 0/206 hindsight</span>
+        <span>0/206 hindsight</span>
       </div>
     </div>
   </div>
 
-  <!-- ============================================================
-       TAB 1: INTERACTIVE DEMO
-       ============================================================ -->
+  <!-- TAB 1: INTERACTIVE DEMO -->
   <main id="tab-demo" class="demo-wrap">
     <div class="market-grid">
       <aside class="rail">
         <div class="rail-head">
           <span>2026 Frozen Markets</span>
-          <span id="railCount" class="mono">45</span>
+          <span id="railCount" class="mono">206</span>
         </div>
         <div class="rail-list" id="railList"></div>
       </aside>
@@ -850,24 +762,19 @@
     </div>
 
     <div class="demo-footer">
-      <div>
-        <strong>Team lead:</strong> @hsilvosa &middot;
-        <strong>Platforms used:</strong> Halo 1.3.1, Modal (H200), White Circle, Linkup Rewind, Daytona, HuggingFace, Lovable
-      </div>
-      <button class="link-btn" id="openReportFromDemo">Read the full Technical Report &amp; 2026 Benchmarks &rarr;</button>
+      <strong>Team lead:</strong> @hsilvosa &middot;
+      <strong>Platforms used:</strong> Halo 1.3.1, Modal (H200), White Circle, Linkup Rewind, Daytona, HuggingFace, Lovable
     </div>
   </main>
 
-  <!-- ============================================================
-       TAB 2: TECHNICAL REPORT
-       ============================================================ -->
+  <!-- TAB 2: TECHNICAL REPORT -->
   <article id="tab-report" class="report-shell hidden">
     <div class="prose">
       <header class="article-head">
-        <div class="eyebrow">Technical Report &middot; Halo Competition (ft-inkling)</div>
-        <h1>Forecasting Without Hindsight on a Frozen Web</h1>
+        <div class="eyebrow">Halo Competition &middot; ft-inkling</div>
+        <h1>Point-in-Time Forecasting Without Hindsight</h1>
         <p class="dek">
-          How calc-first fine-tuning turns <code>Inkling-2-Mini</code> from a 4.5% strict-pass baseline under a 768-token budget into an 89.8% auditable, zero-hindsight forecaster across 206 held-out 2026 events.
+          Calc-first fine-tuning lifts <code>Inkling-2-Mini</code> from 4.5% to 89.8% strict grounded pass at a 768-token cap across 206 held-out 2026 events, running 2.06&times; faster than a 1536-token baseline.
         </p>
         <div class="meta-grid">
           <div>
@@ -879,7 +786,7 @@
             <div class="meta-v"><code>Inkling-2-Mini</code></div>
           </div>
           <div>
-            <div class="meta-k">Test Cutoff</div>
+            <div class="meta-k">Held-Out Test</div>
             <div class="meta-v">206 events (Feb&ndash;Dec 2026)</div>
           </div>
           <div>
@@ -890,36 +797,29 @@
       </header>
 
       <p>
-        Evaluating whether a language model can forecast real-world events is notoriously fragile. If a benchmark scrapes articles from the live web, retrospective coverage leaks the answer; if it feeds prediction-market pages, the model simply copies the crowd's probability. Even when the evidence is clean, compact reasoning models like <code>thinkingmachines/Inkling-2-Mini</code> routinely burn through a production token budget inside their thinking trace—emitting truncated prose, altered quotes, or probabilities that contradict their own written arithmetic.
+        Forecasting benchmarks break in two common ways: live search returns retrospective articles that leak the outcome, and prediction-market pages hand the model the crowd's probability. Even with clean inputs, small reasoning models burn through a <code>768</code>-token budget inside their thinking trace and stop before closing valid JSON.
       </p>
       <p>
-        <strong>RewindCast</strong> isolates point-in-time forecasting under strict verifiability. For each of 1,528 resolved Polymarket binary events spanning 2023&ndash;2026, we freeze retrieval roughly 10 days before market close using <strong>Linkup Rewind</strong> (<code>asOf</code>), run a dual-query evidence pass (general news plus domain-specific polls or consensus), strip every prediction-market domain, and require the model to output a single JSON contract containing: (1) byte-exact verbatim quotes from the frozen sources, (2) an executable Python calculation (<code>python_calc</code>) reconciling its <code>base_rate</code> and directional evidence into <code>probability</code>, and (3) a schema-consistent confidence band.
+        RewindCast pairs 1,528 resolved Polymarket binary questions (2023&ndash;2026) with web articles frozen ~10 days before market close via Linkup Rewind (<code>asOf</code>), using two queries per event (general news plus domain polls or consensus) and stripping all prediction-market domains. Every output must satisfy a strict contract: valid JSON, schema-consistent <code>confidence_band</code>, byte-exact verbatim quotes from the frozen sources, and an executable <code>python_calc</code> formula matching the emitted probability.
       </p>
 
-      <div class="callout-note">
-        <strong>Headline result (v2 held-out 2026 test, n = 206, 3 seeds):</strong> At the exact same <code>768</code>-token budget (<code>reasoning_effort = 0.2</code>), base <code>Inkling-2-Mini</code> passes all checks on only <span class="num">4.53%</span> of events. Giving the base model <code>2&times;</code> the token budget (<code>1536</code> tokens, <code>effort = 0.1</code>) raises strict pass to <span class="num">76.21%</span> at <span class="num">14.71s</span> median latency. Our fine-tuned <strong>RewindCast SFT v3</strong> achieves <span class="num">89.81% &plusmn; 2.22%</span> strict pass at <span class="num">7.13s</span> (<span class="num">2.06&times;</span> faster), improves 3-seed consensus Brier to <span class="num">0.2494</span> (vs. <span class="num">0.2567</span> Base 1536 and <span class="num">0.2500</span> naive), logs <span class="num">0/206</span> hindsight flags in White Circle, and preserves <span class="num">100%</span> on GSM8K-40 and Format-IF-20.
-      </div>
-
-      <h2>1. Why Naive Fine-Tuning Failed—and What Fixed It</h2>
+      <h2>1. Why Naive SFT Failed and What Fixed It</h2>
       <p>
-        Our first fine-tuning pass on the v1 corpus (<code>187</code> 2026 test events) failed in an instructive way. When we filtered synthetic training traces by Brier score (<code>brier &le; 0.40</code>) and asked the model to combine evidence via multiplicative Bayesian odds, strict grounded pass rate <em>dropped</em> from <span class="num">78.25%</span> (Base 1536) down to <span class="num">48.13%</span>.
+        Our first fine-tune on the v1 split (<code>187</code> 2026 events) dropped strict pass from <span class="num">78.25%</span> (Base 1536) to <span class="num">48.13%</span>. Filtering synthetic traces by realized Brier (<code>&le; 0.40</code>) introduced survivorship overconfidence: traces that bet near <code>0.95</code> on winners passed the filter and taught the model to emit <span class="num">42/187</span> extreme predictions outside <code>[0.10, 0.90]</code>. Meanwhile, multiplicative Bayesian odds inside a tight token cap caused arithmetic drift (<span class="num">21.9%</span> <code>python_calc</code> mismatches) and <span class="num">53/53</span> schema failures on <code>confidence_band</code> boundaries.
       </p>
       <p>
-        Auditing every failure uncovered two compounding errors. First, filtering traces by realized Brier creates <strong>survivorship overconfidence</strong>: traces that happened to bet <code>0.95</code> on a winning outcome survive the filter, teaching the model to emit extreme probabilities (<span class="num">42/187</span> predictions outside <code>[0.10, 0.90]</code>). Second, multiplicative odds inside a short reasoning budget triggered arithmetic drift: <span class="num">21.9%</span> of <code>python_calc</code> scripts disagreed with the JSON probability, and all <span class="num">53/53</span> schema failures were <code>confidence_band</code> threshold mismatches.
+        Switching to a bounded additive formula inside <code>&lt;|content_thinking|&gt;</code> (<code>p = round(base + pro_yes - pro_no, 4)</code>) with an explicit band check before emitting JSON raised <code>schema_valid</code> from <span class="num">68.1%</span> to <span class="num">99.8%</span> and <code>python_calc</code> agreement from <span class="num">78.1%</span> to <span class="num">98.8%</span> in SFT v2. Adding Stage-2 on-policy SMPO (<code>K = 3</code>, 357 train pairs) cut Expected Calibration Error by <span class="num">49.9%</span> (<span class="num">0.1702 &rarr; 0.0853</span>).
       </p>
       <p>
-        <strong>Additive calc-first reasoning (SFT v2 &amp; SMPO v2):</strong> Inside <code>&lt;|content_thinking|&gt;</code>, the model writes a bounded additive formula—<code>p = round(base + pro_yes - pro_no, 4)</code>—checks the exact confidence band boundary before emitting JSON, and copies verbatim substrings from <code>S1..S5</code>. That alone lifted <code>schema_valid</code> from <span class="num">68.1%</span> to <span class="num">99.8%</span> and <code>python_calc</code> accuracy from <span class="num">78.1%</span> to <span class="num">98.8%</span>. On the v1 corpus, a second-stage on-policy <strong>SMPO v2</strong> run (<code>K = 3</code> rollouts, 357 train pairs) further cut Expected Calibration Error in half (<span class="num">0.1702 &rarr; 0.0853</span>, <span class="num">&minus;49.9%</span>).
-      </p>
-      <p>
-        <strong>Natural-date dual-query corpus (v2 + SFT v3):</strong> Inspecting v1 also revealed an artificial date-selection bias (<code>+15|p &minus; 0.5|</code>) that over-selected coin-flip days. In <strong>v2</strong> (<code>1,528</code> events: <code>1,202</code> train from 2023&ndash;2025, <code>120</code> val, <code>206</code> strictly 2026 test), we switched to natural ~10-day pre-close snapshots (<code>p_market &isin; [0.12, 0.88]</code>), added a second Linkup Rewind query targeting polls and analyst consensus, and generated blind frontier traces with zero outcome conditioning (<code>0</code> arithmetic errors, balanced YES/NO, <code>0</code> extreme probabilities). Training <code>Inkling-2-Mini</code> with Halo 1.3.1 LoRA on 1&times; H200 (3 epochs, monotonic validation loss <span class="num">0.4208 &rarr; 0.4078 &rarr; 0.4059</span>) produced our champion checkpoint, <strong>RewindCast SFT v3</strong>.
+        We then replaced v1's coin-flip date heuristic (<code>+15|p &minus; 0.5|</code>) with natural ~10-day pre-close snapshots (<code>p_market &isin; [0.12, 0.88]</code>) across <code>1,202</code> training events (2023&ndash;2025), <code>120</code> validation events, and <code>206</code> strictly 2026 test events. Generating blind frontier calc-first traces (776 YES/NO-balanced train traces, <code>0</code> arithmetic errors, <code>0</code> extreme probabilities) and training LoRA with Halo 1.3.1 on 1&times; H200 produced <strong>RewindCast SFT v3</strong>.
       </p>
     </div>
 
     <div class="wide">
       <div class="prose" style="padding:0; max-width:var(--prose-w); margin:0 auto;">
-        <h2>2. Held-Out 2026 Results &amp; Calibration</h2>
+        <h2>2. Held-Out 2026 Results</h2>
         <p>
-          All primary numbers below are 3-seed means (seeds <code>42, 43, 44</code>) on the strictly temporal 2026 test split (<code>n = 206</code> for v2; <code>n = 187</code> for v1 ablations). Every run was scored with the same deterministic verifier checking JSON syntax, schema constraints, byte-exact substring presence in the frozen source pack, and sandboxed <code>python_calc</code> agreement.
+          All primary scores are 3-seed means (seeds <code>42, 43, 44</code>) graded by the same deterministic verifier for JSON syntax, schema, byte-exact quotes, and sandboxed <code>python_calc</code> execution.
         </p>
       </div>
 
@@ -952,13 +852,13 @@
           </div>
           <div>
             <div style="font-family:var(--sans);font-size:13px;font-weight:600;margin-bottom:8px;color:var(--ink);">
-              Figure 1B &middot; Strict Grounded Pass Across Budget &amp; Stages
+              Figure 1B &middot; Strict Pass Progression
             </div>
             <svg id="barSvg" viewBox="0 0 420 320" width="100%" role="img" aria-label="Strict grounded pass progression"></svg>
           </div>
         </div>
         <figcaption>
-          <strong>Left:</strong> Empirical YES rate vs. predicted probability across decile bins (marker area scaled by bin count <code>n</code>). SFT v3 tracks the calibration diagonal with fewer extreme-tail errors than Base 1536, reaching <span class="num">0.2494</span> 3-seed consensus Brier (<span class="num">ROC AUC 0.6165</span>). <strong>Right:</strong> Under the production <code>768</code>-token cap, base Inkling-2-Mini collapses to <span class="num">4.5%</span> strict pass; calc-first SFT recovers <span class="num">89.8%</span> while cutting median latency in half vs. Base 1536 (<span class="num">7.13s</span> vs. <span class="num">14.71s</span>).
+          <strong>Left:</strong> Decile calibration (circle radius scaled by bin count <code>n</code>). SFT v3 reaches <span class="num">0.2494</span> 3-seed consensus Brier and <span class="num">0.6165</span> ROC AUC. <strong>Right:</strong> Strict grounded pass rate across token budgets and ablation stages.
         </figcaption>
       </figure>
     </div>
@@ -967,66 +867,38 @@
       <div class="mini-grid">
         <div class="mini-box">
           <div class="mini-box-h">Reasoning Effort Sweep (SMPO v2, seed 42)</div>
-          <div class="ledger" style="margin-bottom:0;background:#fff;">
-            <div class="ledger-row"><span>effort = 0.1 (768 tok)</span><span class="mono">Brier 0.2613 &middot; ECE 0.1374</span></div>
-            <div class="ledger-row total"><span>effort = 0.2 (optimal)</span><span class="mono" style="color:var(--accent)">Brier 0.2539 &middot; ECE 0.0895</span></div>
-            <div class="ledger-row"><span>effort = 0.6 (1024 tok)</span><span class="mono">Brier 0.2619 &middot; ECE 0.1011</span></div>
-          </div>
+          <div class="ledger-row"><span>effort = 0.1 (768 tok)</span><span class="mono">Brier 0.2613 &middot; ECE 0.1374</span></div>
+          <div class="ledger-row total"><span>effort = 0.2 (optimal)</span><span class="mono" style="color:var(--accent)">Brier 0.2539 &middot; ECE 0.0895</span></div>
+          <div class="ledger-row"><span>effort = 0.6 (1024 tok)</span><span class="mono">Brier 0.2619 &middot; ECE 0.1011</span></div>
         </div>
         <div class="mini-box">
-          <div class="mini-box-h">SFT v3 Convergence (Halo 1.3.1 LoRA, 1&times; H200)</div>
-          <div class="ledger" style="margin-bottom:0;background:#fff;">
-            <div class="ledger-row"><span>Epoch 1 (step 95)</span><span class="mono">eval_loss = 0.4208</span></div>
-            <div class="ledger-row"><span>Epoch 2 (step 190)</span><span class="mono">eval_loss = 0.4078</span></div>
-            <div class="ledger-row total"><span>Epoch 3 (step 285, best)</span><span class="mono" style="color:var(--yes)">eval_loss = 0.4059</span></div>
-          </div>
+          <div class="mini-box-h">SFT v3 Validation Loss (1&times; H200, Halo 1.3.1)</div>
+          <div class="ledger-row"><span>Epoch 1 (step 95)</span><span class="mono">0.4208</span></div>
+          <div class="ledger-row"><span>Epoch 2 (step 190)</span><span class="mono">0.4078</span></div>
+          <div class="ledger-row total"><span>Epoch 3 (step 285, best)</span><span class="mono" style="color:var(--yes)">0.4059</span></div>
         </div>
       </div>
 
-      <h2>3. Independent Audits, Retention, and Honest Limits</h2>
+      <h2>3. External Audits and Limits</h2>
       <p>
-        <strong>Zero-leakage corpus audit:</strong> Automated checks on <code>data/v2/</code> confirmed <code>0</code> overlapping event IDs, slugs, or questions across splits, <code>0</code> documents dated on or after market resolution, and <code>0</code> prediction-market URLs (a single Newsmax article whose URL slug contained <code>polymarket</code> was caught and stripped before training).
+        Corpus checks on <code>data/v2/</code> verified zero cross-split event overlaps, zero documents dated on or after resolution, and zero prediction-market URLs (one Newsmax URL containing <code>polymarket</code> in its slug was stripped before training).
       </p>
       <p>
-        <strong>White Circle live policy audit (412 API events):</strong> Every Base 1536 and SFT v3 prediction on the 206-event 2026 test set was audited against three inline policies (temporal hindsight leakage, fabricated quotes, contradictory calculations). Both models recorded <strong>0 / 206 temporal hindsight flags</strong>, with <span class="num">94.17%</span> overall pass rate on SFT v3 (<span class="num">197.5ms</span> p50 latency) and <span class="num">94.66%</span> on Base 1536.
-      </p>
-      <p>
-        <strong>Daytona sandbox &amp; retention:</strong> Executing 60 sampled SFT v3 <code>python_calc</code> scripts inside an isolated Daytona container succeeded on <span class="num">59/60</span> (<span class="num">98.33%</span>) and matched the JSON probability on <span class="num">58/60</span> (<span class="num">96.67%</span>) in <span class="num">3.54s</span>. General capabilities stayed intact: <span class="num">100.0%</span> on GSM8K-40 and <span class="num">100.0%</span> on Format-IF-20 (up from Base's <span class="num">95.0%</span>).
+        White Circle audited all 412 test predictions (Base 1536 + SFT v3) across three inline policies and logged <strong>0 / 206 temporal hindsight flags</strong> on both models (<span class="num">94.17%</span> pass on SFT v3 at <span class="num">197.5ms</span> p50). Running 60 sampled SFT v3 <code>python_calc</code> scripts in an isolated Daytona container succeeded on <span class="num">59/60</span> (<span class="num">98.33%</span>) and matched the JSON probability on <span class="num">58/60</span> (<span class="num">96.67%</span>) in <span class="num">3.54s</span>. General benchmarks held steady: <span class="num">100.0%</span> on GSM8K-40 and <span class="num">100.0%</span> on Format-IF-20 (Base: <span class="num">95.0%</span>).
       </p>
 
       <div class="limits-box">
-        <h3>What RewindCast Does—and Does Not—Claim</h3>
+        <h3>Scope and Limitations</h3>
         <ul>
-          <li><strong>It does not beat the live Polymarket crowd.</strong> On the 206-event 2026 test set, the market crowd's Brier score is <span class="num">0.2021</span> (<span class="num">AUC 0.7567</span>) versus SFT v3's <span class="num">0.2494</span> consensus Brier (<span class="num">AUC 0.6165</span>). Five frozen news snippets cannot substitute for real-money order flow.</li>
-          <li><strong>What it proves:</strong> Fine-tuning <code>Inkling-2-Mini</code> with a calc-first additive protocol turns a <span class="num">4.5%</span> strict-pass model at <code>768</code> tokens into an <span class="num">89.8%</span> auditable forecaster that runs <span class="num">2.06&times;</span> faster than a <code>1536</code>-token baseline, beats naive <code>0.2500</code> Brier in 3-seed consensus, and emits verbatim citations plus sandbox-verified math without leaking future information.</li>
-          <li><strong>Retrieval noise edge cases:</strong> Occasional stale articles returned by a time-bounded search index can mislead any text-only forecaster—the Taipei Mayor event (<code>rc_3580932</code>) is kept directly in the Interactive Demo as an honest failure case.</li>
+          <li><strong>Polymarket crowd remains much stronger.</strong> On the 206-event 2026 split, the live market crowd achieves <span class="num">0.2021</span> Brier (<span class="num">72.3%</span> direction accuracy, <span class="num">0.7567</span> AUC). Five frozen news excerpts cannot replace real-money order flow; SFT v3's gain is structured reliability, speed, and verifiability over base <code>Inkling-2-Mini</code>.</li>
+          <li><strong>Search-index noise.</strong> Time-bounded web retrieval occasionally surfaces older archived articles (for example, <code>rc_3580932</code> on Taipei Mayor), which can skew any text-only forecaster. All 206 test cases, wins and misses alike, are exposed unfiltered in the Interactive Demo tab.</li>
         </ul>
       </div>
 
-      <div class="report-cta">
-        <div>
-          <strong>Inspect all 206 raw 2026 predictions yourself—wins and misses alike.</strong><br />
-          <span style="color:var(--ink-2)">Zero cherry-picking: filter by domain, correct/wrong calls, or where Base 1536 failed, and reveal real outcomes side-by-side.</span>
-        </div>
-        <button class="cta-btn" id="openDemoFromReport">Open Interactive Demo &rarr;</button>
-      </div>
-
       <footer class="colophon">
-        <div><strong>RewindCast</strong> &middot; Halo Competition Submission (<code>ft-inkling</code>) &middot; Base model <code>thinkingmachines/Inkling-2-Mini</code></div>
-        <div class="colophon-grid">
-          <div>
-            <strong>Team lead</strong><br />
-            @hsilvosa
-          </div>
-          <div>
-            <strong>Platforms used</strong><br />
-            Halo 1.3.1, Modal (H200), White Circle, Linkup Rewind, Daytona, HuggingFace, Lovable
-          </div>
-          <div>
-            <strong>Artifacts</strong><br />
-            Dataset <code>hsilvosa/rewindcast-v1</code> &middot; 19 verified eval &amp; audit JSONs
-          </div>
-        </div>
+        <strong>Team lead:</strong> @hsilvosa &middot;
+        <strong>Dataset:</strong> <code>hsilvosa/rewindcast-v1</code> &middot;
+        <strong>Platforms used:</strong> Halo 1.3.1, Modal (H200), White Circle, Linkup Rewind, Daytona, HuggingFace, Lovable
       </footer>
     </div>
   </article>
@@ -1071,6 +943,42 @@
       return { base, py, pn, prob: parsed?.probability ?? base };
     }
 
+    function stripLeadingTitle(text, title) {
+      if (!text || !title) return text || '';
+      const t = text.trim();
+      const norm = s => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const nt = norm(title);
+      if (nt.length < 12) return t;
+      // Check if the snippet begins with the exact title (or its main clause before " - " / " | ")
+      const coreTitle = title.split(/\s+[-|—–]\s+/)[0].trim();
+      for (const candidate of [title.trim(), coreTitle]) {
+        if (candidate.length >= 12 && t.toLowerCase().startsWith(candidate.toLowerCase())) {
+          const rest = t.slice(candidate.length).replace(/^[\s:|\-–—.]+/, '');
+          if (rest.length > 40) return rest;
+        }
+      }
+      return t;
+    }
+
+    function highlightBody(rawText, title, evidenceItems) {
+      const clean = stripLeadingTitle(rawText, title);
+      const excerpt = clean.slice(0, 420) + (clean.length > 420 ? '…' : '');
+      let html = esc(excerpt);
+      const unmatched = [];
+      for (const ev of evidenceItems) {
+        const q = ev.quote || '';
+        if (q.length < 10) continue;
+        const eq = esc(q);
+        const idx = html.indexOf(eq);
+        if (idx !== -1) {
+          html = html.slice(0, idx) + '<mark>' + eq + '</mark>' + html.slice(idx + eq.length);
+        } else {
+          unmatched.push(ev);
+        }
+      }
+      return { html, unmatched };
+    }
+
     function filteredCases() {
       return S.data.cases.filter(c => {
         if (S.domain !== 'all' && c.domain !== S.domain) return false;
@@ -1089,17 +997,6 @@
         }
         return true;
       });
-    }
-
-    function highlightText(text, quotes) {
-      let h = esc(text.slice(0, 400)) + (text.length > 400 ? '…' : '');
-      for (const q of quotes) {
-        if (!q || q.length < 12) continue;
-        const eq = esc(q);
-        const idx = h.indexOf(eq);
-        if (idx !== -1) h = h.slice(0, idx) + '<mark>' + eq + '</mark>' + h.slice(idx + eq.length);
-      }
-      return h;
     }
 
     function renderChips() {
@@ -1147,7 +1044,7 @@
               <span class="m-prob ${isYes ? 'yes' : 'no'}">${fmtP(p)}</span>
             </div>
             <div class="m-meta">
-              <span>as_of ${esc(c.as_of_date)}</span>
+              <span>${esc(c.as_of_date)}</span>
               <span>${c.smpo.score.strict_grounded_pass ? '✓ verified' : '✗ fail'}</span>
             </div>
           </button>
@@ -1216,19 +1113,22 @@
 
       const wireHtml = c.sources.map(src => {
         const evs = evBySrc[src.source_id] || [];
+        const stances = [...new Set(evs.map(e => e.stance))];
+        const { html, unmatched } = highlightBody(src.text, src.title, evs);
         return `
           <div class="wire-item ${evs.length ? 'cited' : ''}">
             <div class="wire-top">
               <div class="wire-src">
                 <span class="wire-badge">${esc(src.source_id)}</span>
                 <span>${esc(src.title)}</span>
+                ${stances.map(st => `<span class="tag ${st === 'PRO_YES' ? 'yes' : st === 'PRO_NO' ? 'no' : ''}">${esc(st)}</span>`).join('')}
               </div>
               <span class="wire-domain">${esc(src.domain)}</span>
             </div>
-            <div class="wire-text">${highlightText(src.text, evs.map(e => e.quote))}</div>
-            ${evs.length ? `
-              <div class="wire-quotes">
-                ${evs.map(e => `
+            <div class="wire-text">${html}</div>
+            ${unmatched.length ? `
+              <div class="wire-extra-quotes">
+                ${unmatched.map(e => `
                   <div class="wq-line">
                     <span class="tag ${e.stance === 'PRO_YES' ? 'yes' : e.stance === 'PRO_NO' ? 'no' : ''}">${esc(e.stance)}</span>
                     <span>&ldquo;${esc(e.quote)}&rdquo;</span>
@@ -1244,7 +1144,7 @@
         <div class="card">
           <div class="market-kicker">
             <span class="tag accent">${esc(DOMAIN_LABELS[c.domain] || c.domain)}</span>
-            <span class="tag">Frozen as_of ${esc(c.as_of_date)}</span>
+            <span class="tag">Frozen ${esc(c.as_of_date)}</span>
             <span class="tag">Closes ${esc(c.closed_date)} (+${daysGap}d)</span>
             ${rev ? `<span class="tag ${c.outcome === 1 ? 'yes' : 'no'}">Resolved ${c.outcome === 1 ? 'YES' : 'NO'}</span>` : ''}
           </div>
@@ -1254,7 +1154,7 @@
           <div class="prob-hero">
             <div class="prob-big-wrap">
               <span class="prob-big" style="color:${isYes ? 'var(--yes)' : 'var(--no)'}">${fmtP(prob)}</span>
-              <span class="prob-sub">chance YES &middot; RewindCast SFT v3</span>
+              <span class="prob-sub">YES &middot; SFT v3</span>
             </div>
             <div class="prob-comp">
               <div class="pc-item">
@@ -1273,20 +1173,20 @@
             <div class="binary-no"></div>
           </div>
 
-          <div style="margin-bottom:6px;font-size:11.5px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:0.05em;">
-            Calc-First Probability Derivation
+          <div style="margin-bottom:6px;font-size:11px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:0.05em;">
+            Additive Probability Step
           </div>
           ${renderStepChartSvg(terms, b15.score.probability, c.p_market_as_of, rev)}
 
           <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:13px;color:var(--ink-2);">
-            <strong style="color:var(--ink);">Key uncertainty:</strong> ${esc(p.uncertainty_note || '—')}
+            <strong style="color:var(--ink);">Main uncertainty:</strong> ${esc(p.uncertainty_note || '—')}
           </div>
         </div>
 
         <div class="card">
           <div class="section-h">
-            <h2>Frozen Evidence Wire (${c.sources.length} Linkup Rewind Sources)</h2>
-            <span class="tag">${v3.score.n_quotes_exact}/${v3.score.n_quotes} verbatim matches</span>
+            <h2>Frozen Evidence (${c.sources.length} sources before ${esc(c.as_of_date)})</h2>
+            <span class="tag">${v3.score.n_quotes_exact}/${v3.score.n_quotes} exact quotes</span>
           </div>
           ${wireHtml}
         </div>
@@ -1295,7 +1195,7 @@
       const brMkt = Math.pow(c.p_market_as_of - c.outcome, 2);
       document.getElementById('marketTicket').innerHTML = `
         <div class="ticket-head">
-          <span>Forecast Verification Ticket</span>
+          <span>Verification Ticket</span>
           <span class="tag ${v3.score.strict_grounded_pass ? 'yes' : 'no'}">${v3.score.strict_grounded_pass ? 'STRICT PASS' : 'FAIL'}</span>
         </div>
         <div class="ticket-body">
@@ -1310,23 +1210,20 @@
             </div>
           </div>
 
-          <div class="ledger">
-            <div class="ledger-row"><span>Base rate</span><span class="mono">${fmtN(terms.base, 2)}</span></div>
-            <div class="ledger-row"><span>Evidence pro-YES</span><span class="mono" style="color:var(--yes)">+${fmtN(terms.py, 2)}</span></div>
-            <div class="ledger-row"><span>Evidence pro-NO</span><span class="mono" style="color:var(--no)">&minus;${fmtN(terms.pn, 2)}</span></div>
-            <div class="ledger-row total"><span>Verified probability</span><span class="mono" style="color:var(--accent)">${fmtN(prob, 2)} (${esc(p.confidence_band || '—')})</span></div>
+          <div class="py-head">
+            <span>python_calc</span>
+            <span class="mono">band: ${esc(p.confidence_band || '—')}</span>
           </div>
-
           <div class="py-box">${esc(p.python_calc || 'N/A')}</div>
 
           <div class="checks-list">
             <div class="chk">
-              <span>Daytona python_calc</span>
+              <span>Daytona sandbox</span>
               <span class="${v3.score.python_calc_matches_p ? 'chk-ok' : 'chk-bad'}">${v3.score.python_calc_matches_p ? '✓ MATCH (' + fmtN(v3.score.python_calc_p, 2) + ')' : '✗ MISMATCH'}</span>
             </div>
             <div class="chk">
               <span>Byte-exact quotes</span>
-              <span class="${v3.score.all_quotes_exact ? 'chk-ok' : 'chk-bad'}">${v3.score.n_quotes_exact}/${v3.score.n_quotes} EXACT</span>
+              <span class="${v3.score.all_quotes_exact ? 'chk-ok' : 'chk-bad'}">${v3.score.n_quotes_exact}/${v3.score.n_quotes}</span>
             </div>
             <div class="chk">
               <span>White Circle hindsight</span>
@@ -1340,18 +1237,18 @@
 
           ${rev ? `
             <div class="resolution-card">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <strong>Actual Outcome (${esc(c.closed_date)})</strong>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong>Resolved (${esc(c.closed_date)})</strong>
                 <span class="tag ${c.outcome === 1 ? 'yes' : 'no'}">${c.outcome === 1 ? 'YES (1.0)' : 'NO (0.0)'}</span>
               </div>
               <div class="ledger-row"><span>SFT v3 Brier</span><span class="mono" style="font-weight:700;color:var(--accent)">${fmtN(v3.score.brier_score, 4)}</span></div>
               <div class="ledger-row"><span>Base 1536 Brier</span><span class="mono">${fmtN(b15.score.brier_score, 4)}</span></div>
-              <div class="ledger-row"><span>Polymarket Crowd (${fmtP(c.p_market_as_of)})</span><span class="mono">${fmtN(brMkt, 4)}</span></div>
+              <div class="ledger-row"><span>Crowd (${fmtP(c.p_market_as_of)})</span><span class="mono">${fmtN(brMkt, 4)}</span></div>
             </div>
           ` : ''}
         </div>
         <div class="ticket-foot">
-          <strong>Same budget contrast:</strong> Base 768 ${b7.score.strict_grounded_pass ? 'passed' : 'failed (truncated JSON)'}; Base 1536 (2&times; tokens) ${b15.score.strict_grounded_pass ? 'passed at ' + fmtP(b15.score.probability) : 'failed strict checks'}.
+          <strong>Baselines on this event:</strong> Base 768 ${b7.score.strict_grounded_pass ? 'passed' : 'truncated JSON'}; Base 1536 ${b15.score.strict_grounded_pass ? 'passed (' + fmtP(b15.score.probability) + ')' : 'failed strict checks'}.
         </div>
       `;
 
@@ -1364,14 +1261,14 @@
     function renderReportAssets() {
       const e = S.data.evals;
       const rows = [
-        { divider: 'Primary Benchmark — v2 Dual-Query 2026 Test (n = 206, 3 seeds)' },
+        { divider: 'Primary — v2 Dual-Query 2026 Test (n = 206, 3 seeds)' },
         { name: 'Base Inkling-2-Mini (768 tok, e=0.2)', split: 'v2 (206)', m: e.base_768.mean, lat: e.base_768.mean.latency_p50_ms },
         { name: 'Base Inkling-2-Mini (1536 tok, e=0.1)', split: 'v2 (206)', m: e.base_1536.mean, lat: e.base_1536.mean.latency_p50_ms },
-        { name: 'RewindCast SFT v3 — Champion (768 tok, e=0.2)', split: 'v2 (206)', m: e.smpo.mean, lat: e.smpo.mean.latency_p50_ms, highlight: true, brierExtra: ' (0.2494 cons.)' },
-        { divider: 'v1 Ablation Progression — Single-Query 2026 Test (n = 187)' },
-        { name: 'Ablation SFT v1 (Naive Brier filter, Bayesian)', split: 'v1 (187)', m: e.sft_v1.mean, lat: e.sft_v1.mean.latency_p50_ms },
-        { name: 'Ablation SFT v2 (Calc-first additive)', split: 'v1 (187)', m: e.sft.mean, lat: e.sft.mean.latency_p50_ms },
-        { name: 'Ablation SMPO v2 (On-policy K=3, ECE −49.9%)', split: 'v1 (187)', custom: { strict: 0.9055, schema: 0.9929, pycalc: 0.9964, quotes: 0.9109, brier: 0.2563, dir: 0.5419, lat: 6260 } }
+        { name: 'RewindCast SFT v3 (768 tok, e=0.2)', split: 'v2 (206)', m: e.smpo.mean, lat: e.smpo.mean.latency_p50_ms, highlight: true, brierExtra: ' (0.2494 cons.)' },
+        { divider: 'Ablations — v1 Single-Query 2026 Test (n = 187)' },
+        { name: 'SFT v1 (Naive Brier filter, Bayesian)', split: 'v1 (187)', m: e.sft_v1.mean, lat: e.sft_v1.mean.latency_p50_ms },
+        { name: 'SFT v2 (Calc-first additive)', split: 'v1 (187)', m: e.sft.mean, lat: e.sft.mean.latency_p50_ms },
+        { name: 'SMPO v2 (On-policy K=3, ECE −49.9%)', split: 'v1 (187)', custom: { strict: 0.9055, schema: 0.9929, pycalc: 0.9964, quotes: 0.9109, brier: 0.2563, dir: 0.5419, lat: 6260 } }
       ];
       document.getElementById('resultsTbody').innerHTML = rows.map(r => {
         if (r.divider) return `<tr class="section-divider"><td colspan="9">${esc(r.divider)}</td></tr>`;
@@ -1393,7 +1290,6 @@
         `;
       }).join('');
 
-      // Figure 1A: Reliability Diagram
       const cal = S.data.calibration;
       const svg = document.getElementById('calSvg');
       const pad = { l: 48, r: 20, t: 18, b: 44 };
@@ -1421,18 +1317,17 @@
       out += drawSeries(cal.smpo, '#1d4ed8', false);
       out += `<text x="${pad.l + pw / 2}" y="${H - 8}" text-anchor="middle" font-family="DM Sans" font-size="11.5" fill="#4b4b45">Predicted probability</text>`;
       out += `<text x="14" y="${pad.t + ph / 2}" text-anchor="middle" transform="rotate(-90 14 ${pad.t + ph / 2})" font-family="DM Sans" font-size="11.5" fill="#4b4b45">Empirical YES rate</text>`;
-      out += `<rect x="64" y="24" width="10" height="3" fill="#1d4ed8" /><text x="80" y="29" font-family="DM Sans" font-size="11.5" font-weight="600" fill="#161614">RewindCast SFT v3</text>`;
-      out += `<rect x="64" y="42" width="10" height="3" fill="#8b8b84" /><text x="80" y="47" font-family="DM Sans" font-size="11.5" fill="#4b4b45">Base Inkling-2-Mini (1536)</text>`;
+      out += `<rect x="64" y="24" width="10" height="3" fill="#1d4ed8" /><text x="80" y="29" font-family="DM Sans" font-size="11.5" font-weight="600" fill="#161614">SFT v3</text>`;
+      out += `<rect x="64" y="42" width="10" height="3" fill="#8b8b84" /><text x="80" y="47" font-family="DM Sans" font-size="11.5" fill="#4b4b45">Base 1536</text>`;
       svg.innerHTML = out;
 
-      // Figure 1B: Strict pass bars
       const bsvg = document.getElementById('barSvg');
       const items = [
         { label: 'Base 768 (e=0.2)',  val: e.base_768.mean.strict_grounded_pass_rate, color: '#ccccc3' },
         { label: 'SFT v1 (Naive)',    val: e.sft_v1.mean.strict_grounded_pass_rate, color: '#9ca3af' },
         { label: 'Base 1536 (e=0.1)', val: e.base_1536.mean.strict_grounded_pass_rate, color: '#6b7280' },
         { label: 'SFT v2 (v1)',       val: e.sft.mean.strict_grounded_pass_rate, color: '#60a5fa' },
-        { label: 'SFT v3 Champion',   val: e.smpo.mean.strict_grounded_pass_rate, color: '#1d4ed8', bold: true }
+        { label: 'SFT v3',            val: e.smpo.mean.strict_grounded_pass_rate, color: '#1d4ed8', bold: true }
       ];
       let b = '';
       items.forEach((it, idx) => {
@@ -1470,8 +1365,6 @@
 
     document.querySelectorAll('.mode-tab').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
     document.getElementById('brandHome').addEventListener('click', e => { e.preventDefault(); setMode('demo'); });
-    document.getElementById('openReportFromDemo').addEventListener('click', () => setMode('report'));
-    document.getElementById('openDemoFromReport').addEventListener('click', () => setMode('demo'));
     document.getElementById('searchInput').addEventListener('input', e => {
       S.query = e.target.value.trim();
       renderRail();
@@ -1483,19 +1376,6 @@
       const n = d.cases.length;
       const tabBtn = document.getElementById('demoTabBtn');
       if (tabBtn) tabBtn.textContent = `Interactive Demo (${n})`;
-      const v3Dir = d.cases.filter(c => c.smpo.score.direction_correct).length;
-      const v3Str = d.cases.filter(c => c.smpo.score.strict_grounded_pass).length;
-      const b15Dir = d.cases.filter(c => c.base.score.direction_correct).length;
-      const b15Str = d.cases.filter(c => c.base.score.strict_grounded_pass).length;
-      const crDir = d.cases.filter(c => (c.p_market_as_of >= 0.5) === (c.outcome === 1)).length;
-      const strip = document.getElementById('auditStrip');
-      if (strip) {
-        strip.innerHTML = `
-          <span class="audit-ok">&bull; SFT v3: 89.8% strict (vs Base 4.5% / 76.2%)</span>
-          <span>2.06&times; faster</span>
-          <span>White Circle 0/${n} hindsight</span>
-        `;
-      }
       S.selectedId = d.cases[0]?.id;
       renderDemo();
       renderReportAssets();
