@@ -41,7 +41,7 @@ Nothing (dataset `hsilvosa/liveclaim-v1` built from public spoken transcripts an
 ## Limits
 
 - English-only benchmark across public spoken transcripts and mined multi-source conflicts.
-- Public demo & writeup are live on Lovable (`https://liveclaim-demo.lovable.app/` and `https://liveclaim-demo.lovable.app/writeup.html`); checkpoint `hsilvosa/liveclaim-gemma4-26b-a4b`, dataset `hsilvosa/liveclaim-v1`, backup Space `hsilvosa/liveclaim-demo`, and `final_review: false` on private `ft-gemma-live-factcheck` stay staged until final publish.
+- Public demo and writeup are live on Lovable (`https://liveclaim-demo.lovable.app/` and `https://liveclaim-demo.lovable.app/writeup.html`); checkpoint `hsilvosa/liveclaim-gemma4-26b-a4b` (11 BF16 shards), dataset `hsilvosa/liveclaim-v1`, and backup Space `hsilvosa/liveclaim-demo` are public on HuggingFace.
 
 ## Acknowledgment
 
