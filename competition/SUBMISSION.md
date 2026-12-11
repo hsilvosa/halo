@@ -4,6 +4,8 @@
 - **Partner tracks:** `modal`, `white-circle`, `lovable`
 - **Branch:** `ft-inkling-rewindcast`
 - **Team lead:** `@hsilvosa`
+- **Writeup & Demo:** `https://rewindcast.lovable.app/`
+- **Checkpoint & Dataset:** `hsilvosa/rewindcast-inkling2-mini` (13 BF16 shards, public), `hsilvosa/rewindcast-v1` (public)
 
 ## Summary
 
@@ -28,3 +30,7 @@ We built a 1,528-market zero-leakage causal forecasting benchmark using resolved
 - Model card: `projects/rewindcast/MODEL_CARD.md`
 - Training config: `projects/rewindcast/configs/sft_v3_inkling2_mini_lora_1gpu.yaml` (plus v1 SFT/SMPO ablation configs)
 - Verifier tests & evaluator: `python -m pytest projects/rewindcast/tests/ -q` (`5 passed`), `python -m projects.rewindcast.eval.eval_rewindcast --model hsilvosa/rewindcast-inkling2-mini --test-file projects/rewindcast/data/v2/test.jsonl --seeds 42,43,44 --reasoning-effort 0.2 --max-new-tokens 768 --batch-size 24 --run-general`
+
+## Acknowledgment
+
+- Rules read and accepted by: @hsilvosa, 2026-12-11

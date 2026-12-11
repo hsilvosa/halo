@@ -56,14 +56,14 @@ finetune:
     - "openai: gpt-5.4-mini"
   eval_command: "python -m projects.rewindcast.eval.eval_rewindcast --model hsilvosa/rewindcast-inkling2-mini --test-file projects/rewindcast/data/v2/test.jsonl --seeds 42,43,44 --reasoning-effort 0.2 --max-new-tokens 768 --batch-size 24 --run-general"
   eval_data: "hsilvosa/rewindcast-v1"
-  post: ""
+  post: "https://x.com/Vhonn22/status/2131292866571825598"
 
 partner:
   used: "Modal (H200 GPUs running halo:hopper-1.3.1 for SFT v1/v2/v3, SMPO v1/v2 ablations, parallel on-policy rollouts, 6-shard multi-seed evals, and BF16 shard merges on Modal Volume halo-runs v2); White Circle (/api/events inline audit of 412 v2 and 561 v1 held-out 2026 forecasts using 3 custom anti-hindsight, verbatim-citation, and contract-consistency policies); Lovable (public interactive 2026 Forecast Explorer, calibration chart, and technical writeup). Non-partner tools also disclosed in writeup: Linkup Rewind (/v1/rewind/search dual-query asOf snapshots), Daytona (v0 sandbox verification of python_calc scripts), and OpenAI (gpt-5.4 & gpt-5.4-mini blind traces)."
   url: "https://rewindcast.lovable.app/"
   video: ""
 
-final_review: false
+final_review: true
 trajectories: []
 builds_on: []
 writeup: "https://rewindcast.lovable.app/"
