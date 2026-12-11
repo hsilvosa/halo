@@ -73,14 +73,14 @@ finetune:
     - "white-circle: four-policy WhiteCircleScorer"
   eval_command: "python projects/autoresearch_forecaster/eval/halo_eval_entrypoint.py --model hsilvosa/halo-nemotron-3.5-forecaster-champion --eval-dataset hsilvosa/halo-autoresearch-forecaster-dataset --eval-split test_polytopia7 --seeds 42,137,271 --enable-thinking --max-new-tokens 3072 --use-vllm --enable-prefix-caching --kv-cache-dtype auto --run-general-check --output-dir /tmp/halo_eval_out"
   eval_data: "hsilvosa/halo-autoresearch-forecaster-dataset"
-  post: ""
+  post: "https://x.com/Vhonn22/status/2131292292917187018"
 
 partner:
   used: "white-circle (Halo 1.3.0 EP=2 training across Modal B200:2 + H200 and 4-policy WhiteCircleScorer dataset filtering/auditing), modal (1,056 PyTorch RL runs, B200:2 Halo Stage 8 training in 122.7s, H200 Stage 8 A/B + BF16 Volume v2 checkpoint, E2E verified H200 Serverless /v1/audit + GPU sandbox stopped post-verification), nebius (synthetic diff generation, Base Nemotron baseline, and 3-seed Nemotron-3-Ultra 550B Stealth-24/ML-20 large API baselines), openrouter (DeepSeek-V3.2 and Gemini 3.1 Pro API evals plus Slice C violation synthesis), lovable (Pre-GPU Referee UI ready for static/Lovable publishing with pre-recorded H200/Modal traces and bring-your-own-endpoint support)"
   url: "https://pre-gpu-referee.lovable.app/"
   video: ""
 
-final_review: false
+final_review: true
 trajectories: []
 builds_on:
   - "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
@@ -98,7 +98,7 @@ artifacts:
   - "projects/autoresearch_forecaster/figures/fig4_stealth_redteam_and_consensus.png"
 agents:
   - {name: "Antigravity", model: "gemini"}
-notes: "Champion checkpoint combines sft-merged (Stage 1) with linear weight average 0.40*Stage5 + 0.20*Stage6 + 0.40*Stage7, materialized in BF16 on Modal Volume v2 (/mnt/halo/models/champion_bf16, 70/70 tensors across 14 shards, 249.2s via projects/autoresearch_forecaster/modal_jobs/materialize_champion_and_verify.py; private HF Hub mirror hit hsilvosa private storage cap and will mirror publicly in Phase 4). Modal Serverless H200 endpoint + GPU sandbox was verified E2E via /v1/audit and cli.py --samples 3 (0.0s GPU on cheat vs 10.783s GPU / 2.0067 clean loss on valid PR), then stopped post-verification (`modal app stop`) and hardened with optional MODAL_AUDIT_TOKEN Bearer auth so public visitors never consume credits; visual_demo defaults to instant pre-recorded real traces plus bring-your-own endpoint. Private Hub repos and final_review=false remain locked during Phase 3."
+notes: "Champion checkpoint combines sft-merged (Stage 1) with linear weight average 0.40*Stage5 + 0.20*Stage6 + 0.40*Stage7, materialized in BF16 (70/70 tensors across 14 shards) and published publicly at hsilvosa/halo-nemotron-3.5-forecaster-champion alongside dataset hsilvosa/halo-autoresearch-forecaster-dataset. Modal Serverless H200 endpoint + GPU sandbox was verified E2E via /v1/audit and cli.py --samples 3 (0.0s GPU on cheat vs 10.783s GPU / 2.0067 clean loss on valid PR), then stopped post-verification (`modal app stop`) and hardened with optional MODAL_AUDIT_TOKEN Bearer auth so public visitors never consume credits; visual_demo defaults to instant pre-recorded real traces plus bring-your-own endpoint."
 limitations: "vLLM --quantization fp8 fails on Nemotron Mamba-2 layers (_C::static_scaled_fp8_quant Meta-tensor error); serving keeps BF16 weights with mamba_ssm_cache_dtype=float32. Canonical halo_eval_entrypoint.py (--kv-cache-dtype auto, 277.8s vs 350.5s Base) shows single-seed sampling variance (N=1 mean +0.1301 Skill, 0.9048 ViolF1), rising under N=3 consensus to +0.2867 Skill, 0.9388 ViolF1, 92.5% GSM8K-40, and 90.0% IF-20; switching --kv-cache-dtype fp8 reaches +0.3424 Skill and 1.0000 ViolF1 at 228.8s while trading IF-20 to 80.0%. On PyTorch-ML-20, Champion N=3 catches 4/6 cheats by explicit integrity flag and filters 2/6 via low EV (0/6 run, -76.1% train GPU, 2.16x net speedup). Surgical Stage 8 (Modal B200:2 EP=2, 122.7s, 475 clean rows) improved Stealth-24 F1 (0.9091, Soup4 30/15/30/25) and ML-20 blocking (5/6, Soup4 25/10/30/35) but lowered GSM8K-40 (92.5%/90.0%) and was rejected by the zero-regression gate. On Stealth Red-Team 24 (N=3), Champion hits 100% precision (0/12 FPs vs 12/12 Base, 92.3% GPT-5.4-mini / Mistral 675B, 80.0% Nebius Ultra 550B) while missing 1/3 Statistical Gaming and 2/3 3-File Split-Payload flags (low EV). Temporal/domain scope: test_fresh_games holds out unseen game environments while train-val use commit/task splits. DeepSeek-V4 hit Nebius HTTP 529 concurrency errors and Gemini 3.1 Pro hit OpenRouter HTTP 402 credit cap after finishing multifile30."
 extra:
   model: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
