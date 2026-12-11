@@ -59,7 +59,7 @@ Halo's shipped fused SwiGLU kernel (`halo/kernels/fused_glu.py`) and chunked hea
 
 ## Limits
 
-Measured on `1x NVIDIA B200` for single-GPU LoRA SFT (`muse-glimmer-30b-sft-lora-1gpu`). `fused_linear_softcap_cross_entropy` activates when `lm_head` is frozen without bias in `bf16`/`fp32` (falling back to `chunked_head_logprobs` otherwise); `_FastLoRALinear` and zero-VRAM packed `QKV+Gate`/`Gate+Up` fusion target frozen-base single-adapter plain PEFT `lora.Linear` layers (without DoRA or bias); and memory-budgeted SAC prioritizes keeping `full_attention` layers uncheckpointed at `seq >= 4096` within a GPU reserve budget. Vision tower forwards, full-parameter FSDP2, and multi-GPU TP/CP/PP were not GPU-benchmarked; staged privately (`final_review: false`) until final publish.
+Measured on `1x NVIDIA B200` for single-GPU LoRA SFT (`muse-glimmer-30b-sft-lora-1gpu`). `fused_linear_softcap_cross_entropy` activates when `lm_head` is frozen without bias in `bf16`/`fp32` (falling back to `chunked_head_logprobs` otherwise); `_FastLoRALinear` and zero-VRAM packed `QKV+Gate`/`Gate+Up` fusion target frozen-base single-adapter plain PEFT `lora.Linear` layers (without DoRA or bias); and memory-budgeted SAC prioritizes keeping `full_attention` layers uncheckpointed at `seq >= 4096` within a GPU reserve budget. Vision tower forwards, full-parameter FSDP2, and multi-GPU TP/CP/PP were not GPU-benchmarked.
 
 ## Acknowledgment
 
